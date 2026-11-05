@@ -206,3 +206,8 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
+
+# speckit-metricas: estado de sesion local y salidas regenerables
+metricas/.sesion-activa.json
+metricas/.ultima-actividad
+metricas/salidas/
