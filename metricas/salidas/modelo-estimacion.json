@@ -1,0 +1,79 @@
+{
+  "generado": "2026-11-12T00:00:00",
+  "kit_version": "1.2.0",
+  "nivel": "funcionalidad",
+  "proyectos": ["App_MIC_LSEC_con_SDD"],
+  "puntos": 1,
+  "horas_por_persona_mes": 152,
+  "esfuerzo": {
+    "requisitos": {
+      "n": 3,
+      "A": 2.94,
+      "E": 0.91,
+      "r2": null,
+      "metodo": "COCOMO II estandar (exploratorio)",
+      "mmre": 0.2,
+      "pred25": 0.8,
+      "mmre_loocv": 0.2
+    },
+    "escenarios": {
+      "n": 3,
+      "A": 2.94,
+      "E": 0.91,
+      "r2": null,
+      "metodo": "COCOMO II estandar (exploratorio)",
+      "mmre": 0.2,
+      "pred25": 0.8,
+      "mmre_loocv": 0.2
+    },
+    "tareas": {
+      "n": 3,
+      "A": 2.94,
+      "E": 0.91,
+      "r2": null,
+      "metodo": "COCOMO II estandar (exploratorio)",
+      "mmre": 0.2,
+      "pred25": 0.8,
+      "mmre_loocv": 0.2
+    },
+    "puntos_tarea": {
+      "n": 3,
+      "A": 2.94,
+      "E": 0.91,
+      "r2": null,
+      "metodo": "COCOMO II estandar (exploratorio)",
+      "mmre": 0.2,
+      "pred25": 0.8,
+      "mmre_loocv": 0.2
+    }
+  },
+  "mejor_medida": "requisitos",
+  "cocomo_ii_estandar": {
+    "mmre": 0.2,
+    "pred25": 0.8
+  },
+  "tiempo": {
+    "n": 3,
+    "C": 3.67,
+    "F": 0.28,
+    "r2": null,
+    "metodo": "COCOMO II estandar",
+    "mmre": 0.2,
+    "pred25": 0.8
+  },
+  "costo_ia_por_pm": 0,
+  "sobrecarga_transversal": 0.15,
+  "distribucion_fases": {
+    "planificar": 0.10,
+    "especificar": 0.10,
+    "aclarar": 0.05,
+    "tareas": 0.10,
+    "implementar": 0.50,
+    "integrar": 0.15
+  },
+  "desperdicio": {
+    "tasa_total": 0.10,
+    "tasa_requisito": 0.05,
+    "tasa_defecto": 0.05
+  }
+}

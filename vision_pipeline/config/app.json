@@ -41,7 +41,7 @@
       "target": "background",
       "sigma": 10.0,
       "radius": null,
-      "backend": "tensorflow"
+      "backend": "opencv"
     }
   ],
   "output": {
