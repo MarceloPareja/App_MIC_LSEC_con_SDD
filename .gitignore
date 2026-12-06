@@ -189,3 +189,6 @@ http-client.private.env.json
 
 # Environment files
 *.env
+
+# Datos de entrenamiento
+*dataset/**
