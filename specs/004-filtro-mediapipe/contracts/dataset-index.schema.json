@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsec.local/contracts/dataset/dataset-index.schema.json",
+  "title": "LSEC dataset index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "created_at", "dataset_root", "output_root", "summary", "entries"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "dataset_root": { "type": "string" },
+    "output_root": { "type": "string" },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lexical_videos",
+        "fruits_videos",
+        "missing_videos",
+        "samples",
+        "variants_ok",
+        "variants_partial",
+        "variants_failed",
+        "metrics"
+      ],
+      "properties": {
+        "lexical_videos": { "type": "integer", "minimum": 0 },
+        "fruits_videos": { "type": "integer", "minimum": 0 },
+        "missing_videos": { "type": "integer", "minimum": 0 },
+        "samples": { "type": "integer", "minimum": 0 },
+        "variants_ok": { "type": "integer", "minimum": 0 },
+        "variants_partial": { "type": "integer", "minimum": 0 },
+        "variants_failed": { "type": "integer", "minimum": 0 },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["frames_processed", "keyframes_selected", "elapsed_ms", "group_coverage"],
+          "properties": {
+            "frames_processed": { "type": "integer", "minimum": 0 },
+            "keyframes_selected": { "type": "integer", "minimum": 0 },
+            "elapsed_ms": { "type": "number", "minimum": 0 },
+            "group_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sample_id",
+          "subset",
+          "class_label",
+          "variant",
+          "status",
+          "keypoints_path",
+          "metadata_path",
+          "processed_video_path"
+        ],
+        "properties": {
+          "sample_id": { "type": "string" },
+          "subset": { "type": "string", "enum": ["lexical_level", "fruits_subset"] },
+          "class_label": { "type": "string" },
+          "variant": { "type": "string", "enum": ["uniform", "motion", "quality", "histogram"] },
+          "status": { "type": "string", "enum": ["ok", "partial", "failed"] },
+          "frames_count": { "type": ["integer", "null"], "minimum": 0 },
+          "keypoints_path": { "type": ["string", "null"] },
+          "metadata_path": { "type": ["string", "null"] },
+          "processed_video_path": { "type": ["string", "null"] },
+          "error": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

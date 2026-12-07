@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsec.local/contracts/dataset/metadata.schema.json",
+  "title": "LSEC sample metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_id",
+    "subset",
+    "class_label",
+    "class_slug",
+    "label_source",
+    "variant",
+    "origin",
+    "video",
+    "source",
+    "preprocess",
+    "sampling",
+    "artifacts",
+    "frames_written",
+    "metrics",
+    "created_at",
+    "status"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "sample_id": { "type": "string", "minLength": 1 },
+    "subset": { "type": "string", "enum": ["lexical_level", "fruits_subset"] },
+    "class_label": { "type": "string", "minLength": 1 },
+    "class_slug": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+    "label_source": { "type": "string", "enum": ["manifest", "folder"] },
+    "split": { "type": ["string", "null"] },
+    "variant": { "type": "string", "enum": ["uniform", "motion", "quality", "histogram"] },
+    "origin": { "type": "string", "const": "full_video" },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "duration_ms", "width", "height", "fps"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "duration_ms": { "type": "number", "exclusiveMinimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manifest_path": { "type": ["string", "null"] },
+        "folder_path": { "type": ["string", "null"] }
+      }
+    },
+    "preprocess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filters", "output_size", "grayscale"],
+      "properties": {
+        "filters": { "type": "array", "items": { "type": "string" } },
+        "output_size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "grayscale": { "type": "boolean" }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "target_frames", "params"],
+      "properties": {
+        "strategy": { "type": "string", "enum": ["uniform", "motion", "quality", "histogram"] },
+        "target_frames": { "type": "integer", "minimum": 10, "maximum": 15 },
+        "params": { "type": "object" }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["processed_video", "frames_dir"],
+      "properties": {
+        "processed_video": { "type": "string", "minLength": 1 },
+        "frames_dir": { "type": "string", "minLength": 1 }
+      }
+    },
+    "frames_written": { "type": "integer", "minimum": 0 },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frames_processed", "keyframes_selected", "elapsed_ms", "group_coverage"],
+      "properties": {
+        "frames_processed": { "type": "integer", "minimum": 0 },
+        "keyframes_selected": { "type": "integer", "minimum": 0 },
+        "elapsed_ms": { "type": "number", "minimum": 0 },
+        "group_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["ok", "partial", "failed"] },
+    "error": { "type": ["string", "null"] }
+  }
+}

@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Validation passed on first iteration.
-- MediaPipe is named only in the Assumptions section as the existing detection capability to reuse; requirements and success criteria stay capability-based and technology-agnostic.
-- Input is scoped to pre-recorded video files; live camera capture is explicitly out of scope.
-- Key-frame count is bounded to 13-17 (target ~15) so SC-001 is objectively verifiable.
+- Validation pass 1: all checklist items passed.
+- Scope update (2026-12-06): alcance reducido a videos de glosa (`lexical_level` + `LSecFruits_subset`), excluyendo `sentence_level`, `FrasesFrutas`, EAF/PFSX y flujo de no listados.
+- The spec mentions MediaPipe only in Assumptions as existing project capability context; requirements and success criteria remain technology-agnostic.
+- No [NEEDS CLARIFICATION] markers were needed; reasonable defaults were documented in Assumptions.
