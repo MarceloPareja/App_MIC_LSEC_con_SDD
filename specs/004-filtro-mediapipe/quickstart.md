@@ -61,10 +61,13 @@ lexical_level/<clase>/vb_000001/
 Verificaciones:
 - Cada variante tiene entre 10 y 15 imágenes. Si el video no aporta 10 frames válidos, la ejecución
   debe registrar `failed` con `insufficient_frames` y no debe crear el paquete.
-- `keypoints.json` tiene `schema_version: "1.0"` y cada punto con `x`, `y`, `z`.
+- `keypoints.json` tiene `schema_version: "1.0"` y cada punto con `x`, `y`, `z`; los puntos
+  fuera del encuadre se marcan con `out_of_frame: true` y `presence`/`visibility` no disponible.
 - `metadata.json` declara `variant`, `origin: "full_video"`, `label_source: "manifest"`,
-  `class_label`, `artifacts.processed_video` y `metrics` (`frames_processed`, `keyframes_selected`,
-  `elapsed_ms`, `group_coverage`).
+  `class_label`, `artifacts.processed_video`, `sampling.params.criteria` (criterio aplicado por
+  cada estrategia), `metrics` (`frames_processed`, `keyframes_selected`,
+  `elapsed_ms`, `group_coverage`, `person_presence`, `analysis_fps`, `frame_stride`) y
+  `dominant_person` (`mediapipe_primary` cuando se verificó presencia).
 - `processed.mp4` existe una sola vez en la carpeta de la muestra.
 - `frames_written` coincide con la cantidad real.
 - `group_coverage` es ≥ 0.90 cuando la persona está completa en el encuadre (SC-002).
@@ -172,6 +175,66 @@ dataset_out/
 | Sin persona | video sin detección | `partial` o `failed` según cobertura; nunca paquete silencioso |
 | Sample inexistente | `--sample-id vb_999999` | `counts.samples == 0`, mensaje claro |
 
+## Escenario 9 — Cobertura real y máscara adaptativa
+
+La máscara `pose_bbox` reutiliza la pose del frame analizado anterior tanto en el análisis como en
+la exportación de `processed.mp4`. Así el fondo se desenfoca sin degradar manos ni rostro y un
+sujeto descentrado sigue cubierto por la máscara.
+
+Medición reproducible sobre `vb_000001`…`vb_000005` con la configuración del repositorio:
+
+```powershell
+python -m vision_pipeline.cli build-dataset --config config/dataset.json `
+  --sample-id vb_000001 --ignore-audio --output-root ../dataset_out_coverage --force
+```
+
+Resultado observado (60–75 frames analizados por video):
+
+| Grupo | Detección |
+|---|---|
+| pose | 100% de los frames |
+| mano derecha | 30–50% de los frames |
+| mano izquierda | 0% de los frames |
+
+**Excepción documentada (SC-002)**: el corpus léxico contiene señas ejecutadas con una sola mano y
+MediaPipe Holistic no detecta la mano izquierda en esos videos; la cobertura estricta
+(pose + ambas manos) es 0%. El criterio de calidad asumido es: la muestra se marca `partial`
+cuando hay pose y al menos 10 frames válidos, y `failed` solo cuando no hay pose o no se alcanzan
+10 frames. La métrica `group_coverage` se mantiene estricta y visible en `metadata.json` y
+`summary.json`; no se oculta la limitación del modelo.
+
+**Limitación multi-persona**: `MediaPipeLandmarker` en modo holistic expone una sola persona por
+frame. El detector auxiliar de rostros solo emite una advertencia cuando hay varias caras; no se
+afirma una selección de persona que el modelo no realiza. Por eso `dominant_person` se registra
+como `mediapipe_primary` únicamente cuando la presencia se verificó y no hubo ambigüedad, y queda
+en `null` cuando la escena es ambigua.
+
+## Escenario 10 — Benchmark reproducible (SC-005)
+
+```powershell
+python benchmarks/benchmark_dataset.py --video ..\out\benchmark_10s_30fps.mp4
+```
+
+El script monta un dataset temporal con un único video y ejecuta análisis, cuatro variantes,
+frames, keypoints, metadatos y `processed.mp4`. Evidencia reproducible en este entorno
+(1920×1080, 30 fps, 10 s, `analysis_target_fps=15`, `analysis_max_frames=40`):
+
+```json
+{
+  "elapsed_seconds": 15.517,
+  "under_30_seconds": true,
+  "frames_processed": 38,
+  "variants_partial": 4,
+  "variants_failed": 0
+}
+```
+
+El analizador limita el número de frames analizados (`sampling.analysis_max_frames`) para
+acotar el coste en videos largos o de fps alto sin reducir la resolución de detección; el
+`processed.mp4` se escribe con los frames analizados a `analysis_fps` y reutiliza el
+acondicionamiento ya calculado, evitando una segunda pasada de filtros. El benchmark devuelve
+código 1 si supera los 30 s.
+
 ## Pruebas automatizadas (TDD)
 
 ```powershell
@@ -181,6 +244,7 @@ python -m pytest tests/test_dataset_sampling.py -q
 python -m pytest tests/test_dataset_discovery.py -q
 python -m pytest tests/test_dataset_analyzer.py -q
 python -m pytest tests/test_dataset_builder.py -q
+python -m pytest tests/test_dataset_conditioning.py -q
 python -m pytest tests/test_dataset_filters.py -q
 python -m pytest tests/test_dataset_contracts.py -q
 python -m pytest tests/test_dataset_errors.py -q

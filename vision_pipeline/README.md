@@ -72,6 +72,67 @@ python -m vision_pipeline benchmark --config config/app.json --source input.mp4 
 python -m vision_pipeline run --config config/app_holistic.json --source input.mp4
 ```
 
+## Construcción del dataset (10–15 frames clave)
+
+`build-dataset` procesa solo videos etiquetados a nivel de glosa (`lexical_level` y
+`LSecFruits_subset`), analiza landmarks 3D y genera cuatro variantes de muestreo por muestra.
+
+```powershell
+# Validar la configuración del dataset
+python -m vision_pipeline validate-config --config config/dataset.json
+
+# Inventario sin generar salidas (~1218 videos)
+python -m vision_pipeline build-dataset --config config/dataset.json --dry-run
+
+# Piloto con un video léxico
+python -m vision_pipeline build-dataset --config config/dataset.json `
+  --sample-id vb_000001 --output-root ../dataset_out_pilot --ignore-audio
+
+# Validar el paquete generado
+python -m vision_pipeline inspect-dataset --root ../dataset_out_pilot --json
+
+# Benchmark SC-005 con un clip de 10 s (1920x1080, 30 fps)
+python benchmarks/benchmark_dataset.py --video ../out/benchmark_10s_30fps.mp4
+```
+
+Estructura de salida (una carpeta por variante, `processed.mp4` único por muestra):
+
+```text
+dataset_out/
+  lexical_level/<clase>/<sample_id>/
+    processed.mp4
+    uniform/   frames/*.jpg  keypoints.json  metadata.json
+    motion/    frames/*.jpg  keypoints.json  metadata.json
+    quality/   frames/*.jpg  keypoints.json  metadata.json
+    histogram/ frames/*.jpg  keypoints.json  metadata.json
+  fruits_subset/<clase>/<sample_id>/...
+  index.csv
+  summary.json
+```
+
+- Cada variante `ok` contiene entre 10 y 15 frames; si el video no aporta 10 frames
+  válidos se registra `failed` con `insufficient_frames`.
+- La cadena `gaussian → saturation → grayscale → focus` se aplica antes de MediaPipe y
+  la misma imagen filtrada se exporta y se usa en `processed.mp4`.
+- `partial` indica detección incompleta de grupos; `failed` no produce `keypoints.json`.
+- La máscara `pose_bbox` es adaptativa y usa la pose del frame analizado anterior; el mismo
+  cálculo se reutiliza al exportar `processed.mp4`.
+- `mirror` normaliza el espejado horizontal declarado, además de la rotación del contenedor.
+- `summary.json` incluye `by_subset` con procesados, fallidos, faltantes, no etiquetados y
+  `missing_reasons`, incluso cuando el lote queda vacío.
+- Reejecutar sin `--force` omite las variantes ya completadas.
+
+## Inspección con esqueleto (`run --debug-skeleton`)
+
+```powershell
+python -m vision_pipeline run --config config/app_holistic.json `
+  --source ../dataset/lsec_lexical_level_1.0.0/lexical_level/videos/vb_000001.mp4 `
+  --debug-skeleton --ignore-audio --output-dir ../out/debug/vb_000001
+```
+
+Este modo usa `config/skeleton/holistic_lsec.json`, escribe un video de inspección con
+torso, brazos, manos y un subconjunto de rostro, y nunca escribe en `dataset_out/`.
+
 ## Arquitectura
 
 ```
@@ -242,14 +303,15 @@ TensorFlow se omiten si no está instalado.
 
 ```
 src/vision_pipeline/
-├─ cli.py              # run / benchmark / validate-config
+├─ cli.py              # run / benchmark / validate-config / build-dataset / inspect-dataset
 ├─ config.py           # esquema y validación
 ├─ geometry.py         # crop, letterbox y mapeo
 ├─ capture.py          # hilo lector
 ├─ pipeline.py         # orquestación
 ├─ records.py          # contrato JSON
 ├─ metrics.py          # FPS y latencias
-├─ filters/            # gaussiano, máscaras, registro
+├─ dataset/            # manifiestos, sampling, analyzer, export, builder
+├─ filters/            # gaussiano, saturación, gris, enfoque, máscaras
 ├─ landmarks/          # MediaPipe, suavizado, esquema
 ├─ render/             # esqueleto configurable
 └─ io/                 # JSONL, video, imágenes

@@ -8,8 +8,8 @@ from .smoothing import LandmarkSmoother
 
 __all__ = [
     "Landmark",
-    "Landmarks",
     "LandmarkSmoother",
+    "Landmarks",
     "MediaPipeLandmarker",
     "flatten_landmarks",
 ]

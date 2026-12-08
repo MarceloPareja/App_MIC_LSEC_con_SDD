@@ -40,6 +40,7 @@
         "z": { "type": "number" },
         "visibility": { "type": "number", "minimum": 0, "maximum": 1 },
         "presence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "out_of_frame": { "type": "boolean" },
         "world": {
           "type": ["object", "null"],
           "additionalProperties": false,

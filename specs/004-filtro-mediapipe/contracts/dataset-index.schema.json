@@ -31,15 +31,48 @@
         "variants_ok": { "type": "integer", "minimum": 0 },
         "variants_partial": { "type": "integer", "minimum": 0 },
         "variants_failed": { "type": "integer", "minimum": 0 },
+        "by_subset": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["samples_processed", "samples_failed"],
+            "properties": {
+              "samples_processed": { "type": "integer", "minimum": 0 },
+              "samples_failed": { "type": "integer", "minimum": 0 },
+              "samples_missing": { "type": "integer", "minimum": 0 },
+              "samples_unlabeled": { "type": "integer", "minimum": 0 },
+              "missing_reasons": {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 }
+              },
+              "failure_reasons": {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
         "metrics": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["frames_processed", "keyframes_selected", "elapsed_ms", "group_coverage"],
+          "required": [
+            "frames_processed",
+            "keyframes_selected",
+            "elapsed_ms",
+            "group_coverage",
+            "coverage_threshold"
+          ],
           "properties": {
             "frames_processed": { "type": "integer", "minimum": 0 },
             "keyframes_selected": { "type": "integer", "minimum": 0 },
             "elapsed_ms": { "type": "number", "minimum": 0 },
-            "group_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+            "group_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "group_coverage_by_group": {
+              "type": "object",
+              "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "coverage_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
           }
         }
       }

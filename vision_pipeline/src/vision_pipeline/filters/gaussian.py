@@ -14,7 +14,7 @@ import numpy as np
 
 from ..config import FilterConfig
 from .base import FilterContext, VideoFilter
-from .compose import ensure_mask, compose_masked
+from .compose import compose_masked, ensure_mask
 from .registry import register_filter
 
 logger = logging.getLogger(__name__)
@@ -82,6 +82,7 @@ class GaussianFilter(VideoFilter):
         radius = self.radius
 
         def blur(image):
+            image = tf.expand_dims(image, 0)
             horizontal = tf.reshape(kernel, [1, -1, 1, 1])
             horizontal = tf.tile(horizontal, [1, 1, 3, 1])
             padded = tf.pad(image, [[0, 0], [0, 0], [radius, radius], [0, 0]], mode="REFLECT")
@@ -92,9 +93,10 @@ class GaussianFilter(VideoFilter):
             vertical = tf.reshape(kernel, [-1, 1, 1, 1])
             vertical = tf.tile(vertical, [1, 1, 3, 1])
             padded = tf.pad(image, [[0, 0], [radius, radius], [0, 0], [0, 0]], mode="REFLECT")
-            return tf.nn.depthwise_conv2d(
+            out = tf.nn.depthwise_conv2d(
                 padded, vertical, strides=[1, 1, 1, 1], padding="VALID"
             )
+            return tf.squeeze(out, axis=0)
 
         self._blur_fn = tf.function(
             blur,

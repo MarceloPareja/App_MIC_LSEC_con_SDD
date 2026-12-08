@@ -43,6 +43,7 @@ Fila normalizada del manifiesto léxico.
 | `split` | `str \| None` | No | `train`/`val`/`test` si el manifiesto lo define |
 | `status` | `str` | Sí | Solo `ok` se procesa como etiquetado |
 | `video_sha256` | `str \| None` | No | 64 hex si está presente |
+| `manifest_path` | `Path \| None` | No | Archivo de manifiesto que aportó la fila |
 
 **Regla**: `label` vacía → estado `unlabeled`; no entra al conjunto etiquetado.
 
@@ -86,6 +87,7 @@ Unidad de trabajo del builder.
 | `z` | `float` | Profundidad relativa; sin rango fijo |
 | `visibility` | `float` | `[0, 1]`; `1.0` si no aplica |
 | `presence` | `float \| None` | `[0, 1]`; solo pose si MediaPipe lo entrega |
+| `out_of_frame` | `bool` | `true` si alguna coordenada original quedó fuera de `[0,1]`; el punto se conserva con `x`/`y` acotados pero no disponible (`presence`/`visibility` a 0) |
 | `world` | `{x,y,z} \| None` | Metros, si el grupo lo expone (pose/manos) |
 
 ### `FrameKeypoints`
@@ -125,12 +127,15 @@ Unidad de trabajo del builder.
 | `video` | `{path, sha256?, duration_ms, width, height, fps}` | — |
 | `source` | `{manifest_path?, folder_path?}` | — |
 | `preprocess` | `{filters: list, output_size: [int,int], grayscale: bool}` | Orden `gaussian → saturation → grayscale → focus`; detección sobre ese frame |
-| `sampling` | `{strategy, target_frames, params}` | `10 <= target_frames <= 15`; declara la estrategia |
+| `sampling` | `{strategy, target_frames, params}` | `10 <= target_frames <= 15`; `params` incluye `min_gap_frames`, `histogram_bins`, `analysis_target_fps`, `analysis_max_frames`, `analysis_fps`, `frame_stride` y `criteria` (criterio aplicado por la estrategia) |
 | `artifacts` | `{processed_video: str, frames_dir: str}` | `processed_video` una vez por muestra |
 | `frames_written` | `int` | `>= 0` |
-| `metrics` | `{frames_processed, keyframes_selected, elapsed_ms, group_coverage}` | `frames_processed >= 0`; `keyframes_selected >= 0`; `elapsed_ms >= 0`; `group_coverage` en `[0,1]` o `null` |
+| `metrics` | `{frames_processed, keyframes_selected, elapsed_ms, group_coverage, group_coverage_by_group, coverage_threshold, person_presence, analysis_fps, frame_stride}` | `frames_processed >= 0`; `keyframes_selected >= 0`; `elapsed_ms >= 0`; coberturas y umbral en `[0,1]` o `null` |
 | `created_at` | `str` | ISO 8601 UTC |
 | `status` | `Literal["ok","partial","failed"]` | — |
+| `error` | `str \| None` | Obligatorio si `status = failed` |
+| `ambiguous_person` | `bool` | `true` si se detectaron varias personas |
+| `dominant_person` | `Literal["mediapipe_primary"] \| None` | `null` si no se pudo verificar la persona dominante o hubo ambigüedad |
 
 ### `DatasetInventory`
 
@@ -148,7 +153,7 @@ Unidad de trabajo del builder.
 | `sample_id` | `str \| None` | Del manifiesto; `None` si es un video de fruits |
 | `video_path` | `Path` | Ruta declarada |
 | `subset` | `Literal["lexical_level","fruits_subset"]` | — |
-| `reason` | `str` | `not_found`, `unreadable`, `status_not_ok` |
+| `reason` | `str` | `not_found`, `unreadable`, `status_not_ok`, `unlabeled`, `unsupported_format` |
 
 ---
 
@@ -177,7 +182,13 @@ Unidad de trabajo del builder.
     antes de MediaPipe; la misma imagen filtrada se exporta y se usa en `processed.mp4`.
 11. **Cobertura agregada**: `summary.metrics.group_coverage` es el promedio ponderado por frames
     evaluables de las muestras; `metadata.metrics.group_coverage` es la cobertura de esa
-    muestra-variante.
+    muestra-variante. El umbral `coverage_threshold` (0.90) se declara en ambos niveles.
+12. **Criterios de muestreo**: `metadata.sampling.params.criteria` declara el criterio aplicado por
+    la estrategia (`temporal_coverage`, `max_mean_absolute_difference`, `max_laplacian_variance` o
+    `max_luminance_histogram_distance`); `inspect-dataset` lo valida contra la estrategia.
+13. **Puntos fuera de encuadre**: si un punto original queda fuera de `[0,1]`, se marca
+    `out_of_frame = true`, se acotan `x`/`y` al rango contractual y se anula su disponibilidad
+    (`presence` o `visibility`) en lugar de omitirlo o recortarlo en silencio.
 
 ## Transiciones de estado
 

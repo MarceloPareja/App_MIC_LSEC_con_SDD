@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 from .config import load_config
+from .dataset.builder import DatasetBuilder
+from .dataset.config import load_dataset_config
+from .dataset.inspect import inspect_dataset
 from .filters import available_filters, create_filter
 from .pipeline import VideoPipeline
 from .render import load_skeleton_config
@@ -44,6 +47,18 @@ def _add_common_arguments(parser: argparse.ArgumentParser) -> None:
 
 def _run_pipeline(args: argparse.Namespace) -> int:
     config = load_config(args.config)
+    if getattr(args, "debug_skeleton", False):
+        if getattr(args, "no_video", False):
+            raise ValueError("--debug-skeleton es incompatible con --no-video")
+        config = config.model_copy(
+            update={
+                "skeleton": config.skeleton.model_copy(
+                    update={"enabled": True, "path": "config/skeleton/holistic_lsec.json"}
+                )
+            }
+        )
+        args.no_video = False
+        args.frames = args.frames or "keyframes"
     if args.min_fps is not None:
         config = config.model_copy(
             update={"runtime": config.runtime.model_copy(update={"min_fps": args.min_fps})}
@@ -86,6 +101,14 @@ def _benchmark(args: argparse.Namespace) -> int:
 
 
 def _validate(args: argparse.Namespace) -> int:
+    raw = Path(args.config)
+    if raw.is_file():
+        try:
+            payload = json.loads(raw.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            payload = {}
+        if isinstance(payload, dict) and "dataset" in payload:
+            return _validate_dataset(args)
     config = load_config(args.config)
     for filter_config in config.filters:
         if filter_config.enabled:
@@ -108,6 +131,82 @@ def _validate(args: argparse.Namespace) -> int:
     return 0
 
 
+EXPECTED_FILTER_ORDER = ["gaussian", "saturation", "grayscale", "focus"]
+
+
+def _validate_dataset(args: argparse.Namespace) -> int:
+    config = load_dataset_config(args.config)
+    for filter_config in config.filters:
+        if filter_config.enabled:
+            create_filter(filter_config)
+    names = config.filter_names
+    if names != EXPECTED_FILTER_ORDER:
+        raise ValueError(
+            "El orden de filtros debe ser "
+            f"{' -> '.join(EXPECTED_FILTER_ORDER)} (actual: {' -> '.join(names)})"
+        )
+    print("Configuración de dataset válida.")
+    print(f"  target_frames={config.sampling.target_frames} (mínimo 10)")
+    print(f"  estrategias={','.join(config.sampling.strategies)}")
+    print(f"  landmarks.model={config.landmarks.model}")
+    print(f"  filtros={','.join(names)}")
+    return 0
+
+
+def _csv_list(value: str | None) -> list[str] | None:
+    if not value:
+        return None
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _build_dataset(args: argparse.Namespace) -> int:
+    config = load_dataset_config(args.config)
+    builder = DatasetBuilder(config)
+    result = builder.build(
+        dataset_root=args.dataset_root,
+        output_root=args.output_root,
+        subsets=_csv_list(args.subsets),
+        sample_ids=args.sample_id or None,
+        strategies=_csv_list(args.strategy),
+        max_videos=args.max_videos,
+        limit_frames=args.limit_frames,
+        force=args.force,
+        dry_run=args.dry_run,
+        ignore_audio=args.ignore_audio,
+    )
+    payload = {
+        "counts": result.counts,
+        "dry_run": result.dry_run,
+        "skipped": result.skipped,
+        "summary": result.summary.model_dump(mode="json"),
+        "index": str(result.index_path) if result.index_path else None,
+        "summary_path": str(result.summary_path) if result.summary_path else None,
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _inspect_dataset(args: argparse.Namespace) -> int:
+    result = inspect_dataset(args.root, schema_dir=args.schema_dir)
+    payload = {
+        "ok": result.ok,
+        "root": str(result.root),
+        "checked_variants": result.checked_variants,
+        "errors": result.errors,
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"Variantes revisadas: {result.checked_variants}")
+        if result.ok:
+            print("Dataset válido.")
+        else:
+            print(f"Hallazgos: {len(result.errors)}")
+            for error in result.errors:
+                print(f"  - {error}")
+    return 0 if result.ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vision-pipeline",
@@ -118,6 +217,16 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser = subparsers.add_parser("run", help="Procesa un video o cámara")
     _add_common_arguments(run_parser)
     run_parser.add_argument("--min-fps", type=float, default=None)
+    run_parser.add_argument(
+        "--debug-skeleton",
+        action="store_true",
+        help="Escribe un video de inspección con el esqueleto dibujado",
+    )
+    run_parser.add_argument(
+        "--ignore-audio",
+        action="store_true",
+        help="Declara que no se procesa audio (el pipeline solo abre el stream de video)",
+    )
     run_parser.set_defaults(handler=_run_pipeline)
 
     benchmark_parser = subparsers.add_parser(
@@ -132,6 +241,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.add_argument("--config", default="config/app.json")
     validate_parser.set_defaults(handler=_validate)
+
+    build_parser = subparsers.add_parser(
+        "build-dataset", help="Construye el dataset de entrenamiento a nivel de glosa"
+    )
+    build_parser.add_argument("--config", default="config/dataset.json")
+    build_parser.add_argument("--dataset-root", default=None)
+    build_parser.add_argument("--output-root", default=None)
+    build_parser.add_argument("--subsets", default=None)
+    build_parser.add_argument("--sample-id", action="append", default=None)
+    build_parser.add_argument("--strategy", default=None)
+    build_parser.add_argument("--max-videos", type=int, default=None)
+    build_parser.add_argument("--limit-frames", type=int, default=None)
+    build_parser.add_argument("--force", action="store_true")
+    build_parser.add_argument("--dry-run", action="store_true")
+    build_parser.add_argument("--ignore-audio", action="store_true")
+    build_parser.set_defaults(handler=_build_dataset)
+
+    inspect_parser = subparsers.add_parser(
+        "inspect-dataset", help="Valida un dataset generado contra los contratos"
+    )
+    inspect_parser.add_argument("--root", required=True)
+    inspect_parser.add_argument("--schema-dir", default=None)
+    inspect_parser.add_argument("--json", action="store_true")
+    inspect_parser.set_defaults(handler=_inspect_dataset)
     return parser
 
 

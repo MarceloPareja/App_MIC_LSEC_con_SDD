@@ -36,6 +36,8 @@ class LandmarkSmoother:
                 y=landmark.y,
                 z=landmark.z,
                 visibility=landmark.visibility,
+                presence=landmark.presence,
+                world=landmark.world,
             )
         else:
             alpha = self.alpha
@@ -45,6 +47,8 @@ class LandmarkSmoother:
                 y=alpha * previous[1] + (1.0 - alpha) * landmark.y,
                 z=alpha * previous[2] + (1.0 - alpha) * landmark.z,
                 visibility=alpha * previous[3] + (1.0 - alpha) * landmark.visibility,
+                presence=landmark.presence,
+                world=landmark.world,
             )
         self._previous[landmark.name] = (
             result.x,

@@ -1,0 +1,3 @@
+sample_id,video_path,label_raw,label_clean,status,split,duration_seconds,video_sha256
+vb_000001,lexical_level/videos/vb_000001.mp4,A,a,ok,train,4.0,
+vb_000002,lexical_level/videos/vb_000002.mp4,B,b,ok,val,2.5,

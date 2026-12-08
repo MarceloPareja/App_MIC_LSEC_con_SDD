@@ -1,0 +1,53 @@
+{
+  "dataset": {
+    "root": "../dataset",
+    "output_root": "../dataset_out",
+    "manifest_glob": "lsec_lexical_level_1.0.0/lexical_level/manifests/lexical_level_manifest.csv",
+    "fruits_root": "LSecFruits_subset/raw",
+    "video_extensions": [".mp4", ".MP4"],
+    "resume": true
+  },
+  "sampling": {
+    "target_frames": 15,
+    "strategies": ["uniform", "motion", "quality", "histogram"],
+    "min_gap_frames": 2,
+    "analysis_target_fps": 15,
+    "analysis_max_frames": 40,
+    "histogram_bins": 32
+  },
+  "crop": {
+    "mode": "center",
+    "aspect": "1:1",
+    "output_size": [640, 640],
+    "letterbox": true
+  },
+  "mask": {
+    "provider": "pose_bbox",
+    "every_n": 2,
+    "feather": 7,
+    "expand": 0.2,
+    "ellipse": [0.5, 0.5, 0.35, 0.45]
+  },
+  "mirror": false,
+  "landmarks": {
+    "enabled": true,
+    "model": "holistic",
+    "analysis_size": [256, 256],
+    "smoothing": 0.5,
+    "model_path": "models/holistic_landmarker.task",
+    "auto_download": true,
+    "min_face_detection_confidence": 0.4,
+    "min_face_landmarks_confidence": 0.4,
+    "min_pose_detection_confidence": 0.4,
+    "min_pose_landmarks_confidence": 0.4,
+    "min_hand_landmarks_confidence": 0.3
+  },
+  "filters": [
+    { "name": "gaussian", "enabled": true, "target": "background", "sigma": 10.0, "backend": "opencv" },
+    { "name": "saturation", "enabled": true, "factor": 1.25 },
+    { "name": "grayscale", "enabled": true, "clip_limit": 2.0 },
+    { "name": "focus", "enabled": true, "amount": 0.6 }
+  ],
+  "face": { "enabled": true },
+  "debug": { "save_skeleton_video": false }
+}
