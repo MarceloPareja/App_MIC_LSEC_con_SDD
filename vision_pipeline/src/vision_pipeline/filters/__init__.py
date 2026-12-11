@@ -8,6 +8,9 @@ from .registry import available_filters, create_filter, register_filter
 
 # Importar los filtros incluidos registra automáticamente sus clases.
 from . import gaussian as _gaussian  # noqa: E402,F401
+from . import saturation as _saturation  # noqa: E402,F401
+from . import grayscale as _grayscale  # noqa: E402,F401
+from . import focus as _focus  # noqa: E402,F401
 
 
 def build_filter_chain(configs: list[FilterConfig]) -> list[VideoFilter]:

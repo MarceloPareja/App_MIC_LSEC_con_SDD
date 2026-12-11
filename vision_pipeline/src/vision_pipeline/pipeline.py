@@ -30,6 +30,7 @@ from .records import (
     SkeletonInfo,
     SourceInfo,
     TransformInfo,
+    WorldPoint,
 )
 from .render import RenderResult, SkeletonConfig, SkeletonRenderer, load_skeleton_config
 
@@ -379,6 +380,18 @@ class VideoPipeline:
                     y=round(item.y, 6),
                     z=round(item.z, 6),
                     visibility=round(item.visibility, 6),
+                    presence=(
+                        round(item.presence, 6) if item.presence is not None else None
+                    ),
+                    world=(
+                        WorldPoint(
+                            x=round(item.world["x"], 6),
+                            y=round(item.world["y"], 6),
+                            z=round(item.world["z"], 6),
+                        )
+                        if item.world is not None
+                        else None
+                    ),
                 )
                 for index, item in enumerate(items)
             ]

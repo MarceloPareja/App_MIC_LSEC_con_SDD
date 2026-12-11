@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsec.local/contracts/dataset/keypoints.schema.json",
+  "title": "LSEC keypoints 3D sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_id",
+    "subset",
+    "class_label",
+    "variant",
+    "origin",
+    "frames"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "sample_id": { "type": "string", "minLength": 1 },
+    "subset": { "type": "string", "enum": ["lexical_level", "fruits_subset"] },
+    "class_label": { "type": "string", "minLength": 1 },
+    "variant": { "type": "string", "enum": ["uniform", "motion", "quality", "histogram"] },
+    "origin": { "type": "string", "const": "full_video" },
+    "frames": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 15,
+      "items": { "$ref": "#/$defs/frame" }
+    }
+  },
+  "$defs": {
+    "point3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "x", "y", "z", "visibility"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "name": { "type": "string", "minLength": 1 },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "z": { "type": "number" },
+        "visibility": { "type": "number", "minimum": 0, "maximum": 1 },
+        "presence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "out_of_frame": { "type": "boolean" },
+        "world": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "z": { "type": "number" }
+          }
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_index", "timestamp_ms", "image", "groups", "scores", "detection"],
+      "properties": {
+        "frame_index": { "type": "integer", "minimum": 0 },
+        "timestamp_ms": { "type": "number", "minimum": 0 },
+        "image": { "type": ["string", "null"] },
+        "groups": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pose", "face", "left_hand", "right_hand"],
+          "properties": {
+            "pose": { "type": "array", "items": { "$ref": "#/$defs/point3d" } },
+            "face": { "type": "array", "items": { "$ref": "#/$defs/point3d" } },
+            "left_hand": { "type": "array", "items": { "$ref": "#/$defs/point3d" } },
+            "right_hand": { "type": "array", "items": { "$ref": "#/$defs/point3d" } }
+          }
+        },
+        "scores": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["motion", "quality", "histogram"],
+          "properties": {
+            "motion": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "histogram": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+          }
+        },
+        "detection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pose", "face", "left_hand", "right_hand"],
+          "properties": {
+            "pose": { "type": "boolean" },
+            "face": { "type": "boolean" },
+            "left_hand": { "type": "boolean" },
+            "right_hand": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}

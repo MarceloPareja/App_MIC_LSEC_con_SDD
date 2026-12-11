@@ -1,6 +1,6 @@
 {
-  "proyecto": "MIC_LSEC_SDD",
-  "descripcion": "Sistema TraductorLSEC con arquitectura cliente-servidor MVC para traduccion de Lengua de Senas Ecuatoriana (LSEC) mediante inferencia en la nube.",
+  "proyecto": "App_MIC_LSEC_con_SDD",
+  "descripcion": "App móvil Android nativa para Traducción de Lengua de Señas Ecuatoriana (LSEC) con streaming de video y chat en tiempo real con TTS",
   "dominio": "accesibilidad",
   "tipo_aplicacion": "movil",
   "metodologia": "SDD",

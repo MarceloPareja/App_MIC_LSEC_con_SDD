@@ -41,7 +41,9 @@ POSE_LANDMARK_NAMES: tuple[str, ...] = (
     "right_foot_index",
 )
 
-FACE_LANDMARK_COUNT = 478
+# MediaPipe Holistic entrega 468 puntos faciales; el FaceLandmarker dedicado
+# añade 10 puntos de iris (478). El dataset usa Holistic.
+FACE_LANDMARK_COUNT = 468
 HAND_LANDMARK_COUNT = 21
 
 FACE_LANDMARK_NAMES: tuple[str, ...] = tuple(

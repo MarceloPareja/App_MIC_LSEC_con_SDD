@@ -192,3 +192,22 @@ http-client.private.env.json
 
 # Datos de entrenamiento
 *dataset/**
+
+# Salidas de procesamiento y dataset generado
+dataset_out/
+dataset_out_*/
+vision_pipeline/out/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# speckit-metricas: estado de sesion local y salidas regenerables
+metricas/.sesion-activa.json
+metricas/.ultima-actividad
+metricas/salidas/

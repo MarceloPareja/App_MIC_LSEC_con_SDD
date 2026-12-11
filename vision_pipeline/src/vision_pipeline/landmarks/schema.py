@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(slots=True)
@@ -12,6 +12,8 @@ class Landmark:
     y: float
     z: float = 0.0
     visibility: float = 1.0
+    presence: float | None = None
+    world: dict[str, float] | None = field(default=None)
 
 
 Landmarks = dict[str, list[Landmark]]

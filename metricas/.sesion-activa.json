@@ -1,15 +1,15 @@
 ﻿{
-    "inicio":  "2026-12-06T11:43:58",
-    "commit_inicio":  "4ee8b750238a0651a7bb76bb3b2f235f5b82578b",
-    "funcionalidad":  "004-filtro_mediapipe",
-    "fase":  "aclarar",
+    "inicio":  "2026-12-06T23:29:59",
+    "commit_inicio":  "c3bac0d41d1853c36bbb6677b8b7bfee9ea7c042",
+    "funcionalidad":  "004-filtro-mediapipe",
+    "fase":  "analizar",
     "herramienta":  "opencode",
     "version_herramienta":  "",
     "modelo_ia":  "deepseek-v4.1-flash-free",
     "nivel_razonamiento":  "low",
     "automatica":  true,
     "minutos_pausa":  0,
-    "pausa_desde":  "2026-12-06T12:12:22",
+    "pausa_desde":  null,
     "minutos_pausa_auto":  0,
-    "ultima_actividad":  "2026-12-06T12:12:22"
+    "ultima_actividad":  "2026-12-06T23:29:59"
 }

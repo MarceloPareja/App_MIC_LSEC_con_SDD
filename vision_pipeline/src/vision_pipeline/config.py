@@ -22,7 +22,7 @@ class SourceConfig(BaseModel):
     max_frames: int | None = None
 
     @model_validator(mode="after")
-    def _validate_source(self) -> "SourceConfig":
+    def _validate_source(self) -> SourceConfig:
         if self.type == "file" and not self.path:
             raise ValueError("source.path es obligatorio cuando source.type='file'")
         if self.target_fps is not None and self.target_fps <= 0:
@@ -42,7 +42,7 @@ class CropConfig(BaseModel):
     letterbox: bool = True
 
     @model_validator(mode="after")
-    def _validate_crop(self) -> "CropConfig":
+    def _validate_crop(self) -> CropConfig:
         width, height = self.output_size
         if width <= 0 or height <= 0:
             raise ValueError("crop.output_size debe ser [ancho>0, alto>0]")
@@ -68,7 +68,7 @@ class MaskConfig(BaseModel):
     expand: float = 0.15
 
     @model_validator(mode="after")
-    def _validate_mask(self) -> "MaskConfig":
+    def _validate_mask(self) -> MaskConfig:
         if self.every_n < 1:
             raise ValueError("mask.every_n debe ser >= 1")
         if not 0.0 <= self.smoothing < 1.0:
@@ -91,14 +91,29 @@ class LandmarksConfig(BaseModel):
     smoothing: float = 0.5
     model_path: str = "models/pose_landmarker_lite.task"
     auto_download: bool = True
+    min_face_detection_confidence: float = 0.5
+    min_face_landmarks_confidence: float = 0.5
+    min_pose_detection_confidence: float = 0.5
+    min_pose_landmarks_confidence: float = 0.5
+    min_hand_landmarks_confidence: float = 0.5
 
     @model_validator(mode="after")
-    def _validate_landmarks(self) -> "LandmarksConfig":
+    def _validate_landmarks(self) -> LandmarksConfig:
         width, height = self.analysis_size
         if width <= 0 or height <= 0:
             raise ValueError("landmarks.analysis_size debe ser [ancho>0, alto>0]")
         if not 0.0 <= self.smoothing < 1.0:
             raise ValueError("landmarks.smoothing debe estar en [0, 1)")
+        for name in (
+            "min_face_detection_confidence",
+            "min_face_landmarks_confidence",
+            "min_pose_detection_confidence",
+            "min_pose_landmarks_confidence",
+            "min_hand_landmarks_confidence",
+        ):
+            value = getattr(self, name)
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"landmarks.{name} debe estar en [0, 1]")
         return self
 
 
@@ -143,7 +158,7 @@ class OutputConfig(BaseModel):
     description: str = ""
 
     @model_validator(mode="after")
-    def _validate_output(self) -> "OutputConfig":
+    def _validate_output(self) -> OutputConfig:
         if self.every_n < 1:
             raise ValueError("output.every_n debe ser >= 1")
         if not 0 <= self.jpeg_quality <= 100:
@@ -166,7 +181,7 @@ class RuntimeConfig(BaseModel):
     show: bool = False
 
     @model_validator(mode="after")
-    def _validate_runtime(self) -> "RuntimeConfig":
+    def _validate_runtime(self) -> RuntimeConfig:
         if self.queue_size < 1:
             raise ValueError("runtime.queue_size debe ser >= 1")
         if self.warmup_frames < 0:

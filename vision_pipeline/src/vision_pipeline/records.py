@@ -7,6 +7,14 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class WorldPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: float
+    y: float
+    z: float
+
+
 class LandmarkRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -16,6 +24,8 @@ class LandmarkRecord(BaseModel):
     y: float
     z: float = 0.0
     visibility: float = 1.0
+    presence: float | None = None
+    world: WorldPoint | None = None
 
 
 class SourceInfo(BaseModel):

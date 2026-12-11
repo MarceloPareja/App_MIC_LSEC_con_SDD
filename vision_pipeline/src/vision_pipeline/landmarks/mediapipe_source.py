@@ -63,8 +63,8 @@ class MediaPipeLandmarker:
                 base_options=base_options,
                 running_mode=vision.RunningMode.VIDEO,
                 num_poses=1,
-                min_pose_detection_confidence=0.5,
-                min_pose_presence_confidence=0.5,
+                min_pose_detection_confidence=self.config.min_pose_detection_confidence,
+                min_pose_presence_confidence=self.config.min_pose_landmarks_confidence,
                 min_tracking_confidence=0.5,
                 output_segmentation_masks=False,
             )
@@ -73,11 +73,21 @@ class MediaPipeLandmarker:
             options = vision.HolisticLandmarkerOptions(
                 base_options=base_options,
                 running_mode=vision.RunningMode.VIDEO,
-                min_face_detection_confidence=0.5,
-                min_face_landmarks_confidence=0.5,
-                min_pose_detection_confidence=0.5,
-                min_pose_landmarks_confidence=0.5,
-                min_hand_landmarks_confidence=0.5,
+                min_face_detection_confidence=(
+                    self.config.min_face_detection_confidence
+                ),
+                min_face_landmarks_confidence=(
+                    self.config.min_face_landmarks_confidence
+                ),
+                min_pose_detection_confidence=(
+                    self.config.min_pose_detection_confidence
+                ),
+                min_pose_landmarks_confidence=(
+                    self.config.min_pose_landmarks_confidence
+                ),
+                min_hand_landmarks_confidence=(
+                    self.config.min_hand_landmarks_confidence
+                ),
                 output_segmentation_mask=False,
             )
             self._landmarker = vision.HolisticLandmarker.create_from_options(options)
@@ -87,7 +97,7 @@ class MediaPipeLandmarker:
         if self._mp is None or self._landmarker is None:
             return {}
 
-        timestamp = max(int(round(timestamp_ms)), self._last_timestamp_ms + 1)
+        timestamp = max(round(timestamp_ms), self._last_timestamp_ms + 1)
         self._last_timestamp_ms = timestamp
         rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         image = self._mp.Image(
@@ -98,30 +108,60 @@ class MediaPipeLandmarker:
         if self._mode == "pose":
             result = self._landmarker.detect_for_video(image, timestamp)
             poses = result.pose_landmarks or []
+            worlds = result.pose_world_landmarks or []
             return {
-                "pose": self._convert(poses[0], POSE_LANDMARK_NAMES, "pose")
-                if poses
-                else []
+                "pose": self._convert(
+                    poses[0] if poses else [],
+                    POSE_LANDMARK_NAMES,
+                    "pose",
+                    worlds[0] if worlds else None,
+                )
             }
 
         result = self._landmarker.detect_for_video(image, timestamp)
         return {
-            "pose": self._convert(result.pose_landmarks, POSE_LANDMARK_NAMES, "pose"),
+            "pose": self._convert(
+                result.pose_landmarks,
+                POSE_LANDMARK_NAMES,
+                "pose",
+                result.pose_world_landmarks,
+            ),
             "face": self._convert(result.face_landmarks, FACE_LANDMARK_NAMES, "face"),
             "left_hand": self._convert(
-                result.left_hand_landmarks, LEFT_HAND_LANDMARK_NAMES, "left_hand"
+                result.left_hand_landmarks,
+                LEFT_HAND_LANDMARK_NAMES,
+                "left_hand",
+                result.left_hand_world_landmarks,
             ),
             "right_hand": self._convert(
-                result.right_hand_landmarks, RIGHT_HAND_LANDMARK_NAMES, "right_hand"
+                result.right_hand_landmarks,
+                RIGHT_HAND_LANDMARK_NAMES,
+                "right_hand",
+                result.right_hand_world_landmarks,
             ),
         }
 
     @staticmethod
-    def _convert(normalized, names: tuple[str, ...], prefix: str) -> list[Landmark]:
+    def _convert(
+        normalized,
+        names: tuple[str, ...],
+        prefix: str,
+        world=None,
+    ) -> list[Landmark]:
         landmarks: list[Landmark] = []
+        world_items = world or []
         for index, item in enumerate(normalized or []):
             name = names[index] if index < len(names) else f"{prefix}_{index}"
             visibility = getattr(item, "visibility", None)
+            presence = getattr(item, "presence", None)
+            world_point = None
+            if index < len(world_items):
+                world_item = world_items[index]
+                world_point = {
+                    "x": float(world_item.x),
+                    "y": float(world_item.y),
+                    "z": float(world_item.z),
+                }
             landmarks.append(
                 Landmark(
                     name=name,
@@ -129,6 +169,8 @@ class MediaPipeLandmarker:
                     y=float(item.y),
                     z=float(getattr(item, "z", 0.0)),
                     visibility=float(visibility) if visibility is not None else 1.0,
+                    presence=float(presence) if presence is not None else None,
+                    world=world_point,
                 )
             )
         return landmarks
