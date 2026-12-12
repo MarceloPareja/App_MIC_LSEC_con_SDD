@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "glossary.schema.json",
+  "title": "GlossaryDocument",
+  "description": "Glosario de palabras con el valor aprendido por la capa final del modelo. `index` es contiguo desde 0, `name` es unico y `value` es finito.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated_at", "value_source", "checkpoint", "words"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "value_source": { "const": "final_dense_bias" },
+    "checkpoint": { "type": "string", "minLength": 1 },
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "name", "value"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "name": { "type": "string", "minLength": 1 },
+          "value": { "type": "number" }
+        }
+      }
+    }
+  }
+}

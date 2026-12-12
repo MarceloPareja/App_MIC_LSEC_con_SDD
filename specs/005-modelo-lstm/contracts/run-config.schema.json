@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-config.schema.json",
+  "title": "RunConfig",
+  "description": "Configuracion persistida de una corrida de entrenamiento.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "run_id", "commit", "seed", "dataset_root", "variant", "subsets",
+    "max_frames", "image_size", "batch_size", "epochs", "learning_rate", "class_weight",
+    "glossary_snapshots", "tensorflow_version", "numpy_version"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "commit": { "type": ["string", "null"] },
+    "seed": { "type": "integer", "minimum": 0 },
+    "dataset_root": { "type": "string", "minLength": 1 },
+    "variant": { "const": "uniform" },
+    "subsets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["lexical_level", "fruits_subset"] }
+    },
+    "max_frames": { "type": "integer", "minimum": 10, "maximum": 15 },
+    "image_size": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": { "type": "integer", "minimum": 64 }
+    },
+    "batch_size": { "type": "integer", "minimum": 1 },
+    "epochs": { "type": "integer", "minimum": 1 },
+    "learning_rate": { "type": "number", "exclusiveMinimum": 0 },
+    "class_weight": { "type": "boolean" },
+    "glossary_snapshots": { "type": "boolean" },
+    "tensorflow_version": { "type": "string" },
+    "numpy_version": { "type": "string" }
+  }
+}

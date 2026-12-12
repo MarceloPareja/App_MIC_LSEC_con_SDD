@@ -1,0 +1,198 @@
+"""CLI de ``modelo-lstm``: train, evaluate, predict y validate-glossary."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from .config import TrainConfig
+from .glossary import GlossaryError, load_glossary, validate_against_classes
+from .model import model_output_dim
+
+logger = logging.getLogger("modelo_lstm")
+
+EXIT_OK = 0
+EXIT_INVALID = 2
+EXIT_RUNTIME = 3
+
+
+def _load_train_config(args: argparse.Namespace) -> TrainConfig:
+    if args.config and Path(args.config).is_file():
+        config = TrainConfig.from_file(args.config)
+    else:
+        config = TrainConfig()
+
+    overrides: dict[str, object] = {}
+    for field in (
+        "dataset_root",
+        "variant",
+        "seed",
+        "epochs",
+        "batch_size",
+        "max_frames",
+        "output_dir",
+        "run_name",
+        "class_weight",
+        "glossary_snapshots",
+    ):
+        value = getattr(args, field, None)
+        if value is not None:
+            overrides[field] = value
+    if getattr(args, "subsets", None):
+        overrides["subsets"] = [item.strip() for item in args.subsets.split(",") if item.strip()]
+
+    return config.model_copy(update=overrides) if overrides else config
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="modelo-lstm",
+        description="Modelo híbrido ConvLSTM2D + CNN + softmax para interpretación LSEC.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    train = subparsers.add_parser("train", help="Entrena el modelo y genera el glosario.")
+    train.add_argument("--config", default="configs/train.json")
+    train.add_argument("--dataset-root", dest="dataset_root")
+    train.add_argument("--variant", choices=["uniform"])
+    train.add_argument("--subsets")
+    train.add_argument("--seed", type=int)
+    train.add_argument("--epochs", type=int)
+    train.add_argument("--batch-size", dest="batch_size", type=int)
+    train.add_argument("--max-frames", dest="max_frames", type=int)
+    train.add_argument("--output-dir", dest="output_dir")
+    train.add_argument("--run-name", dest="run_name")
+    train.add_argument(
+        "--glossary-snapshots", dest="glossary_snapshots", action="store_true", default=None
+    )
+    train.add_argument("--dry-run", dest="dry_run", action="store_true")
+
+    evaluate = subparsers.add_parser("evaluate", help="Evalúa clasificación y BLEU.")
+    evaluate.add_argument("--model", required=True)
+    evaluate.add_argument("--run-dir", dest="run_dir", required=True)
+    evaluate.add_argument("--dataset-root", dest="dataset_root")
+    evaluate.add_argument("--config", default="configs/train.json")
+    evaluate.add_argument("--split", choices=["val", "test"], default="test")
+    evaluate.add_argument("--contexts")
+    evaluate.add_argument("--output")
+
+    predict = subparsers.add_parser("predict", help="Predice una muestra individual.")
+    predict.add_argument("--model", required=True)
+    predict.add_argument("--glossary", required=True)
+    predict.add_argument("--sample", required=True)
+    predict.add_argument("--dataset-root", dest="dataset_root")
+    predict.add_argument("--config", default="configs/train.json")
+    predict.add_argument("--variant", choices=["uniform"], default="uniform")
+
+    validate = subparsers.add_parser(
+        "validate-glossary", help="Valida el glosario contra las clases del modelo."
+    )
+    validate.add_argument("--model", required=True)
+    validate.add_argument("--glossary", required=True)
+
+    return parser
+
+
+def _cmd_train(args: argparse.Namespace) -> int:
+    from .train import train
+
+    config = _load_train_config(args)
+    summary = train(config, dry_run=args.dry_run)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from .evaluate import evaluate
+
+    config = _load_train_config(args)
+    metrics = evaluate(
+        model_path=Path(args.model),
+        run_dir=Path(args.run_dir),
+        config=config,
+        split=args.split,
+        contexts_path=Path(args.contexts) if args.contexts else None,
+        output=Path(args.output) if args.output else None,
+    )
+    print(
+        json.dumps(
+            {
+                "accuracy": metrics["classification"]["accuracy"],
+                "f1_macro": metrics["classification"]["f1_macro"],
+                "bleu_1": metrics["bleu"]["corpus"]["bleu_1"],
+                "bleu_4": metrics["bleu"]["corpus"]["bleu_4"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return EXIT_OK
+
+
+def _cmd_predict(args: argparse.Namespace) -> int:
+    from .predict import predict_sample
+
+    config = _load_train_config(args)
+    result = predict_sample(
+        model_path=Path(args.model),
+        glossary_path=Path(args.glossary),
+        sample_path=Path(args.sample),
+        config=config,
+        variant=args.variant,
+        dataset_root=Path(args.dataset_root) if args.dataset_root else None,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+def _classes_from_model(model_path: Path) -> int:
+    import keras
+
+    model = keras.models.load_model(model_path, compile=False)
+    return model_output_dim(model)
+
+
+def _cmd_validate_glossary(args: argparse.Namespace) -> int:
+    model_path = Path(args.model)
+    if not model_path.is_file():
+        print(f"Error: no existe el modelo {model_path}", file=sys.stderr)
+        return EXIT_INVALID
+    glossary = load_glossary(Path(args.glossary))
+    validate_against_classes(glossary, [word.name for word in glossary.words])
+    n_outputs = _classes_from_model(model_path)
+    if n_outputs != len(glossary.words):
+        raise GlossaryError(
+            f"el modelo tiene {n_outputs} salidas y el glosario {len(glossary.words)} palabras"
+        )
+    print(f"Glosario válido: {len(glossary.words)} palabras")
+    return EXIT_OK
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    handlers = {
+        "train": _cmd_train,
+        "evaluate": _cmd_evaluate,
+        "predict": _cmd_predict,
+        "validate-glossary": _cmd_validate_glossary,
+    }
+    try:
+        return handlers[args.command](args)
+    except (FileNotFoundError, ValueError, GlossaryError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_INVALID
+    except Exception as exc:  # noqa: BLE001 - se reporta como fallo de ejecución
+        logger.exception("Fallo la ejecución")
+        print(f"Error de ejecución: {exc}", file=sys.stderr)
+        return EXIT_RUNTIME
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
