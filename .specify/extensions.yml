@@ -1,4 +1,6 @@
 installed:
+- assess
+- bug
 - metricas
 settings:
   auto_execute_hooks: true
