@@ -296,3 +296,103 @@ def test_video_without_person_fails_without_package(tmp_path: Path) -> None:
     assert result.summary.by_subset["lexical_level"].failure_reasons == {
         "no_person_detected": 1
     }
+
+
+def test_orientacion_invalida_y_video_danado_producen_errores_comprensibles(
+    tmp_path: Path,
+) -> None:
+    import pytest
+
+    from vision_pipeline.dataset.conditioning import read_rotation
+    from vision_pipeline.geometry import dimensiones_visibles
+
+    with pytest.raises(ValueError, match="Orientación inválida"):
+        dimensiones_visibles(320, 180, 45)
+
+    class _FakeCapture:
+        def get(self, prop: int) -> float:
+            return 45.0
+
+    with pytest.raises(ValueError, match="Orientación inválida"):
+        read_rotation(_FakeCapture())  # type: ignore[arg-type]
+
+    damaged = tmp_path / "danado.mp4"
+    damaged.write_bytes(b"esto no es un video")
+    sample = SampleRef(
+        sample_id="vb_000003",
+        subset="lexical_level",
+        class_label="A",
+        class_slug="a",
+        video_path=damaged,
+        label_source="manifest",
+        duration_ms=1000.0,
+    )
+    config = DatasetConfig.model_validate(
+        {
+            "crop": {"output_size": [SIZE, SIZE]},
+            "landmarks": {"model": "holistic", "analysis_size": [SIZE, SIZE]},
+            "filters": [],
+        }
+    )
+    analyzer = VideoAnalyzer(
+        config, landmarker_factory=lambda _cfg: _FlakyAnalyzer()  # type: ignore[arg-type]
+    )
+    with pytest.raises(RuntimeError, match="No se pudo abrir el video"):
+        analyzer.analyze(sample)
+
+
+def test_analyzer_sin_cuadros_legibles_falla_con_mensaje(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pytest
+
+    from vision_pipeline.dataset import analyzer as analyzer_module
+
+    class _EmptyCapture:
+        def isOpened(self) -> bool:
+            return True
+
+        def set(self, *args, **kwargs) -> bool:
+            return True
+
+        def get(self, prop: int) -> float:
+            if prop == cv2.CAP_PROP_FRAME_WIDTH:
+                return 320.0
+            if prop == cv2.CAP_PROP_FRAME_HEIGHT:
+                return 180.0
+            if prop == cv2.CAP_PROP_FPS:
+                return 15.0
+            if prop == cv2.CAP_PROP_FRAME_COUNT:
+                return 10.0
+            return 0.0
+
+        def read(self):
+            return False, None
+
+        def release(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        analyzer_module.cv2, "VideoCapture", lambda _path: _EmptyCapture()
+    )
+    video = tmp_path / "vacio.mp4"
+    video.write_bytes(b"video")
+    sample = SampleRef(
+        sample_id="vb_000004",
+        subset="lexical_level",
+        class_label="A",
+        class_slug="a",
+        video_path=video,
+        label_source="manifest",
+        duration_ms=1000.0,
+    )
+    config = DatasetConfig.model_validate(
+        {
+            "crop": {"output_size": [SIZE, SIZE]},
+            "landmarks": {"model": "holistic", "analysis_size": [SIZE, SIZE]},
+            "filters": [],
+        }
+    )
+    analyzer = VideoAnalyzer(config, landmarker_factory=lambda _cfg: None)
+    with pytest.raises(RuntimeError, match="sin_cuadros_legibles"):
+        analyzer.analyze(sample)

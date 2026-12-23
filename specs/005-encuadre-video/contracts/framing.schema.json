@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsec.local/contracts/dataset/framing.schema.json",
+  "title": "Registro de encuadre de video LSEC",
+  "description": "Objeto preprocess.framing dentro de metadata.json versión 1.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_orientation",
+    "rotation_degrees",
+    "source_aspect",
+    "source_size",
+    "output_size",
+    "method",
+    "fallback_frames",
+    "transforms"
+  ],
+  "properties": {
+    "source_orientation": {
+      "type": "string",
+      "enum": ["landscape", "portrait", "other"]
+    },
+    "rotation_degrees": { "type": "integer", "enum": [0, 90, 180, 270] },
+    "source_aspect": { "type": "number", "exclusiveMinimum": 0 },
+    "source_size": { "$ref": "#/$defs/dimensions" },
+    "output_size": { "$ref": "#/$defs/dimensions" },
+    "method": {
+      "type": "string",
+      "enum": ["adaptive_signer", "full_frame_fallback", "legacy_center"]
+    },
+    "fallback_frames": { "type": "integer", "minimum": 0 },
+    "transforms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/transform" }
+    }
+  },
+  "$defs": {
+    "dimensions": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "rect": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_index",
+        "timestamp_ms",
+        "crop_rect",
+        "output_size",
+        "scale",
+        "pad",
+        "source_landmarks_frame",
+        "mode"
+      ],
+      "properties": {
+        "frame_index": { "type": "integer", "minimum": 0 },
+        "timestamp_ms": { "type": "number", "minimum": 0 },
+        "crop_rect": { "$ref": "#/$defs/rect" },
+        "output_size": { "$ref": "#/$defs/dimensions" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "pad": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "integer", "minimum": 0 }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "source_landmarks_frame": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["adaptive_signer", "full_frame_fallback", "legacy_center"]
+        }
+      }
+    }
+  }
+}

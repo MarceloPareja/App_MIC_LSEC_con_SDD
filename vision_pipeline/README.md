@@ -122,6 +122,28 @@ dataset_out/
   `missing_reasons`, incluso cuando el lote queda vacío.
 - Reejecutar sin `--force` omite las variantes ya completadas.
 
+### Encuadre adaptable 16:9 / 9:16
+
+- Los videos horizontales 16:9 y verticales 9:16 se aceptan dentro de una tolerancia relativa
+  del 2 %. Las demás proporciones conservan el recorte central histórico.
+- La rotación declarada por el video (0°, 90°, 180° o 270°) se normaliza una sola vez antes de
+  calcular el encuadre y se usan las dimensiones visibles resultantes.
+- La salida mantiene el tamaño configurado (640×640 por defecto) con escala uniforme y
+  letterbox, sin estirar la imagen.
+- En los formatos objetivo, `VideoConditioner` calcula una ventana cuadrada con pose, brazos y
+  ambas manos usando los landmarks del último cuadro analizado (sin una segunda inferencia por
+  cuadro), la suaviza con `crop.adaptive_smoothing` y aplica `crop.adaptive_margin`. El primer
+  cuadro usa el cuadro completo. Si faltan landmarks fiables, las manos se acercan al margen de
+  seguridad o la ventana no cabe en la fuente, se conserva el cuadro completo.
+- `build-dataset` exporta `metadata.json` con `schema_version: "1.1"` y
+  `preprocess.framing` (orientación visible, rotación, proporción, dimensiones, método,
+  `fallback_frames` y la traza ordenada de transformaciones). `processed.mp4` y los keyframes
+  reutilizan exactamente esas transformaciones.
+- `inspect-dataset` sigue aceptando muestras anteriores con `schema_version: "1.0"` y valida las
+  nuevas contra `specs/005-encuadre-video/contracts/`.
+- La selección de videos y las advertencias de la app móvil sobre brazos o rostro quedan fuera
+  del alcance de este filtro.
+
 ## Inspección con esqueleto (`run --debug-skeleton`)
 
 ```powershell

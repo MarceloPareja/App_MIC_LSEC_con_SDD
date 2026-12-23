@@ -21,6 +21,7 @@ from .models import (
     ArtifactsInfo,
     DatasetSummary,
     FrameKeypoints,
+    FramingInfo,
     IndexEntry,
     MetricInfo,
     PreprocessInfo,
@@ -28,10 +29,12 @@ from .models import (
     SampleRef,
     SamplingInfo,
     SourceRef,
+    TransformRecord,
     VariantName,
     VariantOutput,
     VideoInfo,
 )
+from ..geometry import dimensiones_visibles, orientacion_visible
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +100,35 @@ def build_keypoints_document(
     }
 
 
+def _build_framing(
+    analysis: AnalysisResult,
+    config: DatasetConfig,
+) -> FramingInfo:
+    rotation = analysis.rotation % 360
+    visible_width, visible_height = dimensiones_visibles(
+        analysis.width, analysis.height, rotation
+    )
+    transforms = [
+        item
+        if isinstance(item, TransformRecord)
+        else TransformRecord.model_validate(item)
+        for item in analysis.transforms
+    ]
+    method = analysis.framing_method
+    if method not in {"adaptive_signer", "full_frame_fallback", "legacy_center"}:
+        method = "legacy_center"
+    return FramingInfo(
+        source_orientation=orientacion_visible(visible_width, visible_height),
+        rotation_degrees=rotation,
+        source_aspect=round(visible_width / visible_height, 6),
+        source_size=[visible_width, visible_height],
+        output_size=list(config.crop.output_size),
+        method=method,
+        fallback_frames=max(0, int(analysis.fallback_frames)),
+        transforms=transforms,
+    )
+
+
 def build_metadata_document(
     sample: SampleRef,
     variant: VariantName,
@@ -130,6 +162,7 @@ def build_metadata_document(
             filters=config.filter_names,
             output_size=list(config.crop.output_size),
             grayscale="grayscale" in config.filter_names,
+            framing=_build_framing(analysis, config),
         ),
         sampling=SamplingInfo(
             strategy=variant,
@@ -141,6 +174,8 @@ def build_metadata_document(
                 "analysis_fps": analysis.analysis_fps,
                 "frame_stride": analysis.frame_stride,
                 "analysis_max_frames": config.sampling.analysis_max_frames,
+                "framing_margin": config.crop.adaptive_margin,
+                "framing_smoothing": config.crop.adaptive_smoothing,
                 "criteria": list(VARIANT_CRITERIA[variant]),
             },
         ),

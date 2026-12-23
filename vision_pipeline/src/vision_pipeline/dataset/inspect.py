@@ -56,14 +56,23 @@ def inspect_dataset(root: str | Path, schema_dir: str | Path | None = None) -> I
         result.errors.append(f"No existe el directorio de dataset: {root}")
         return result
 
-    if schema_dir is None:
-        schema_dir = (
+    legacy_schema_dir = (
+        Path(schema_dir)
+        if schema_dir is not None
+        else (
             Path(__file__).resolve().parents[4]
             / "specs"
             / "004-filtro-mediapipe"
             / "contracts"
         )
-    schema_dir = Path(schema_dir)
+    )
+    schema_dir = legacy_schema_dir
+    framing_schema_dir = (
+        Path(__file__).resolve().parents[4]
+        / "specs"
+        / "005-encuadre-video"
+        / "contracts"
+    )
     try:
         import jsonschema
     except ImportError as exc:  # pragma: no cover
@@ -71,8 +80,19 @@ def inspect_dataset(root: str | Path, schema_dir: str | Path | None = None) -> I
             "inspect-dataset requiere 'jsonschema'. Instala las dependencias dev."
         ) from exc
     keypoints_schema = _load_schema(schema_dir / "keypoints.schema.json")
-    metadata_schema = _load_schema(schema_dir / "metadata.schema.json")
+    metadata_schema_10 = _load_schema(schema_dir / "metadata.schema.json")
+    metadata_schema_11 = _load_schema(
+        framing_schema_dir / "metadata.schema.json"
+    )
+    framing_schema = _load_schema(framing_schema_dir / "framing.schema.json")
     index_schema = _load_schema(schema_dir / "dataset-index.schema.json")
+    framing_resolver = jsonschema.RefResolver.from_schema(
+        metadata_schema_11,
+        store={
+            "framing.schema.json": framing_schema,
+            "https://lsec.local/contracts/dataset/framing.schema.json": framing_schema,
+        },
+    )
 
     summary_path = root / "summary.json"
     if not summary_path.is_file():
@@ -100,10 +120,41 @@ def inspect_dataset(root: str | Path, schema_dir: str | Path | None = None) -> I
             result.errors.append(f"{metadata_path}: JSON inválido ({exc})")
             continue
         try:
-            jsonschema.validate(metadata, metadata_schema)
+            version = metadata.get("schema_version")
+            if version == "1.1":
+                jsonschema.validate(
+                    metadata, metadata_schema_11, resolver=framing_resolver
+                )
+            else:
+                jsonschema.validate(metadata, metadata_schema_10)
         except jsonschema.ValidationError as exc:
             result.errors.append(f"{metadata_path}: esquema inválido ({exc.message})")
             continue
+
+        if metadata.get("schema_version") == "1.1":
+            framing = metadata.get("preprocess", {}).get("framing", {})
+            source_width, source_height = framing.get("source_size", [0, 0])
+            previous_index = -1
+            previous_timestamp = -1.0
+            for transform in framing.get("transforms", []):
+                x, y, width, height = transform.get("crop_rect", [0, 0, 0, 0])
+                if x + width > source_width or y + height > source_height:
+                    result.errors.append(
+                        f"{metadata_path}: crop_rect {transform.get('crop_rect')} "
+                        f"queda fuera de source_size {framing.get('source_size')}"
+                    )
+                index = transform.get("frame_index", 0)
+                timestamp = transform.get("timestamp_ms", 0.0)
+                if index <= previous_index:
+                    result.errors.append(
+                        f"{metadata_path}: transforms.frame_index no es creciente"
+                    )
+                if timestamp < previous_timestamp:
+                    result.errors.append(
+                        f"{metadata_path}: transforms.timestamp_ms no es monotónico"
+                    )
+                previous_index = index
+                previous_timestamp = timestamp
 
         sampling = metadata.get("sampling", {})
         params = sampling.get("params", {}) if isinstance(sampling, dict) else {}

@@ -1,15 +1,15 @@
 ﻿{
-    "inicio":  "2026-12-14T22:54:48",
-    "commit_inicio":  "3ff9a0389f5ed3e614c57da2274bf6f05e6e77b6",
-    "funcionalidad":  "000-proyecto",
-    "fase":  "constitucion",
-    "herramienta":  "codex",
+    "inicio":  "2026-12-22T23:33:57",
+    "commit_inicio":  "3a348de80c4cc4668c7f36eb0af1724a7a912252",
+    "funcionalidad":  "005-encuadre-video",
+    "fase":  "implementar",
+    "herramienta":  "opencode",
     "version_herramienta":  "",
-    "modelo_ia":  "GPT-6",
-    "nivel_razonamiento":  "medium",
-    "automatica":  false,
+    "modelo_ia":  "deepseek-v4.1-flash-free",
+    "nivel_razonamiento":  "low",
+    "automatica":  true,
     "minutos_pausa":  0,
     "pausa_desde":  null,
     "minutos_pausa_auto":  0,
-    "ultima_actividad":  "2026-12-14T22:54:48"
+    "ultima_actividad":  "2026-12-22T23:33:57"
 }

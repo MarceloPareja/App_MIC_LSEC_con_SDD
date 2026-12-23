@@ -1,10 +1,10 @@
-"""Modelos Pydantic de datos del dataset (contratos ``schema_version = 1.0``)."""
+"""Modelos Pydantic de datos del dataset (contratos ``schema_version = 1.1``)."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -14,6 +14,9 @@ VariantName = Literal["uniform", "motion", "quality", "histogram"]
 SubsetName = Literal["lexical_level", "fruits_subset"]
 Status = Literal["ok", "partial", "failed"]
 LabelSource = Literal["manifest", "folder"]
+SourceOrientation = Literal["landscape", "portrait", "other"]
+FramingMethod = Literal["adaptive_signer", "full_frame_fallback", "legacy_center"]
+RotationDegrees = Literal[0, 90, 180, 270]
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9_-]+$")
 SHA256_PATTERN = re.compile(r"^[a-f0-9]{64}$")
@@ -181,10 +184,100 @@ class SourceRef(_Base):
     folder_path: str | None = None
 
 
+class TransformRecord(_Base):
+    """Transformación de encuadre aplicada a un cuadro fuente ya orientado."""
+
+    frame_index: int = Field(ge=0)
+    timestamp_ms: float = Field(ge=0.0)
+    crop_rect: list[int] = Field(min_length=4, max_length=4)
+    output_size: list[int] = Field(min_length=2, max_length=2)
+    scale: float = Field(gt=0.0)
+    pad: list[int] = Field(min_length=2, max_length=2)
+    source_landmarks_frame: int | None = Field(default=None, ge=0)
+    mode: FramingMethod
+
+    @field_validator("crop_rect")
+    @classmethod
+    def _validate_rect(cls, value: list[int]) -> list[int]:
+        x, y, width, height = value
+        if x < 0 or y < 0:
+            raise ValueError("crop_rect debe tener x e y no negativos")
+        if width <= 0 or height <= 0:
+            raise ValueError("crop_rect debe tener ancho y alto positivos")
+        return value
+
+    @field_validator("output_size")
+    @classmethod
+    def _validate_dimensions(cls, value: list[int]) -> list[int]:
+        if any(item <= 0 for item in value):
+            raise ValueError("output_size debe contener enteros positivos")
+        return value
+
+    @field_validator("pad")
+    @classmethod
+    def _validate_pad(cls, value: list[int]) -> list[int]:
+        if any(item < 0 for item in value):
+            raise ValueError("pad debe contener enteros no negativos")
+        return value
+
+    @model_validator(mode="after")
+    def _validate_landmarks_frame(self) -> TransformRecord:
+        if (
+            self.source_landmarks_frame is not None
+            and self.source_landmarks_frame > self.frame_index
+        ):
+            raise ValueError(
+                "source_landmarks_frame no puede ser posterior al cuadro transformado"
+            )
+        return self
+
+
+class FramingInfo(_Base):
+    """Registro de encuadre de la muestra (``preprocess.framing`` en metadata 1.1)."""
+
+    source_orientation: SourceOrientation
+    rotation_degrees: RotationDegrees
+    source_aspect: float = Field(gt=0.0)
+    source_size: list[int] = Field(min_length=2, max_length=2)
+    output_size: list[int] = Field(min_length=2, max_length=2)
+    method: FramingMethod
+    fallback_frames: int = Field(ge=0)
+    transforms: list[TransformRecord] = Field(default_factory=list)
+
+    @field_validator("source_size", "output_size")
+    @classmethod
+    def _validate_dimensions(cls, value: list[int]) -> list[int]:
+        if any(item <= 0 for item in value):
+            raise ValueError("Las dimensiones deben ser enteros positivos")
+        return value
+
+    @model_validator(mode="after")
+    def _validate_transforms(self) -> FramingInfo:
+        source_width, source_height = self.source_size
+        previous_index = -1
+        previous_timestamp = -1.0
+        for transform in self.transforms:
+            if transform.frame_index <= previous_index:
+                raise ValueError("transforms debe estar ordenado por frame_index")
+            if transform.timestamp_ms < previous_timestamp:
+                raise ValueError("timestamp_ms debe ser monotónico no decreciente")
+            previous_index = transform.frame_index
+            previous_timestamp = transform.timestamp_ms
+            x, y, width, height = transform.crop_rect
+            if x + width > source_width or y + height > source_height:
+                raise ValueError(
+                    "crop_rect debe quedar dentro de source_size"
+                )
+            if transform.output_size != self.output_size:
+                raise ValueError("output_size del transformado no coincide con el registro")
+        return self
+
+
 class PreprocessInfo(_Base):
     filters: list[str] = Field(default_factory=list)
     output_size: list[int] = Field(min_length=2, max_length=2)
     grayscale: bool = False
+    framing: FramingInfo
 
 
 class SamplingInfo(_Base):
@@ -211,7 +304,7 @@ class MetricInfo(_Base):
 
 
 class SampleMetadata(_Base):
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     sample_id: str
     subset: SubsetName
     class_label: str = Field(min_length=1)

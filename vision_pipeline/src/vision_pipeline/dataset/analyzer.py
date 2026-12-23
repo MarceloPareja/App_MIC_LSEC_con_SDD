@@ -25,6 +25,10 @@ class DetectionFailed(RuntimeError):
     """La detección de un frame agotó los tres intentos permitidos."""
 
 
+class UnreadableVideoError(RuntimeError):
+    """El video no contiene cuadros decodificables o legibles."""
+
+
 @dataclass(slots=True)
 class AnalyzedFrame:
     frame_index: int
@@ -54,6 +58,9 @@ class AnalysisResult:
     frame_stride: int = 1
     person_presence: float | None = None
     conditioned_frames: dict[int, np.ndarray] = field(default_factory=dict)
+    transforms: list[dict] = field(default_factory=list)
+    framing_method: str = "legacy_center"
+    fallback_frames: int = 0
 
     @property
     def source(self) -> dict[str, float]:
@@ -95,6 +102,8 @@ class VideoAnalyzer:
             except DetectionFailed:
                 # El frame ya agotó sus tres intentos de detección; no se
                 # reinicia la pasada completa para no multiplicar intentos.
+                raise
+            except UnreadableVideoError:
                 raise
             except (cv2.error, OSError, RuntimeError) as exc:  # fallas transitorias de E/S
                 last_error = exc
@@ -149,6 +158,13 @@ class VideoAnalyzer:
         capture = cv2.VideoCapture(str(sample.video_path))
         if not capture.isOpened():
             raise RuntimeError(f"No se pudo abrir el video: {sample.video_path}")
+        # Evita una doble rotación cuando el backend aplica orientación automática.
+        auto_orientation = getattr(cv2, "CAP_PROP_ORIENTATION_AUTO", None)
+        if auto_orientation is not None:
+            try:
+                capture.set(auto_orientation, 0)
+            except cv2.error:  # pragma: no cover - depende del backend
+                pass
 
         landmarker: MediaPipeLandmarker | None = None
         conditioner: VideoConditioner | None = None
@@ -191,6 +207,7 @@ class VideoAnalyzer:
             ambiguous = False
             bins = self.config.sampling.histogram_bins
             conditioned_frames: dict[int, np.ndarray] = {}
+            transforms: list[dict] = []
             while True:
                 if limit_frames is not None and processed >= limit_frames:
                     break
@@ -202,6 +219,7 @@ class VideoAnalyzer:
                     continue
                 timestamp_ms = index / max(fps, 1e-9) * 1000.0
                 conditioned = conditioner.apply(frame, index, timestamp_ms)
+                transforms.append(conditioner.to_record(index, timestamp_ms))
                 conditioned_frames[index] = conditioned
 
                 scores, vector, previous_gray = self._scores(
@@ -225,7 +243,7 @@ class VideoAnalyzer:
                     )
                 if not self.config.face.enabled:
                     landmarks.pop("face", None)
-                conditioner.set_landmarks(landmarks)
+                conditioner.set_landmarks(landmarks, frame_index=index)
                 groups = self._to_keypoints(landmarks)
                 detection = DetectionFlags(
                     **{group: bool(groups.get(group)) for group in GROUP_NAMES}
@@ -249,6 +267,11 @@ class VideoAnalyzer:
                 processed += 1
                 index += 1
 
+            if processed == 0:
+                raise UnreadableVideoError(
+                    f"sin_cuadros_legibles: el video {sample.video_path} no contiene "
+                    "cuadros decodificables."
+                )
             if ambiguous:
                 logger.warning(
                     "Ambigüedad en %s: se detectaron varias personas; se conserva la "
@@ -258,6 +281,16 @@ class VideoAnalyzer:
             coverage_by_group = self._group_coverage_by_group(frames)
             coverage = self._group_coverage(frames, coverage_by_group)
             person_presence = self._person_presence(frames)
+            modes = [str(item.get("mode")) for item in transforms]
+            if "adaptive_signer" in modes:
+                framing_method = "adaptive_signer"
+            elif "full_frame_fallback" in modes:
+                framing_method = "full_frame_fallback"
+            else:
+                framing_method = "legacy_center"
+            fallback_frames = sum(
+                1 for mode in modes if mode == "full_frame_fallback"
+            )
             elapsed_ms = (time.perf_counter() - started) * 1000.0
             return AnalysisResult(
                 sample=sample,
@@ -279,6 +312,9 @@ class VideoAnalyzer:
                 frame_stride=skip,
                 person_presence=person_presence,
                 conditioned_frames=conditioned_frames,
+                transforms=transforms,
+                framing_method=framing_method,
+                fallback_frames=fallback_frames,
             )
         finally:
             capture.release()
