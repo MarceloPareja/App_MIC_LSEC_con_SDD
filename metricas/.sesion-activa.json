@@ -1,15 +1,15 @@
-﻿{
-    "inicio":  "2026-12-22T23:33:57",
-    "commit_inicio":  "3a348de80c4cc4668c7f36eb0af1724a7a912252",
-    "funcionalidad":  "005-encuadre-video",
-    "fase":  "implementar",
-    "herramienta":  "opencode",
-    "version_herramienta":  "",
-    "modelo_ia":  "deepseek-v4.1-flash-free",
-    "nivel_razonamiento":  "low",
-    "automatica":  true,
-    "minutos_pausa":  0,
-    "pausa_desde":  null,
-    "minutos_pausa_auto":  0,
-    "ultima_actividad":  "2026-12-22T23:33:57"
+{
+  "inicio": "2026-12-23T08:17:04",
+  "commit_inicio": "82bcdcf77f78f0f03f5c22413d41d14579536411",
+  "funcionalidad": "006-clasificador-glosa",
+  "fase": "analizar",
+  "herramienta": "codex",
+  "version_herramienta": "",
+  "modelo_ia": "Luna 6",
+  "nivel_razonamiento": "medium",
+  "automatica": true,
+  "minutos_pausa": 0,
+  "pausa_desde": null,
+  "minutos_pausa_auto": 0,
+  "ultima_actividad": "2026-12-23T08:17:04"
 }
