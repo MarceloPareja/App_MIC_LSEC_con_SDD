@@ -51,7 +51,10 @@ Luego, en el chat del agente:
 
 Esto crea `metricas/` en el repositorio con `config.json`, `factores-cocomo.csv` y `sesiones/`.
 Complete en `config.json` la descripción, el dominio, la tarifa por hora y las extensiones de
-código del proyecto.
+código del proyecto. Durante la inicialización, califique en secuencia los cinco factores de escala
+y los multiplicadores COCOMO II y SDD en la fila `000-proyecto` de `factores-cocomo.csv`.
+Cada respuesta se valida contra las opciones de `datos/cocomo-ii-2000.json`; la fecha se guarda
+como `DD-MM-AAAA`.
 
 ## Uso diario
 
@@ -59,7 +62,9 @@ El registro es casi automático:
 
 1. Cada `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`… dispara un hook
    que **cierra la sesión anterior y abre la de la nueva fase**, con el modelo de IA del agente.
-2. Al terminar `/speckit-tasks`, el hook `/speckit-metricas-puntos` fija la **línea base de PTS**.
+2. Al terminar `/speckit-specify`, un hook obligatorio crea en `factores-cocomo.csv` una fila para la spec, copia los cinco factores de escala del proyecto y registra la fecha `DD-MM-AAAA`.
+3. Al terminar `/speckit-plan`, un hook solicita en secuencia los multiplicadores clásicos y SDD de esa funcionalidad y guarda las respuestas y fecha `DD-MM-AAAA`.
+4. Al terminar `/speckit-tasks`, el hook `/speckit-metricas-puntos` fija la **línea base de PTS**.
 3. Si deja de trabajar (almuerzo, reunión, fin del día), use `/speckit-metricas-pausetask` y al
    volver `/speckit-metricas-resumetask`: las pausas se descuentan solas de las horas.
 4. **Pausa automática**: si entre dos actividades pasan más de `minutos_inactividad_pausa`
@@ -111,6 +116,8 @@ Los scripts de `scripts/powershell/` también se pueden ejecutar directamente.
 | Evento | Comando | Obligatorio |
 |---|---|---|
 | `before_constitution`, `before_specify`, `before_clarify`, `before_plan`, `before_tasks`, `before_analyze`, `before_checklist`, `before_implement` | `speckit.metricas.sesion` | Sí (no bloquea si las métricas no están inicializadas) |
+| `after_specify` | `speckit.metricas.factores` (crea fila y copia escalas; obligatorio) | Sí |
+| `after_plan` | `speckit.metricas.multiplicadores` (calificación secuencial) | Opcional |
 | `after_tasks` | `speckit.metricas.puntos` | Sí |
 | `after_implement` | `speckit.metricas.cerrar` | Opcional |
 
@@ -169,3 +176,4 @@ pwsh -File tests/prueba-integral.ps1
 ## Licencia
 
 [MIT](LICENSE)
+

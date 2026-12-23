@@ -20,6 +20,12 @@ provides:
     - name: speckit.metricas.inicializar
       file: commands/speckit.metricas.inicializar.md
       description: "Crear la carpeta metricas/ con la configuracion y el registro de sesiones"
+    - name: speckit.metricas.factores
+      file: scripts/powershell/factores.ps1
+      description: "Crear la fila COCOMO de una funcionalidad copiando la escala del proyecto"
+    - name: speckit.metricas.multiplicadores
+      file: commands/speckit.metricas.multiplicadores.md
+      description: "Preguntar y guardar multiplicadores COCOMO de una funcionalidad"
     - name: speckit.metricas.sesion
       file: commands/speckit.metricas.sesion.md
       description: "Abrir o cambiar la sesion de trabajo registrando fase, herramienta y modelo de IA"
@@ -57,6 +63,10 @@ hooks:
     command: speckit.metricas.sesion
     optional: false
     description: "Registrar sesion de la fase especificar"
+  after_specify:
+    command: speckit.metricas.factores
+    optional: false
+    description: "Crear la fila de factores COCOMO de la funcionalidad especificada"
   before_clarify:
     command: speckit.metricas.sesion
     optional: false
@@ -65,6 +75,10 @@ hooks:
     command: speckit.metricas.sesion
     optional: false
     description: "Registrar sesion de la fase planificar"
+  after_plan:
+    command: speckit.metricas.multiplicadores
+    optional: true
+    description: "Solicitar calificaciones de multiplicadores COCOMO tras el plan"
   before_tasks:
     command: speckit.metricas.sesion
     optional: false
@@ -97,3 +111,5 @@ tags:
   - "cocomo"
   - "effort"
   - "ai"
+
+

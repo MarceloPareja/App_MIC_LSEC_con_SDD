@@ -23,6 +23,15 @@ hooks:
     prompt: Execute speckit.metricas.sesion?
     description: Registrar sesion de la fase especificar
     condition: null
+  after_specify:
+  - extension: metricas
+    command: speckit.metricas.factores
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Execute speckit.metricas.factores?
+    description: Crear la fila de factores COCOMO de la funcionalidad especificada
+    condition: null
   before_clarify:
   - extension: metricas
     command: speckit.metricas.sesion
@@ -40,6 +49,15 @@ hooks:
     priority: 10
     prompt: Execute speckit.metricas.sesion?
     description: Registrar sesion de la fase planificar
+    condition: null
+  after_plan:
+  - extension: metricas
+    command: speckit.metricas.multiplicadores
+    enabled: true
+    optional: true
+    priority: 10
+    prompt: Execute speckit.metricas.multiplicadores?
+    description: Solicitar calificaciones de multiplicadores COCOMO tras el plan
     condition: null
   before_tasks:
   - extension: metricas

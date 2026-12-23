@@ -1,29 +1,6 @@
 {
   "schema_version": "1.0",
   "extensions": {
-    "metricas": {
-      "version": "0.3.0",
-      "source": "local",
-      "manifest_hash": "sha256:5c8c1688bc41b302ee5ba443e0e7c2cc6c416b48df27d5457859e746281c2f5b",
-      "enabled": true,
-      "priority": 10,
-      "registered_commands": {
-        "opencode": [
-          "speckit.metricas.inicializar",
-          "speckit.metricas.sesion",
-          "speckit.metricas.cerrar",
-          "speckit.metricas.pausetask",
-          "speckit.metricas.resumetask",
-          "speckit.metricas.puntos",
-          "speckit.metricas.recolectar",
-          "speckit.metricas.exportar",
-          "speckit.metricas.calibrar",
-          "speckit.metricas.estimar"
-        ]
-      },
-      "registered_skills": [],
-      "installed_at": "2026-12-03T17:30:38.109203+00:00"
-    },
     "bug": {
       "version": "1.0.1",
       "source": "local",
@@ -57,6 +34,31 @@
       },
       "registered_skills": [],
       "installed_at": "2026-12-15T03:36:27.144558+00:00"
+    },
+    "metricas": {
+      "version": "0.3.0",
+      "source": "local",
+      "manifest_hash": "sha256:be71a2de6a2157b085a5ddf144eb4099d2072f954f6cd03e1f70cf43281d2195",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "opencode": [
+          "speckit.metricas.inicializar",
+          "speckit.metricas.factores",
+          "speckit.metricas.multiplicadores",
+          "speckit.metricas.sesion",
+          "speckit.metricas.cerrar",
+          "speckit.metricas.pausetask",
+          "speckit.metricas.resumetask",
+          "speckit.metricas.puntos",
+          "speckit.metricas.recolectar",
+          "speckit.metricas.exportar",
+          "speckit.metricas.calibrar",
+          "speckit.metricas.estimar"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-22T02:21:26.676380+00:00"
     }
   }
 }
