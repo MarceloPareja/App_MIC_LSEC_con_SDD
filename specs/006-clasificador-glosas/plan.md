@@ -50,7 +50,7 @@ El principio I exige comunicación entre la app y un backend en la nube. Este cl
 - [data-model.md](./data-model.md) define muestras, particiones, entradas, artefactos y resultados.
 - [contracts/entrada-salida.md](./contracts/entrada-salida.md) define tensores, estados, preprocesamiento y contrato de integración.
 - [contracts/evaluacion.md](./contracts/evaluacion.md) define elegibilidad, métricas y criterios de publicación.
-- [quickstart.md](./quickstart.md) describe la validación reproducible prevista.
+- [quickstart.md](./quickstart.md) describe la validación implementada y verificada en el prototipo local, y sus límites de privacidad y aceptación.
 
 ### Componentes UML
 
@@ -132,7 +132,7 @@ specs/006-clasificador-glosas/
 
 ### Source Code
 
-Rutas previstas para implementación posterior.
+Rutas implementadas en `vision_pipeline`:
 
 ~~~text
 vision_pipeline/
@@ -149,9 +149,11 @@ vision_pipeline/
     exportacion.py
     evaluacion.py
     inferencia.py
+    rendimiento.py
     cli.py
   config/clasificacion.json
   benchmarks/benchmark_pipeline.py
+  tests/clasificacion_helpers.py
   tests/test_clasificacion_inferencia.py
   tests/test_clasificacion_contrato.py
   tests/test_clasificacion_interprete.py
@@ -167,7 +169,7 @@ vision_pipeline/
   pyproject.toml
 ~~~
 
-**Structure Decision**: Extender el paquete existente y mantener la preparación compartida entre entrenamiento e inferencia. Verificar la inferencia con secuencias preparadas del pipeline MediaPipe. La conexión con la app, el backend, el despliegue en línea y la segmentación continua quedan fuera del alcance.
+**Structure Decision**: El paquete implementado extiende `vision_pipeline` y comparte la preparación entre entrenamiento e inferencia (`datos.py`, `importacion.py`, `preparacion.py`). `rendimiento.py` y `benchmarks/benchmark_pipeline.py` miden el flujo local. La conexión con la app, el backend, el despliegue en línea y la segmentación continua quedan fuera del alcance.
 
 ## Particiones del prototipo
 
@@ -175,14 +177,21 @@ Separar videos originales por hash con semilla fija. Para tres videos usar 2/3 p
 
 ## Trazabilidad de validación
 
-| Requisitos | Evidencia prevista |
+| Requisitos | Evidencia verificada en el prototipo |
 |---|---|
-| FR-001 a FR-005 | Pruebas de contrato, orden temporal, máscaras, ramas 7/3 y modo de regiones |
-| FR-006, FR-007, FR-011, FR-012 | Pruebas de resultado, paquete, reproducción y multiplicadores |
-| FR-008, FR-009, FR-013, FR-014 | Auditoría de raíces autorizadas, hashes, procedencia, unión del manifiesto, separación por video, soporte mínimo y revisión de etiquetas |
-| FR-010, SC-002 | Pruebas de métricas con indeterminadas y evaluación de prueba congelada |
-| SC-001, SC-003, SC-005 | Pruebas de estados, separación y trazabilidad de resultados |
-| SC-004 | Medición de latencia y tasa del pipeline e inferencia con condiciones documentadas |
+| FR-001 a FR-005 | `test_clasificacion_datos.py`, `test_clasificacion_preparacion.py`, `test_clasificacion_regiones.py`, `test_clasificacion_contrato.py`: formatos 1.0/1.1, orden temporal, 450 valores, máscaras, ramas 7/3 y modo de regiones con entradas `[1,10,3,32,32,1]` |
+| FR-006, FR-007, FR-011, FR-012 | `test_clasificacion_inferencia.py`, `test_clasificacion_interprete.py`, `test_clasificacion_tflite.py`: estados reconocido/indeterminado/inválido, paquete con hash y versión, reproducción de multiplicadores y paridad Keras/TFLite |
+| FR-008, FR-009, FR-013, FR-014 | `test_clasificacion_auditoria.py`, `test_clasificacion_particiones.py`: raíces autorizadas, hashes, procedencia y unión del manifiesto por `sample_id`, revisión de equivalencias, separación global por video/hash, soporte mínimo de tres grupos y conflictos de etiqueta |
+| FR-010, SC-002 | `test_clasificacion_evaluacion.py`: métricas por clase con indeterminadas como errores y evaluación bloqueada sin revisión humana o sin prueba elegible. El 80% de SC-002 queda pendiente de datos reales elegibles y revisión humana registrada; las pruebas sintéticas solo acreditan el flujo |
+| SC-001, SC-003, SC-005 | `test_clasificacion_evaluacion.py` e `test_clasificacion_contrato.py`: estados válidos, separación entre particiones y resultados trazables con secuencia, versión y hash |
+| SC-004 | `test_clasificacion_rendimiento.py` y `benchmarks/benchmark_pipeline.py --paquete ... --secuencia ...`: p50/p95, proporción menor de un segundo, reloj monotónico desde el último keyframe con keypoints, calentamiento y condiciones de ejecución |
+
+**Límite de aceptación**: la implementación y las pruebas sintéticas están completas, pero
+el 80% de SC-002 y la generalización entre intérpretes no pueden declararse cumplidos sin
+datos reales autorizados, partición válida con al menos tres videos independientes por
+glosa y revisión humana registrada de etiquetas. El informe devuelve `aceptable: false`
+mientras falte esa evidencia. La medición definitiva de SC-004 con un paquete TFLite real
+y una secuencia autorizada en el equipo de referencia también queda pendiente.
 
 ## Complexity Tracking
 

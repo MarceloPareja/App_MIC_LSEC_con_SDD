@@ -12,7 +12,9 @@ Por defecto apunta a **≥15 FPS** (se recomienda ≥20 para tener margen).
 
 ## Requisitos
 
-- **Python 3.10–3.13** (recomendado 3.11/3.12).
+- **Python 3.11–3.13** (recomendado 3.11/3.12).
+- Para entrenamiento y exportación del clasificador de glosas se recomienda **Python 3.11**
+  con el extra fijado `clasificacion` (TensorFlow 2.16.1, Keras 3.3.3 y NumPy 1.26).
 - GPU opcional. El pipeline incluye ruta CPU.
 - En Windows se recomienda ejecutar desde PowerShell con el entorno virtual activado.
 
@@ -291,6 +293,90 @@ class PersonGlow(VideoFilter):
 El pipeline incorpora los filtros de forma dinámica (`filters/<name>.py`), sin
 tocar `pipeline.py`. Filtros futuros previstos: `person_glow`, `edge_outline`,
 `color_boost`, `zoom`, `mosaic_privacy`, `background_removal`.
+
+## Clasificador local de glosas individuales (prototipo)
+
+El paquete `vision_pipeline.clasificacion` consume secuencias ya delimitadas de una
+sola seña procedentes del pipeline MediaPipe: 10–15 keyframes con sus keypoints
+Holistic (`pose`, `face`, `left_hand`, `right_hand`) y metadatos 1.0/1.1. No procesa
+videos completos, no conecta con la app móvil ni con un backend y no cubre oraciones
+ni WER.
+
+- Prepara un tensor `float32 [1, 10, 450]` (48 puntos de manos/brazos y 42 de
+  cara/torso, cinco valores por punto) con normalización por hombros y máscaras.
+- Red LSTM de 7 unidades para manos/brazos y 3 para cara/torso, activaciones ReLU,
+  compuertas sigmoidales, multiplicadores entrenables por unidad, capa densa ReLU,
+  dropout y softmax. El modo opcional de regiones añade recortes `32×32` en escala
+  de gris de mano izquierda, derecha y cara.
+- Exporta paquetes TFLite `float32` separados para `puntos` y `regiones`, con firmas,
+  vocabulario, orden de puntos, umbrales, multiplicadores y hash verificables.
+- Devuelve `reconocido`, `indeterminado` o `invalido`; una confianza baja o cobertura
+  insuficiente produce glosa nula y motivo trazable.
+
+### Instalación del clasificador
+
+```powershell
+cd vision_pipeline
+py -3.11 -m venv .venv-clasificacion
+.\.venv-clasificacion\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[clasificacion,dev]"
+python -m pytest tests/test_clasificacion_datos.py tests/test_clasificacion_preparacion.py
+```
+
+El entorno puede usar otro intérprete compatible ya instalado; en ese caso basta con
+`pip install -e ".[clasificacion,dev]"` en el entorno aislado. Los videos originales,
+`dataset_out`, keyframes, pesos y paquetes entrenados deben permanecer fuera de Git.
+
+### Flujo local
+
+```powershell
+# 1. Auditar dataset_out (etiquetas, hashes, originales y uniform válido)
+python -m vision_pipeline.clasificacion.cli auditar `
+  --dataset ..\dataset_out --salida ..\out\glosas `
+  --raiz-originales ..\dataset --raiz-manifiestos ..\dataset\lsec_lexical_level_1.0.0\lexical_level\manifests
+
+# 2. Congelar particiones globales por clase (semilla fija)
+python -m vision_pipeline.clasificacion.cli particionar `
+  --inventario ..\out\glosas --semilla 42
+
+# 3. Entrenar, exportar y evaluar en la partición reservada
+python -m vision_pipeline.clasificacion.cli entrenar `
+  --datos ..\out\glosas --config config\clasificacion.json
+python -m vision_pipeline.clasificacion.cli exportar `
+  --modelo ..\out\glosas\modelo --salida ..\out\glosas\paquete
+python -m vision_pipeline.clasificacion.cli evaluar `
+  --paquete ..\out\glosas\paquete --particion prueba `
+  --datos ..\out\glosas --revision ..\out\glosas\revision_humana.json
+
+# 4. Inferir una secuencia delimitada y consultar multiplicadores
+python -m vision_pipeline.clasificacion.cli inferir `
+  --paquete ..\out\glosas\paquete --secuencia <ruta-a-keypoints.json>
+python -m vision_pipeline.clasificacion.cli multiplicadores --ruta ..\out\glosas\paquete
+
+# 5. Benchmark de latencia del clasificador (p50/p95 y tasa <1 s)
+python benchmarks\benchmark_pipeline.py --config config\app.json --source input.mp4 `
+  --paquete ..\out\glosas\paquete --secuencia <ruta-a-keypoints.json>
+```
+
+`auditar` solo acepta `lexical_level` y `fruits_subset`; resuelve las rutas dentro de
+`dataset_out` y los videos originales únicamente dentro de las raíces autorizadas.
+`particionar` exige al menos tres videos independientes por glosa, agrupa
+globalmente por hash y `origin_id` verificable y aplica la regla
+prueba = 1 si N=3, o el entero más cercano a N/4 con mitades hacia arriba;
+validación = máx(1, ⌊desarrollo/5⌋); entrenamiento = el resto. La revisión humana
+por una persona competente en LSEC debe registrarse aparte en `revision_humana.json`
+(`realizada`, `muestra_por_clase`, `desacuerdos`) antes de considerar aceptable el
+informe. Sin datos reales elegibles y esa revisión, el informe marca bloqueos y
+`aceptable: false`; la meta del 80% de SC-002 no puede darse por cumplida con datos
+sintéticos.
+
+El benchmark del clasificador registra p50/p95, la proporción de respuestas en menos
+de un segundo (objetivo SC-004: ≥95%), calentamiento, equipo, configuración y
+limitaciones. La medición corresponde al prototipo local y no sustituye la validación
+en el entorno de referencia ni demuestra generalización entre intérpretes. La
+separación por video no reemplaza una evaluación por intérprete. Las pruebas y esta
+documentación no incluyen videos, keypoints reales ni pesos entrenados.
 
 ## Rendimiento
 

@@ -1,15 +1,15 @@
-{
-  "inicio": "2026-12-23T08:17:04",
-  "commit_inicio": "82bcdcf77f78f0f03f5c22413d41d14579536411",
-  "funcionalidad": "006-clasificador-glosa",
-  "fase": "analizar",
-  "herramienta": "codex",
-  "version_herramienta": "",
-  "modelo_ia": "Luna 6",
-  "nivel_razonamiento": "medium",
-  "automatica": true,
-  "minutos_pausa": 0,
-  "pausa_desde": null,
-  "minutos_pausa_auto": 0,
-  "ultima_actividad": "2026-12-23T08:17:04"
+﻿{
+    "inicio":  "2026-12-23T08:23:53",
+    "commit_inicio":  "48c47de27373c1b87d9d51c17c4b75b55ccb6364",
+    "funcionalidad":  "006-clasificador-glosa",
+    "fase":  "implementar",
+    "herramienta":  "opencode",
+    "version_herramienta":  "",
+    "modelo_ia":  "deepseek-v4.1-flash-free",
+    "nivel_razonamiento":  "",
+    "automatica":  true,
+    "minutos_pausa":  0,
+    "pausa_desde":  null,
+    "minutos_pausa_auto":  0,
+    "ultima_actividad":  "2026-12-23T08:23:53"
 }
