@@ -135,30 +135,6 @@ def _preparar_conjuntos(
     return conjuntos, advertencias
 
 
-def _cargar_secuencia_suelta(ruta_keypoints: Path, raiz: Path, config: dict[str, Any]) -> Any:
-    from .datos import ErrorEsquema
-    from .importacion import cargar_keypoints, cargar_metadatos
-
-    secuencia = cargar_keypoints(ruta_keypoints, raiz)
-    metadata_vecina = ruta_keypoints.parent / "metadata.json"
-    if metadata_vecina.is_file():
-        try:
-            metadata = cargar_metadatos(metadata_vecina, raiz)
-            if metadata["ancho"] > 0 and metadata["alto"] > 0:
-                for cuadro in secuencia.cuadros:
-                    cuadro.ancho = metadata["ancho"]
-                    cuadro.alto = metadata["alto"]
-            secuencia.metadata_version = metadata["version"]
-            secuencia.metadata_origen["metadata_path"] = str(metadata_vecina)
-        except ErrorEsquema:
-            pass
-    if secuencia.cuadros and (secuencia.cuadros[0].ancho <= 0 or secuencia.cuadros[0].alto <= 0):
-        raise ErrorEsquema(
-            "No se pudieron determinar dimensiones procesadas desde metadata.json"
-        )
-    return secuencia
-
-
 def _buscar_raiz_dataset(ruta_keypoints: Path, raiz_explicita: str | None) -> Path:
     if raiz_explicita:
         return Path(raiz_explicita).expanduser().resolve()
@@ -360,16 +336,39 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
 
 def cmd_inferir(args: argparse.Namespace) -> int:
     from .datos import cargar_configuracion
+    from .importacion import cargar_secuencia_suelta
     from .inferencia import ClasificadorLocal
 
     config = cargar_configuracion(args.config) if args.config else None
     ruta_keypoints = Path(args.secuencia).expanduser().resolve()
     raiz = _buscar_raiz_dataset(ruta_keypoints, args.raiz)
-    secuencia = _cargar_secuencia_suelta(ruta_keypoints, raiz, config or {})
+    secuencia = cargar_secuencia_suelta(ruta_keypoints, raiz, config or {})
     clasificador = ClasificadorLocal(args.paquete, config=config)
     resultado = clasificador.clasificar(secuencia)
     print(json.dumps(resultado.model_dump(), ensure_ascii=False, indent=2))
     return 0 if resultado.estado != "invalido" else 2
+
+
+def cmd_probar_video(args: argparse.Namespace) -> int:
+    from .video_externo import procesar_videos_externos
+
+    resumen = procesar_videos_externos(
+        video=args.video,
+        directorio_videos=args.directorio_videos,
+        etiqueta=args.etiqueta,
+        etiquetas_csv=args.etiquetas,
+        paquete=args.paquete,
+        salida=args.salida,
+        sample_id=args.sample_id,
+        estrategia=args.estrategia,
+        inicio=args.inicio,
+        fin=args.fin,
+        config_dataset=args.config_dataset,
+        config_clasificacion=args.config,
+    )
+    print(json.dumps(resumen, ensure_ascii=False, indent=2))
+    fallos = resumen.get("fallidos", 0) + resumen.get("errores_inferencia", 0)
+    return 1 if fallos else 0
 
 
 def cmd_multiplicadores(args: argparse.Namespace) -> int:
@@ -448,6 +447,52 @@ def construir_parser() -> argparse.ArgumentParser:
     p_inferir.add_argument("--raiz", default=None)
     p_inferir.add_argument("--config", default=None)
     p_inferir.set_defaults(func=cmd_inferir)
+
+    p_probar = subparsers.add_parser(
+        "probar-video",
+        help="Procesa un video externo (por defecto en test_videos) hasta inferencia",
+    )
+    p_probar.add_argument(
+        "--video",
+        default=None,
+        help="Video o nombre dentro de test_videos; si falta, procesa todos los .mp4",
+    )
+    p_probar.add_argument(
+        "--directorio-videos",
+        default=None,
+        help="Carpeta de videos de prueba (por defecto test_videos en la raíz)",
+    )
+    p_probar.add_argument("--etiqueta", default=None, help="Glosa esperada del video")
+    p_probar.add_argument(
+        "--etiquetas",
+        default=None,
+        help="CSV video,etiqueta para lotes (por defecto <directorio>/etiquetas.csv)",
+    )
+    p_probar.add_argument(
+        "--paquete", default=None, help="Paquete TFLite (por defecto out/glosas/paquete)"
+    )
+    p_probar.add_argument(
+        "--salida",
+        default=None,
+        help="Directorio de salida (por defecto out/videos_externos)",
+    )
+    p_probar.add_argument("--sample-id", default=None)
+    p_probar.add_argument(
+        "--estrategia", choices=["uniform", "motion", "quality", "histogram"], default="uniform"
+    )
+    p_probar.add_argument(
+        "--inicio", type=float, default=None, help="Segundo inicial del segmento a muestrear"
+    )
+    p_probar.add_argument(
+        "--fin", type=float, default=None, help="Segundo final (exclusivo) del segmento"
+    )
+    p_probar.add_argument(
+        "--config", default=None, help="Configuración del clasificador (JSON)"
+    )
+    p_probar.add_argument(
+        "--config-dataset", default=None, help="Configuración del dataset (JSON)"
+    )
+    p_probar.set_defaults(func=cmd_probar_video)
 
     p_multiplicadores = subparsers.add_parser(
         "multiplicadores", help="Consultar unidades, secciones y multiplicadores"

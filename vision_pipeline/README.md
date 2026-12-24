@@ -378,6 +378,46 @@ en el entorno de referencia ni demuestra generalización entre intérpretes. La
 separación por video no reemplaza una evaluación por intérprete. Las pruebas y esta
 documentación no incluyen videos, keypoints reales ni pesos entrenados.
 
+### Probar videos externos (`probar-video`)
+
+`probar-video` recorre el flujo completo desde un video externo hasta la
+inferencia: crea un manifiesto temporal, ejecuta MediaPipe Holistic con el
+preprocesamiento de `config/dataset.json`, selecciona los 10–15 keyframes
+(uniform por defecto) y, si existe el paquete TFLite, clasifica la secuencia.
+No modifica `dataset/` ni `dataset_out/`.
+
+Coloca los videos `.mp4` en `test_videos/` en la raíz del repositorio (solo se
+versiona `test_videos/.gitkeep`; el contenido está ignorado por Git):
+
+~~~powershell
+# Un video con etiqueta explícita (el nombre puede ser relativo a test_videos)
+python -m vision_pipeline.clasificacion.cli probar-video `
+  --video caro.mp4 --etiqueta caro
+
+# Segmento concreto de la seña (segundos)
+python -m vision_pipeline.clasificacion.cli probar-video `
+  --video caro.mp4 --etiqueta caro --inicio 0.5 --fin 3.0
+
+# Lote: todos los .mp4 de test_videos con etiquetas en test_videos/etiquetas.csv
+# (columnas video,etiqueta)
+python -m vision_pipeline.clasificacion.cli probar-video
+~~~
+
+- Si se omite `--paquete`, usa `out/glosas/paquete`. Cuando el paquete o
+  `modelo.tflite` no existen, la preparación se considera exitosa y el JSON
+  devuelve `inferencia.estado: "omitida"` con las rutas de `keypoints.json` y
+  `metadata.json` listas para inferir más tarde.
+- Cada video se escribe en `out/videos_externos/<video>/procesado/` e incluye
+  `keypoints.json`, `metadata.json`, frames e `index.csv`; el manifiesto
+  temporal queda en `out/videos_externos/<video>/entrada/`.
+- El JSON resumen incluye `etiqueta_esperada`, `etiqueta_en_vocabulario`,
+  `preparacion`, `inferencia` (estado, glosa, confianza, cobertura y motivo) y
+  `acierto`. Si la etiqueta no está en el vocabulario del paquete (por ejemplo
+  una glosa excluida por soporte insuficiente), `etiqueta_en_vocabulario` es
+  `false` y `acierto` queda en `null`.
+- El `sample_id` generado cumple el formato `vb_NNNNNN` del manifiesto léxico;
+  puede fijarse con `--sample-id vb_900001`.
+
 ## Rendimiento
 
 Estrategias ya implementadas:

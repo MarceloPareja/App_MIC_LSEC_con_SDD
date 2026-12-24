@@ -311,6 +311,36 @@ def cargar_keypoints(
     return secuencia
 
 
+def cargar_secuencia_suelta(
+    ruta: str | Path,
+    raiz: str | Path,
+    config: dict[str, Any] | None = None,
+) -> Secuencia:
+    """Carga un ``keypoints.json`` suelto y completa dimensiones con metadata."""
+
+    ruta_keypoints = Path(ruta).expanduser().resolve()
+    secuencia = cargar_keypoints(ruta_keypoints, raiz)
+    metadata_vecina = ruta_keypoints.parent / "metadata.json"
+    if metadata_vecina.is_file():
+        try:
+            metadata = cargar_metadatos(metadata_vecina, raiz)
+            if metadata["ancho"] > 0 and metadata["alto"] > 0:
+                for cuadro in secuencia.cuadros:
+                    cuadro.ancho = metadata["ancho"]
+                    cuadro.alto = metadata["alto"]
+            secuencia.metadata_version = metadata["version"]
+            secuencia.metadata_origen["metadata_path"] = str(metadata_vecina)
+        except ErrorEsquema:
+            pass
+    if secuencia.cuadros and (
+        secuencia.cuadros[0].ancho <= 0 or secuencia.cuadros[0].alto <= 0
+    ):
+        raise ErrorEsquema(
+            "No se pudieron determinar dimensiones procesadas desde metadata.json"
+        )
+    return secuencia
+
+
 def _validar_identidad(
     secuencia: Secuencia,
     *,

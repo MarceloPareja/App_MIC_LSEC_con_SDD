@@ -198,6 +198,10 @@ dataset_out/
 dataset_out_*/
 vision_pipeline/out/
 
+# Videos externos de prueba (solo se versiona la carpeta)
+test_videos/*
+!test_videos/.gitkeep
+
 # Python
 __pycache__/
 *.py[cod]

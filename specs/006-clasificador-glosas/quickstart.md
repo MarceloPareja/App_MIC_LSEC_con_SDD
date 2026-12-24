@@ -126,6 +126,26 @@ equipo, configuración y calentamiento. La salida se guarda en
 despliegue en línea, y la medición local no demuestra generalización entre intérpretes
 ni sustituye la validación en el entorno de referencia.
 
+## Video externo hasta inferencia (`probar-video`)
+
+Para probar un video etiquetado fuera del dataset, colócalo en `test_videos/`
+(solo se versiona `.gitkeep`) y ejecuta desde `vision_pipeline`:
+
+~~~powershell
+python -m vision_pipeline.clasificacion.cli probar-video `
+  --video caro.mp4 --etiqueta caro
+~~~
+
+El comando prepara el manifiesto temporal, ejecuta el pipeline MediaPipe
+Holistic y el muestreo de `config/dataset.json`, y clasifica si el paquete
+`out/glosas/paquete` (o `--paquete`) tiene `modelo.tflite`. Si no existe el
+modelo, devuelve `inferencia.estado: "omitida"` y deja los `keypoints.json` y
+`metadata.json` en `out/videos_externos/<video>/procesado/`. Para lotes usa
+`test_videos/etiquetas.csv` (`video,etiqueta`) o `--video`/`--etiqueta` por
+video; `--inicio` y `--fin` recortan el segmento en segundos. El resumen JSON
+indica `etiqueta_en_vocabulario` y `acierto` (`null` si la glosa está fuera del
+vocabulario del paquete).
+
 ## Casos de regresión y privacidad
 
 Comprobar entradas vacías, nombres ausentes, orden temporal incorrecto, mano ausente,

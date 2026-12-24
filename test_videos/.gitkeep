@@ -1,0 +1,3 @@
+# Videos externos de prueba (solo se versiona la carpeta)
+test_videos/*
+!test_videos/.gitkeep
