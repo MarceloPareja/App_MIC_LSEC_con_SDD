@@ -178,6 +178,28 @@ def _recortar_video(
     return destino
 
 
+def recortar_video(
+    video: Path,
+    destino: Path,
+    inicio_s: float | None,
+    fin_s: float | None,
+) -> Path:
+    """Utilidad pública reutilizable para recortar un segmento de video."""
+
+    return _recortar_video(video, destino, inicio_s, fin_s)
+
+
+def escribir_manifiesto(
+    raiz_entrada: Path,
+    sample_id: str,
+    video: Path,
+    etiqueta: str | None,
+) -> Path:
+    """Utilidad pública reutilizable para el manifiesto de video externo."""
+
+    return _escribir_manifiesto(raiz_entrada, sample_id, video, etiqueta)
+
+
 def _escribir_manifiesto(
     raiz_entrada: Path,
     sample_id: str,

@@ -88,7 +88,7 @@ description: "Lista de tareas de flujos de entrenamiento y procesamiento"
 - [ ] T025 [US1] Implementar `vision_pipeline/src/vision_pipeline/flujos/informes.py`: creación de `ejecuciones-modelo/<AAAAMMDD-HHMMSS>-<version_modelo>-<hash8>/` con `informe.md`, JSON de configuración y métricas, `graficos/` y `capturas/README.md`; incluir encabezado con resultado (`exitosa`, `bloqueada`, `fallida`), configuración efectiva, dataset/particiones, aumentación, entrenamiento, evaluación con indeterminadas como errores, gráficos, bloqueos operativos, limitaciones, trazabilidad y observaciones de refinamiento cuando la exactitud sea baja.
 - [ ] T026 [US1] Agregar subcomando `flujo-entrenamiento --config config/flujo_entrenamiento.json` en `vision_pipeline/src/vision_pipeline/cli.py`, con validación previa de configuración, salida estructurada de resumen, código distinto de 0 ante errores de contrato y sin escribir modelo/informe parcial.
 - [ ] T027 [P] [US1] Crear `CONFIG_ENTRENAMIENTO.md` en la raíz con requisitos e instalación, archivos configurables y campos permitidos, precedencia, ejemplos de muestreo/aumentación/splits/epochs, comando de ejecución, ubicación de informes, procedimiento para insertar capturas y nota explícita de que los valores de exactitud son línea base no bloqueante para refinamiento iterativo.
-- [ ] T028 [US1] Asegurar en `flujo_entrenamiento.py`, `evaluacion.py` e `informes.py` que una exactitud inferior al 80 % no marque la ejecución como fallida ni impida considerarla exitosa: registrar métrica, gráficos y sugerencias de ajuste; reservar `bloqueada`/`fallida` únicamente para causas operativas o de contrato.
+- [ ] T028 [US1] Implementar en `flujo_entrenamiento.py` y `evaluacion.py` la política de exactitud no bloqueante: una exactitud inferior al 80 % no marca la ejecución como fallida ni impide considerarla exitosa; se registra la métrica y se reservan `bloqueada`/`fallida` únicamente para causas operativas o de contrato.
 
 **Checkpoint**: User Story 1 ejecutable de punta a punta con datos sintéticos y verificable de forma independiente.
 
@@ -129,13 +129,13 @@ description: "Lista de tareas de flujos de entrenamiento y procesamiento"
 - [ ] T037 [P] [US3] Ampliar `vision_pipeline/tests/test_flujos_particiones.py` con pruebas de no fuga global entre variantes, duplicados por hash, copias aumentadas y video original; verificar que ninguna variante cruza particiones y que `verificar_particiones` rechaza fugas y grupos no descritos.
 - [ ] T038 [P] [US3] Ampliar `vision_pipeline/tests/test_flujos_entrenamiento.py` con reproducibilidad: misma configuración, semilla y datos producen mismas particiones, índices de muestreo y copias aumentadas, y configuración efectiva con `id`/hash reproducible y campos de `data-model.md` sección 4.
 - [ ] T039 [P] [US3] Ampliar `vision_pipeline/tests/test_flujos_procesamiento.py` con trazabilidad: cada resultado identifica solicitud/secuencia, origen, modelo, hash del paquete y configuración aplicada; procesar con paquete entrenado usa exactamente la misma estrategia de muestreo, filtros, `hash_preprocesamiento` y versión de normalización del entrenamiento.
-- [ ] T040 [P] [US3] Escribir en `vision_pipeline/tests/test_flujos_informes.py` o `test_flujos_cli.py` pruebas de cumplimiento de privacidad: las salidas de ejecución se escriben solo en raíces autorizadas ignoradas por Git, no se versionan videos/frames/keypoints/modelos/capturas reales y el repositorio no contiene artefactos reales generados por las pruebas.
+- [ ] T040 [P] [US3] Escribir en `vision_pipeline/tests/test_flujos_informes.py` pruebas de cumplimiento de privacidad: las salidas de ejecución se escriben solo en raíces autorizadas ignoradas por Git, no se versionan videos/frames/keypoints/modelos/capturas reales y el repositorio no contiene artefactos reales generados por las pruebas.
 
 ### Implementación y correcciones de trazabilidad
 
 - [ ] T041 [US3] Revisar y ajustar `vision_pipeline/src/vision_pipeline/flujos/comun.py` y `flujos/configuracion.py` para que el hash canónico de preprocesamiento, normalización y configuración efectiva sea idéntico entre entrenamiento y procesamiento, y para que cualquier incompatibilidad de versión o hash se detecte antes de predecir.
 - [ ] T042 [US3] Revisar y ajustar `vision_pipeline/src/vision_pipeline/flujos/flujo_procesamiento.py` y `clasificacion/inferencia.py` para garantizar campos de trazabilidad completos en todos los estados (`reconocido`, `indeterminado`, `invalido`) y en cada ventana de stream.
-- [ ] T043 [US3] Revisar y ajustar `vision_pipeline/src/vision_pipeline/flujos/informes.py` y `flujos/flujo_entrenamiento.py` para que cada ejecución registre exclusiones, bloqueos operativos, cobertura, configuración efectiva y limitaciones de validación ausente de forma trazable a FR/SC, sin convertir la exactitud en compuerta bloqueante.
+- [ ] T043 [US3] Revisar y ajustar `vision_pipeline/src/vision_pipeline/flujos/informes.py` y `flujos/flujo_entrenamiento.py` para que cada ejecución registre exclusiones, bloqueos operativos, cobertura, configuración efectiva y limitaciones de validación ausente de forma trazable a FR/SC, y refleje en la sección de evaluación las métricas no bloqueantes y observaciones de refinamiento definidas en T028.
 - [ ] T044 [US3] Ejecutar y corregir inconsistencias detectadas en `vision_pipeline/tests/test_clasificacion_*.py` para mantener la regresión 006 sin cambios incompatibles de comportamiento.
 
 **Checkpoint**: Ambos flujos comparten preparación, las particiones no filtran datos y los resultados son auditables de extremo a extremo.
@@ -153,6 +153,7 @@ description: "Lista de tareas de flujos de entrenamiento y procesamiento"
 - [ ] T049 Ejecutar los escenarios de `specs/007-flujos-entrenamiento-procesamiento/quickstart.md` con datos sintéticos y directorios temporales, verificando paquete, informe, gráficos, capturas, procesamiento de video, stream por archivo, errores y ausencia de contaminación de Git.
 - [ ] T050 Verificar con `git status --ignored` que no se versionan videos, frames, keypoints, pesos, `.tflite`, datasets, ejecuciones reales ni capturas personales, y que solo se agregan plantillas/configuración/código/documentación.
 - [ ] T051 Ejecutar el benchmark de inferencia del flujo de procesamiento (`vision_pipeline/benchmarks/benchmark_pipeline.py` o benchmark específico documentado), documentar en `vision_pipeline/benchmarks/README.md` el entorno de referencia y las condiciones de medición (hardware, versiones Python/TensorFlow, secuencias, repeticiones) y registrar latencia desde el último keyframe y tasa de procesamiento para verificar SC-007 (≥95 % < 1 s) y la Constitución IV.
+- [ ] T052 [P] Revisar y actualizar los diagramas UML de componentes, despliegue y secuencias de `specs/007-flujos-entrenamiento-procesamiento/plan.md` y la matriz de trazabilidad de validación respecto a la implementación final, conforme a la Constitución V.
 
 ---
 
@@ -186,7 +187,7 @@ description: "Lista de tareas de flujos de entrenamiento y procesamiento"
 - T018, T019, T020 y T021 son paralelizables en US1; T024 es paralelizable con T022/T023/T025/T026.
 - T029, T030 y T031 son paralelizables en US2; T036 es paralelizable con T032–T035.
 - T037, T038, T039 y T040 son paralelizables en US3.
-- T045, T046 y T051 son paralelizables en Polish.
+- T045, T046, T051 y T052 son paralelizables en Polish.
 
 ---
 

@@ -12,19 +12,114 @@ from typing import Any
 
 from .datos import cargar_configuracion
 
-ESQUEMA_PARTICION = "clasificacion.particiones/1.0"
+ESQUEMA_PARTICION = "clasificacion.particiones/1.1"
+ESQUEMAS_PARTICION_COMPATIBLES = (
+    "clasificacion.particiones/1.0",
+    "clasificacion.particiones/1.1",
+)
 PARTICIONES = ("entrenamiento", "validacion", "prueba")
+_CLAVES_PROPORCIONES = ("entrenamiento", "validacion", "prueba")
+_TOLERANCIA_PROPORCIONES = 1e-6
 
 
 def redondear_mitades_hacia_arriba(valor: float) -> int:
     return int(math.floor(valor + 0.5))
 
 
-def calcular_conteos(n_videos: int) -> dict[str, int]:
-    """Aplica la regla exacta del contrato de evaluación."""
+def _validar_proporciones(proporciones: dict[str, Any] | None) -> dict[str, float]:
+    if not isinstance(proporciones, dict):
+        raise ValueError(
+            "La regla 'proporciones' requiere un objeto particiones.proporciones"
+        )
+    if set(proporciones.keys()) != set(_CLAVES_PROPORCIONES):
+        raise ValueError(
+            "particiones.proporciones debe tener exactamente las claves "
+            "entrenamiento, validacion y prueba"
+        )
+    valores: dict[str, float] = {}
+    for clave in _CLAVES_PROPORCIONES:
+        valor = proporciones[clave]
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            raise ValueError(f"particiones.proporciones.{clave} debe ser numérico")
+        numero = float(valor)
+        if not math.isfinite(numero) or not 0.0 <= numero <= 1.0:
+            raise ValueError(
+                f"particiones.proporciones.{clave} debe ser finito y estar en [0, 1]"
+            )
+        valores[clave] = numero
+    if valores["entrenamiento"] <= 0:
+        raise ValueError("particiones.proporciones.entrenamiento debe ser > 0")
+    if valores["prueba"] <= 0:
+        raise ValueError("particiones.proporciones.prueba debe ser > 0")
+    if abs(sum(valores.values()) - 1.0) > _TOLERANCIA_PROPORCIONES:
+        raise ValueError("particiones.proporciones debe sumar 1 (tolerancia 1e-6)")
+    return valores
+
+
+def _conteos_proporciones(n_videos: int, proporciones: dict[str, float]) -> dict[str, int]:
+    """Reserva mínimos y reparte el resto por cuotas con resto mayor."""
 
     if n_videos < 3:
-        raise ValueError("Se requieren al menos tres videos independientes por glosa")
+        return {"entrenamiento": 1, "validacion": 0, "prueba": 1}
+    bases = {
+        "entrenamiento": 1,
+        "prueba": 1,
+        "validacion": 1 if proporciones["validacion"] > 0 else 0,
+    }
+    restantes = n_videos - sum(bases.values())
+    conteos = dict(bases)
+    if restantes > 0:
+        total_proporcion = sum(proporciones.values())
+        if total_proporcion <= 0:
+            raise ValueError("Las proporciones deben sumar un valor positivo")
+        cuotas: dict[str, float] = {}
+        for clave in _CLAVES_PROPORCIONES:
+            cuotas[clave] = restantes * proporciones[clave] / total_proporcion
+        asignado = {clave: int(math.floor(cuotas[clave])) for clave in _CLAVES_PROPORCIONES}
+        sobrante = restantes - sum(asignado.values())
+        # Desempate determinista: mayor resto y, a igualdad, orden del contrato.
+        orden = sorted(
+            _CLAVES_PROPORCIONES,
+            key=lambda clave: (
+                -(cuotas[clave] - math.floor(cuotas[clave])),
+                _CLAVES_PROPORCIONES.index(clave),
+            ),
+        )
+        for clave in orden[:sobrante]:
+            asignado[clave] += 1
+        for clave in _CLAVES_PROPORCIONES:
+            conteos[clave] += asignado[clave]
+    return conteos
+
+
+def calcular_conteos(
+    n_videos: int,
+    *,
+    regla: str = "heredada",
+    proporciones: dict[str, Any] | None = None,
+) -> dict[str, int]:
+    """Calcula los conteos por partición para una glosa.
+
+    - ``N = 2``: ``entrenamiento=1``, ``validacion=0``, ``prueba=1``.
+    - ``N >= 3`` con ``regla='heredada'``: fórmula de la especificación 006.
+    - ``N >= 3`` con ``regla='proporciones'``: reservas mínimas y cuotas.
+    """
+
+    if isinstance(n_videos, bool) or not isinstance(n_videos, int):
+        raise ValueError("n_videos debe ser un entero")
+    if n_videos < 2:
+        raise ValueError(
+            "Se requieren al menos dos videos independientes por glosa"
+        )
+    if regla not in ("heredada", "proporciones"):
+        raise ValueError(
+            f"Regla de particiones desconocida: {regla!r}; usa 'heredada' o 'proporciones'"
+        )
+    if n_videos == 2:
+        return {"entrenamiento": 1, "validacion": 0, "prueba": 1}
+    if regla == "proporciones":
+        valores = _validar_proporciones(proporciones)
+        return _conteos_proporciones(n_videos, valores)
     if n_videos == 3:
         prueba = 1
     else:
@@ -61,6 +156,28 @@ def _extraer_muestras(inventario: dict[str, Any] | str | Path) -> dict[str, Any]
             ruta = ruta / "inventario.json"
         return json.loads(ruta.read_text(encoding="utf-8"))
     return dict(inventario)
+
+
+def _config_particiones(datos_config: dict[str, Any]) -> dict[str, Any]:
+    cfg = dict(datos_config.get("particiones", {}) or {})
+    regla = str(cfg.get("regla", "heredada"))
+    minimo = cfg.get("minimo_videos", 2)
+    if isinstance(minimo, bool) or not isinstance(minimo, int) or minimo < 2:
+        raise ValueError("particiones.minimo_videos debe ser un entero >= 2")
+    if regla not in ("heredada", "proporciones"):
+        raise ValueError(
+            f"Regla de particiones desconocida: {regla!r}; usa 'heredada' o 'proporciones'"
+        )
+    proporciones = cfg.get("proporciones")
+    valores = None
+    if regla == "proporciones":
+        valores = _validar_proporciones(proporciones)
+    return {
+        "regla": regla,
+        "minimo_videos": minimo,
+        "proporciones": valores,
+        "variante_base": cfg.get("variante_base", "uniform"),
+    }
 
 
 def particionar_inventario(
@@ -100,9 +217,10 @@ def particionar_inventario(
                     f"grupos {previo} y {grupo_id}"
                 )
             mapa[valor] = grupo_id
-    minimo_videos = int(
-        datos_config.get("particiones", {}).get("minimo_videos", 3)
-    )
+    cfg = _config_particiones(datos_config)
+    regla = cfg["regla"]
+    minimo_videos = cfg["minimo_videos"]
+    proporciones = cfg["proporciones"]
     # Reunir etiquetas elegibles por grupo global.
     etiquetas_por_grupo: dict[str, set[str]] = defaultdict(set)
     variantes_por_grupo: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -138,6 +256,7 @@ def particionar_inventario(
     grupos_manifiesto: dict[str, dict[str, Any]] = {}
     conteos_por_clase: dict[str, dict[str, int]] = {}
     clases_excluidas: list[dict[str, Any]] = []
+    validacion_ausente: list[dict[str, Any]] = []
     for etiqueta in sorted(etiquetas_elegibles):
         grupos = grupos_validos_por_clase.get(etiqueta, [])
         grupos_ordenados = sorted(grupos)
@@ -154,7 +273,12 @@ def particionar_inventario(
         rng = random.Random(f"{semilla}:{etiqueta}")
         mezclados = list(grupos_ordenados)
         rng.shuffle(mezclados)
-        conteos = calcular_conteos(len(mezclados))
+        conteos = calcular_conteos(
+            len(mezclados),
+            regla=regla,
+            proporciones=proporciones,
+        )
+        # Orden de corte: prueba, validación y entrenamiento.
         prueba = mezclados[: conteos["prueba"]]
         resto = mezclados[conteos["prueba"] :]
         validacion = resto[: conteos["validacion"]]
@@ -169,6 +293,15 @@ def particionar_inventario(
             "videos_independientes": len(mezclados),
             **conteos,
         }
+        if not validacion:
+            motivo = (
+                "dos_videos_sin_validacion_independiente"
+                if len(mezclados) == 2
+                else "proporcion_validacion_cero"
+            )
+            validacion_ausente.append(
+                {"label_clean": etiqueta, "motivo": motivo}
+            )
         for particion, ids in asignacion.items():
             for grupo_id in ids:
                 variantes = variantes_por_grupo[grupo_id]
@@ -178,20 +311,37 @@ def particionar_inventario(
                     "particion": particion,
                     "sample_ids": sorted({str(v.get("sample_id")) for v in variantes}),
                     "variantes": sorted(
-                        {f"{v.get('subset')}/{v.get('sample_id')}/{v.get('variante')}" for v in variantes}
+                        {
+                            f"{v.get('subset')}/{v.get('sample_id')}/{v.get('variante')}"
+                            for v in variantes
+                        }
                     ),
-                    "hashes": sorted({str(v.get("video_sha256")) for v in variantes if v.get("video_sha256")}),
-                    "origenes": sorted({str(v.get("origen_id")) for v in variantes if v.get("origen_id")}),
+                    "hashes": sorted(
+                        {
+                            str(v.get("video_sha256"))
+                            for v in variantes
+                            if v.get("video_sha256")
+                        }
+                    ),
+                    "origenes": sorted(
+                        {
+                            str(v.get("origen_id"))
+                            for v in variantes
+                            if v.get("origen_id")
+                        }
+                    ),
                 }
-    # Registrar grupos excluidos por conflicto como no asignados.
     manifiesto: dict[str, Any] = {
         "esquema": ESQUEMA_PARTICION,
         "semilla": int(semilla),
+        "regla": regla,
+        "minimo_videos": minimo_videos,
         "particiones": particiones,
         "grupos": grupos_manifiesto,
         "conteos": conteos_por_clase,
         "exclusiones": exclusiones,
         "clases_excluidas": clases_excluidas,
+        "validacion_ausente": validacion_ausente,
         "congelado": True,
         "hash_asignaciones": _hash_asignaciones(particiones),
         "limitaciones": [
@@ -199,8 +349,10 @@ def particionar_inventario(
             "La evaluación por video no garantiza generalización entre intérpretes.",
             "Sin procedencia verificable, el hash no detecta todas las recodificaciones.",
         ],
-        "variante_base": datos_config.get("particiones", {}).get("variante_base", "uniform"),
+        "variante_base": cfg["variante_base"],
     }
+    if regla == "proporciones":
+        manifiesto["proporciones_aplicadas"] = dict(proporciones or {})
     errores = verificar_particiones(manifiesto)
     if errores:
         raise ValueError("Particiones inválidas: " + "; ".join(errores))
@@ -218,6 +370,18 @@ def particionar_inventario(
     return manifiesto
 
 
+def _clases_validacion_ausente(manifiesto: dict[str, Any]) -> set[str]:
+    ausentes: set[str] = set()
+    for item in manifiesto.get("validacion_ausente") or []:
+        if isinstance(item, str):
+            ausentes.add(item)
+        elif isinstance(item, dict):
+            etiqueta = item.get("label_clean") or item.get("clase") or item.get("label")
+            if etiqueta:
+                ausentes.add(str(etiqueta))
+    return ausentes
+
+
 def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
     """Comprueba ausencia de fugas, cobertura de particiones y regla de conteo."""
 
@@ -228,6 +392,21 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
     grupos = manifiesto.get("grupos", {})
     if not isinstance(grupos, dict):
         return errores + ["grupos debe ser un objeto"]
+    esquema = manifiesto.get("esquema")
+    regla = str(manifiesto.get("regla", "heredada"))
+    if esquema == "clasificacion.particiones/1.0":
+        regla = "heredada"
+    if regla not in ("heredada", "proporciones"):
+        errores.append(f"regla de particiones desconocida: {regla!r}")
+        regla = "heredada"
+    proporciones = manifiesto.get("proporciones_aplicadas")
+    if regla == "proporciones":
+        try:
+            proporciones = _validar_proporciones(proporciones)
+        except ValueError as error:
+            errores.append(str(error))
+            proporciones = None
+    ausentes = _clases_validacion_ausente(manifiesto)
     asignaciones_vistas: dict[str, str] = {}
     hashes_por_grupo: dict[str, set[str]] = {}
     origenes_por_grupo: dict[str, set[str]] = {}
@@ -236,13 +415,13 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
             errores.append(f"{clase}: asignación inválida")
             continue
         todos: list[str] = []
+        ids_por_particion: dict[str, list[str]] = {}
         for particion in PARTICIONES:
             ids = asignacion.get(particion)
             if not isinstance(ids, list):
                 errores.append(f"{clase}: falta la partición {particion}")
-                continue
-            if not ids:
-                errores.append(f"{clase}: la partición {particion} está vacía")
+                ids = []
+            ids_por_particion[particion] = ids
             todos.extend(ids)
             for gid in ids:
                 if gid in asignaciones_vistas:
@@ -268,18 +447,39 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
                             origenes_por_grupo.setdefault(origen_valor, set()).add(gid)
         if len(set(todos)) != len(todos):
             errores.append(f"{clase}: grupo duplicado dentro de la clase")
-        if todos:
-            try:
-                esperados = calcular_conteos(len(todos))
-            except ValueError as error:
-                errores.append(f"{clase}: {error}")
-            else:
-                for particion in PARTICIONES:
-                    if len(asignacion.get(particion, [])) != esperados[particion]:
-                        errores.append(
-                            f"{clase}: conteo de {particion} no cumple la regla "
-                            f"({len(asignacion.get(particion, []))} != {esperados[particion]})"
-                        )
+        n_clase = len(todos)
+        if n_clase == 0:
+            continue
+        try:
+            esperados = calcular_conteos(
+                n_clase,
+                regla=regla,
+                proporciones=proporciones,
+            )
+        except ValueError as error:
+            errores.append(f"{clase}: {error}")
+            continue
+        for particion in PARTICIONES:
+            ids = ids_por_particion.get(particion, [])
+            if not ids:
+                if particion == "validacion" and (
+                    n_clase == 2
+                    or clase in ausentes
+                    or (regla == "proporciones" and esperados["validacion"] == 0)
+                ):
+                    continue
+                errores.append(f"{clase}: la partición {particion} está vacía")
+            if len(ids) != esperados[particion]:
+                errores.append(
+                    f"{clase}: conteo de {particion} no cumple la regla "
+                    f"({len(ids)} != {esperados[particion]})"
+                )
+        if esperados["validacion"] == 0 and clase not in ausentes:
+            # Un N=2 o proporción de validación cero debe declararlo.
+            if n_clase == 2 or regla == "proporciones":
+                errores.append(
+                    f"{clase}: validación ausente sin declarar en validacion_ausente"
+                )
     # Grupos descritos no pueden apuntar a una clase inexistente.
     for gid, info in grupos.items():
         if not isinstance(info, dict):

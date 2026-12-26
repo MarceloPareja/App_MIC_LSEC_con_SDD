@@ -156,7 +156,7 @@ La persona responsable de calidad revisa que el flujo de procesamiento use la mi
 ## Assumptions
 
 - Se reutilizan los componentes existentes de filtros visuales, extracción de keypoints, preparación y evaluación descritos en las especificaciones 004, 005 y 006, bajo un núcleo compartido versionado entre los dos flujos.
-- El alcance se mantiene en glosas individuales de `lsec_lexical_level_1.0.0` (`lexical_level`) y `LSecFruits_subset`; la segmentación de video continuo, las oraciones, el WER, el audio y la cuantización quedan fuera.
+- El alcance se mantiene en glosas individuales de `lsec_lexical_level_1.0.0` (`lexical_level`) y `LSecFruits_subset` (`fruits_subset` en la configuración); la segmentación de video continuo, las oraciones, el WER, el audio y la cuantización quedan fuera.
 - La interfaz de configuración es una interfaz de línea de comandos y/o archivo de configuración documentado; no se incluye panel gráfico en esta iteración.
 - La delimitación de la seña en el flujo de procesamiento la realiza quien entrega el video o el mecanismo de entrada acordado; en stream en vivo se aproxima con particiones de tiempo de 1 s, y la detección automática de inicio y fin se posterga a iteraciones posteriores del modelo de reconocimiento.
 - Las pruebas usan datos sintéticos o muestras autorizadas locales fuera de Git; los videos, keypoints reales y modelos no se versionan.

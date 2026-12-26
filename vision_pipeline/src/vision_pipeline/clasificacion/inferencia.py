@@ -413,8 +413,14 @@ class ClasificadorLocal:
             return None
         return "cobertura_insuficiente: " + ", ".join(fallos)
 
-    def clasificar(self, secuencia: Secuencia) -> Resultado:
-        """Clasifica una secuencia y devuelve un resultado trazable."""
+    def clasificar_detallado(
+        self, secuencia: Secuencia
+    ) -> tuple[Resultado, dict[str, float] | None]:
+        """Clasifica y devuelve el resultado junto a probabilidades completas.
+
+        Las probabilidades solo están presentes cuando el modelo se ejecutó
+        (estado ``reconocido`` o ``indeterminado`` por confianza baja).
+        """
 
         secuencia_id = getattr(secuencia, "secuencia_id", "") or "desconocida"
         version = self.paquete.version_modelo
@@ -425,15 +431,18 @@ class ClasificadorLocal:
                 orden_puntos=self._frontera,
             )
         except (ErrorClasificacion, ValueError) as error:
-            return Resultado(
-                secuencia_id=secuencia_id,
-                estado="invalido",
-                glosa=None,
-                confianza=None,
-                cobertura=None,
-                cobertura_por_grupo={},
-                motivo=str(error),
-                version_modelo=version,
+            return (
+                Resultado(
+                    secuencia_id=secuencia_id,
+                    estado="invalido",
+                    glosa=None,
+                    confianza=None,
+                    cobertura=None,
+                    cobertura_por_grupo={},
+                    motivo=str(error),
+                    version_modelo=version,
+                ),
+                None,
             )
         regiones = mascara_regiones = None
         if self.paquete.modo == "regiones":
@@ -447,27 +456,33 @@ class ClasificadorLocal:
                     secuencia, config=config_regiones
                 )
             except (ErrorClasificacion, ValueError) as error:
-                return Resultado(
+                return (
+                    Resultado(
+                        secuencia_id=secuencia_id,
+                        estado="invalido",
+                        glosa=None,
+                        confianza=None,
+                        cobertura=float(preparada.cobertura),
+                        cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
+                        motivo=str(error),
+                        version_modelo=version,
+                    ),
+                    None,
+                )
+        motivo_cobertura = self._motivo_cobertura(preparada)
+        if motivo_cobertura is not None:
+            return (
+                Resultado(
                     secuencia_id=secuencia_id,
-                    estado="invalido",
+                    estado="indeterminado",
                     glosa=None,
                     confianza=None,
                     cobertura=float(preparada.cobertura),
                     cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
-                    motivo=str(error),
+                    motivo=motivo_cobertura,
                     version_modelo=version,
-                )
-        motivo_cobertura = self._motivo_cobertura(preparada)
-        if motivo_cobertura is not None:
-            return Resultado(
-                secuencia_id=secuencia_id,
-                estado="indeterminado",
-                glosa=None,
-                confianza=None,
-                cobertura=float(preparada.cobertura),
-                cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
-                motivo=motivo_cobertura,
-                version_modelo=version,
+                ),
+                None,
             )
         probabilidades = self._ejecutar_modelo(
             preparada.tensor_lote(), regiones, mascara_regiones
@@ -475,29 +490,44 @@ class ClasificadorLocal:
         fila = probabilidades[0]
         indice = int(np.argmax(fila))
         confianza = float(fila[indice])
+        mapa = {
+            glosa: float(fila[i]) for i, glosa in enumerate(self.paquete.vocabulario)
+        }
         if confianza < self.paquete.umbral_confianza:
-            return Resultado(
+            return (
+                Resultado(
+                    secuencia_id=secuencia_id,
+                    estado="indeterminado",
+                    glosa=None,
+                    confianza=confianza,
+                    cobertura=float(preparada.cobertura),
+                    cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
+                    motivo=(
+                        f"confianza_baja: {confianza:.4f} < {self.paquete.umbral_confianza:.4f}"
+                    ),
+                    version_modelo=version,
+                ),
+                mapa,
+            )
+        return (
+            Resultado(
                 secuencia_id=secuencia_id,
-                estado="indeterminado",
-                glosa=None,
+                estado="reconocido",
+                glosa=self.paquete.vocabulario[indice],
                 confianza=confianza,
                 cobertura=float(preparada.cobertura),
                 cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
-                motivo=(
-                    f"confianza_baja: {confianza:.4f} < {self.paquete.umbral_confianza:.4f}"
-                ),
+                motivo=None,
                 version_modelo=version,
-            )
-        return Resultado(
-            secuencia_id=secuencia_id,
-            estado="reconocido",
-            glosa=self.paquete.vocabulario[indice],
-            confianza=confianza,
-            cobertura=float(preparada.cobertura),
-            cobertura_por_grupo=dict(preparada.cobertura_por_grupo),
-            motivo=None,
-            version_modelo=version,
+            ),
+            mapa,
         )
+
+    def clasificar(self, secuencia: Secuencia) -> Resultado:
+        """Clasifica una secuencia y devuelve un resultado trazable."""
+
+        resultado, _ = self.clasificar_detallado(secuencia)
+        return resultado
 
     def clasificar_muchas(self, secuencias: list[Secuencia]) -> list[Resultado]:
         return [self.clasificar(secuencia) for secuencia in secuencias]

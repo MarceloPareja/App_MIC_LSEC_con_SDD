@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "salida": {
+    "directorio": "../out/procesamiento",
+    "formato": "json"
+  },
+  "stream": {
+    "ventana_s": 1.0,
+    "emitir_por_ventana": true
+  }
+}

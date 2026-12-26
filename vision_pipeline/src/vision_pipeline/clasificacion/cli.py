@@ -35,7 +35,7 @@ def _validar_manifiesto_particiones(
 
     from .datos import ErrorEsquema
     from .particiones import (
-        ESQUEMA_PARTICION,
+        ESQUEMAS_PARTICION_COMPATIBLES,
         calcular_hash_asignaciones,
         verificar_particiones,
     )
@@ -45,7 +45,7 @@ def _validar_manifiesto_particiones(
     errores: list[str] = []
     if particiones.get("congelado") is not True:
         errores.append("el manifiesto no está congelado")
-    if particiones.get("esquema") != ESQUEMA_PARTICION:
+    if particiones.get("esquema") not in ESQUEMAS_PARTICION_COMPATIBLES:
         errores.append(
             f"esquema inválido: {particiones.get('esquema')!r}"
         )

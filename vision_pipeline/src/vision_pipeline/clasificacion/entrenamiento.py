@@ -206,8 +206,14 @@ def entrenar_clasificador(
     modelo: tf.keras.Model | None = None,
     version_modelo: str = "glosas-1",
     ruta_salida: str | Path | None = None,
+    permitir_validacion_vacia: bool = False,
 ) -> Entrenamiento:
-    """Entrena la red con datos de entrenamiento/validación y congela umbrales."""
+    """Entrena la red con datos de entrenamiento/validación y congela umbrales.
+
+    Si la validación está vacía y ``permitir_validacion_vacia`` es verdadero,
+    se entrenamiento solo con entrenamiento y se usan los umbrales por defecto
+    (sin calibrar con entrenamiento), dejando constancia en el historial.
+    """
 
     datos_config = config if config is not None else cargar_configuracion()
     if not vocabulario or len(set(vocabulario)) != len(vocabulario):
@@ -218,12 +224,10 @@ def entrenar_clasificador(
     conjunto_val = datos["validacion"]
     puntos_ent = conjunto_ent.get("puntos")
     puntos_val = conjunto_val.get("puntos")
-    if (
-        puntos_ent is None
-        or puntos_val is None
-        or len(puntos_ent) == 0
-        or len(puntos_val) == 0
-    ):
+    if puntos_ent is None or len(puntos_ent) == 0:
+        raise ValueError("El conjunto de entrenamiento no puede estar vacío")
+    validacion_vacia = puntos_val is None or len(puntos_val) == 0
+    if validacion_vacia and not permitir_validacion_vacia:
         raise ValueError("Los conjuntos de entrenamiento y validación no pueden estar vacíos")
     modo = "regiones" if conjunto_ent.get("regiones") is not None else "puntos"
     semilla = int(datos_config.get("semilla", 42))
@@ -241,31 +245,54 @@ def entrenar_clasificador(
     )
     x_ent = _entradas_keras(conjunto_ent)
     y_ent = np.asarray(conjunto_ent["y"], dtype=np.int64)
-    x_val = _entradas_keras(conjunto_val)
-    y_val = np.asarray(conjunto_val["y"], dtype=np.int64)
-    historia = modelo.fit(
-        x_ent,
-        y_ent,
-        validation_data=(x_val, y_val),
-        epochs=epocas,
-        batch_size=lote,
-        verbose=0,
-        shuffle=True,
-    )
-    probabilidades_val = np.asarray(
-        modelo.predict(x_val, verbose=0), dtype=np.float32
-    )
-    coberturas, coberturas_grupos = _coberturas_validacion(
-        conjunto_val, len(probabilidades_val)
-    )
-    umbrales = seleccionar_umbrales(
-        probabilidades_val,
-        y_val,
-        coberturas,
-        coberturas_grupos,
-        num_clases=len(vocabulario),
-        config=datos_config,
-    )
+    if validacion_vacia:
+        historia = modelo.fit(
+            x_ent,
+            y_ent,
+            epochs=epocas,
+            batch_size=lote,
+            verbose=0,
+            shuffle=True,
+        )
+        inferencia_cfg = datos_config.get("inferencia", {})
+        umbrales = {
+            "umbral_confianza": float(inferencia_cfg.get("umbral_confianza", 0.6)),
+            "cobertura_minima": float(inferencia_cfg.get("cobertura_minima", 0.5)),
+            "cobertura_minima_grupos": dict(
+                inferencia_cfg.get("cobertura_minima_grupos", {})
+            ),
+            "criterio": {
+                "seleccionado_solo_en_validacion": False,
+                "validacion_ausente": True,
+                "umbrales_por_defecto": True,
+            },
+        }
+    else:
+        x_val = _entradas_keras(conjunto_val)
+        y_val = np.asarray(conjunto_val["y"], dtype=np.int64)
+        historia = modelo.fit(
+            x_ent,
+            y_ent,
+            validation_data=(x_val, y_val),
+            epochs=epocas,
+            batch_size=lote,
+            verbose=0,
+            shuffle=True,
+        )
+        probabilidades_val = np.asarray(
+            modelo.predict(x_val, verbose=0), dtype=np.float32
+        )
+        coberturas, coberturas_grupos = _coberturas_validacion(
+            conjunto_val, len(probabilidades_val)
+        )
+        umbrales = seleccionar_umbrales(
+            probabilidades_val,
+            y_val,
+            coberturas,
+            coberturas_grupos,
+            num_clases=len(vocabulario),
+            config=datos_config,
+        )
     # Los umbrales se congelan antes de cualquier prueba.
     umbrales["congelado"] = True
     multiplicadores = obtener_unidades(modelo)

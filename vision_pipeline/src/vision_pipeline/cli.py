@@ -207,6 +207,79 @@ def _inspect_dataset(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def _flujo_entrenamiento(args: argparse.Namespace) -> int:
+    from .flujos.flujo_entrenamiento import ejecutar_flujo_entrenamiento
+
+    resumen = ejecutar_flujo_entrenamiento(args.config)
+    print(json.dumps(resumen, ensure_ascii=False, indent=2, default=str))
+    return 0
+
+
+def _flujo_procesamiento(args: argparse.Namespace) -> int:
+    from .flujos.comun import ErrorProcesamiento, validar_ruta_salida
+    from .flujos.flujo_procesamiento import procesar_stream, procesar_video
+
+    base = Path.cwd().resolve()
+    if args.video is not None:
+        resultado = procesar_video(
+            args.paquete,
+            args.video,
+            config=args.config,
+            base_dir=base,
+            inicio=args.inicio,
+            fin=args.fin,
+        )
+        if args.salida:
+            salida = Path(args.salida).expanduser()
+            if salida.suffix.lower() == ".json":
+                destino = validar_ruta_salida(
+                    salida, base_dir=base, descripcion="salida"
+                )
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                destino.write_text(
+                    json.dumps(resultado, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            else:
+                directorio = validar_ruta_salida(
+                    salida, base_dir=base, descripcion="salida"
+                )
+                directorio.mkdir(parents=True, exist_ok=True)
+                (directorio / "resultado.json").write_text(
+                    json.dumps(resultado, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        else:
+            print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        return 0
+    ventanas = procesar_stream(
+        args.paquete,
+        args.stream,
+        config=args.config,
+        base_dir=base,
+        max_ventanas=args.max_ventanas,
+    )
+    lineas = [json.dumps(v, ensure_ascii=False) for v in ventanas]
+    if args.salida:
+        salida = Path(args.salida).expanduser()
+        if salida.suffix.lower() == ".jsonl":
+            destino = validar_ruta_salida(
+                salida, base_dir=base, descripcion="salida"
+            )
+            destino.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            directorio = validar_ruta_salida(
+                salida, base_dir=base, descripcion="salida"
+            )
+            directorio.mkdir(parents=True, exist_ok=True)
+            destino = directorio / "resultados.jsonl"
+        destino.write_text("\n".join(lineas) + ("\n" if lineas else ""), encoding="utf-8")
+    for linea in lineas:
+        print(linea)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vision-pipeline",
@@ -265,6 +338,51 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser.add_argument("--schema-dir", default=None)
     inspect_parser.add_argument("--json", action="store_true")
     inspect_parser.set_defaults(handler=_inspect_dataset)
+
+    flujo_entrenamiento_parser = subparsers.add_parser(
+        "flujo-entrenamiento",
+        help="Entrena, exporta y evalúa el clasificador con configuración versionada",
+    )
+    flujo_entrenamiento_parser.add_argument(
+        "--config",
+        default="config/flujo_entrenamiento.json",
+        help="Ruta a flujo_entrenamiento.json",
+    )
+    flujo_entrenamiento_parser.set_defaults(handler=_flujo_entrenamiento)
+
+    flujo_procesamiento_parser = subparsers.add_parser(
+        "flujo-procesamiento",
+        help="Procesa un video grabado o stream con un paquete entrenado",
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--config",
+        default="config/flujo_procesamiento.json",
+        help="Ruta a flujo_procesamiento.json",
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--paquete", required=True, help="Directorio del paquete TFLite entrenado"
+    )
+    entrada = flujo_procesamiento_parser.add_mutually_exclusive_group(required=True)
+    entrada.add_argument("--video", default=None, help="Video grabado a procesar")
+    entrada.add_argument(
+        "--stream", default=None, help="Archivo, URL o índice de cámara del stream"
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--inicio", type=float, default=None, help="Inicio del segmento en segundos"
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--fin", type=float, default=None, help="Fin del segmento en segundos"
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--max-ventanas",
+        type=int,
+        default=None,
+        help="Máximo de ventanas a emitir en stream",
+    )
+    flujo_procesamiento_parser.add_argument(
+        "--salida", default=None, help="Archivo JSON/JSONL o directorio de salida"
+    )
+    flujo_procesamiento_parser.set_defaults(handler=_flujo_procesamiento)
     return parser
 
 
@@ -284,6 +402,11 @@ def main(argv: list[str] | None = None) -> int:
     except (FileNotFoundError, ValueError, RuntimeError) as exc:
         logger.error("%s", exc)
         return 2
+    except Exception as exc:  # noqa: BLE001 - errores de contrato recuperables
+        if type(exc).__name__.startswith("Error"):
+            logger.error("%s", exc)
+            return 2
+        raise
 
 
 if __name__ == "__main__":  # pragma: no cover

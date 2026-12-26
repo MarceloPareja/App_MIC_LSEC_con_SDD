@@ -33,7 +33,7 @@ Cada entrenamiento exitoso genera un informe Markdown en `ejecuciones-modelo/` c
 
 **Constraints**: 10–15 keyframes → 10 pasos × 450 valores; filtros `gaussian → saturation → grayscale → focus` antes de MediaPipe y misma imagen filtrada para keypoints/frames; aumentación solo sobre secuencias de keypoints; paquetes sin la estrategia de muestreo o preprocesamiento del flujo son rechazados por el flujo de procesamiento; particiones agrupadas por video original y hash, sin cruzar particiones; salidas de ejecución solo en raíces autorizadas e ignoradas por Git; los valores de exactitud/métricas de entrenamiento son informativos y no bloquean la aceptación ni generan `aceptable: false` por sí solos.
 
-**Scale/Scope**: Dataset observado de 1.218 videos en `lexical_level` y `LSecFruits_subset`; cada ejecución de entrenamiento selecciona una estrategia de muestreo y las técnicas de aumentación configuradas (hasta `2^k − 1` copias por muestra de entrenamiento). El vocabulario evaluable se determina tras auditoría y partición con mínimo de dos videos independientes por glosa.
+**Scale/Scope**: Dataset observado de 1.218 videos en `lexical_level` y `LSecFruits_subset` (valor de configuración `fruits_subset`); cada ejecución de entrenamiento selecciona una estrategia de muestreo y las técnicas de aumentación configuradas (hasta `2^k − 1` copias por muestra de entrenamiento). El vocabulario evaluable se determina tras auditoría y partición con mínimo de dos videos independientes por glosa.
 
 ## Constitution Check
 

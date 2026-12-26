@@ -14,7 +14,7 @@ Configuración versionada del flujo de entrenamiento (`vision_pipeline/config/fl
 | `dataset.config` | ruta | Ruta a `config/dataset.json`; debe ser válida y contener la cadena de filtros permitida |
 | `dataset.raiz` | ruta | Raíz autorizada de videos originales; no se versiona |
 | `dataset.salida` | ruta | Directorio de trabajo para `dataset_out` temporal; debe estar en raíces permitidas/ignoradas |
-| `dataset.subconjuntos` | lista[str] | Subconjunto no vacío de `["lexical_level", "fruits_subset"]` |
+| `dataset.subconjuntos` | lista[str] | Subconjunto no vacío de `["lexical_level", "fruits_subset"]`; mapeo explícito: `lsec_lexical_level_1.0.0`/`lexical_level` → `lexical_level` y `LSecFruits_subset` → `fruits_subset` |
 | `muestreo.estrategia` | enum | `uniform`, `motion`, `quality` o `histogram`; se aplica a cada video |
 | `aumentacion.tecnicas` | lista[enum] | 0 o más técnicas únicas del catálogo; orden de aplicación declarado |
 | `aumentacion.parametros` | objeto | Parámetros por técnica; se validan rangos de la sección 2 |

@@ -106,9 +106,15 @@ def test_regla_de_redondeo_del_contrato(n: int, esperado: tuple[int, int, int]):
     assert conteos["entrenamiento"] == desarrollo - conteos["validacion"]
 
 
-def test_menos_de_tres_videos_no_particiona():
-    with pytest.raises(ValueError, match="tres videos"):
-        calcular_conteos(2)
+def test_menos_de_dos_videos_no_particiona():
+    # 007: N=2 se admite como 1/0/1 con validación ausente declarada.
+    assert calcular_conteos(2) == {
+        "entrenamiento": 1,
+        "validacion": 0,
+        "prueba": 1,
+    }
+    with pytest.raises(ValueError, match="dos videos"):
+        calcular_conteos(1)
     with pytest.raises(ValueError):
         calcular_conteos(0)
 

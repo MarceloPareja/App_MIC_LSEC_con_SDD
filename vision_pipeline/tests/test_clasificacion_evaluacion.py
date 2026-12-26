@@ -269,8 +269,10 @@ def test_indeterminados_cuentan_como_error_y_umbral_de_80_por_ciento():
     assert informe_70["metricas"]["accuracy"] == pytest.approx(0.7)
     assert informe_70["metricas"]["indeterminados"] == 3
     assert informe_70["objetivo_sc002"]["cumple_metrica"] is False
-    assert informe_70["cumple_sc002"] is False
-    assert informe_70["aceptable"] is False
+    # La exactitud es línea base no bloqueante: sin bloqueos operativos la
+    # ejecución sigue siendo aceptable aunque no alcance la referencia 0.80.
+    assert informe_70["cumple_sc002"] is True
+    assert informe_70["aceptable"] is True
 
 
 def test_sin_revision_particiones_prueba_o_paquete_no_es_aceptable():

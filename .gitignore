@@ -202,6 +202,11 @@ vision_pipeline/out/
 test_videos/*
 !test_videos/.gitkeep
 
+# Ejecuciones de modelo: solo se versiona la plantilla
+ejecuciones-modelo/*
+!ejecuciones-modelo/PLANTILLA_INFORME.md
+!ejecuciones-modelo/.gitkeep
+
 # Python
 __pycache__/
 *.py[cod]

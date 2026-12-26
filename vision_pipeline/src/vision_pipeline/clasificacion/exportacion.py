@@ -102,6 +102,9 @@ def exportar_paquete(
     orden_puntos: dict[str, list[str]] | None = None,
     multiplicadores: list[dict[str, Any]] | None = None,
     convertir: Callable[[tf.keras.Model], bytes] | None = None,
+    flujo_entrenamiento: dict[str, Any] | None = None,
+    estrategia_muestreo: str | None = None,
+    version_esquema_flujo: str | None = None,
 ) -> dict[str, Any]:
     """Exporta modelo, vocabulario, orden, umbrales y multiplicadores a un paquete."""
 
@@ -181,6 +184,23 @@ def exportar_paquete(
             else "puntos-v1"
         ),
     }
+    if flujo_entrenamiento is not None:
+        bloque_flujo = dict(flujo_entrenamiento)
+        esquema_flujo = (
+            version_esquema_flujo
+            or str(bloque_flujo.get("version_esquema") or "")
+            or str(bloque_flujo.get("esquema") or "")
+        )
+        estrategia = estrategia_muestreo
+        if estrategia is None:
+            muestreo = bloque_flujo.get("muestreo")
+            if isinstance(muestreo, dict):
+                estrategia = muestreo.get("estrategia")
+        metadatos["flujo_entrenamiento"] = bloque_flujo
+        if esquema_flujo:
+            metadatos["version_esquema_flujo"] = esquema_flujo
+        if estrategia is not None:
+            metadatos["estrategia_muestreo"] = str(estrategia)
     metadatos["hash_paquete"] = calcular_hash_paquete(contenido_modelo, metadatos)
     directorio = Path(salida)
     directorio.mkdir(parents=True, exist_ok=True)

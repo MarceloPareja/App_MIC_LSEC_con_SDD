@@ -1,0 +1,39 @@
+{
+  "version": "1.0",
+  "dataset": {
+    "config": "config/dataset.json",
+    "raiz": "../dataset",
+    "salida": "../out/entrenamiento/007/dataset",
+    "subconjuntos": ["lexical_level", "fruits_subset"]
+  },
+  "muestreo": {"estrategia": "uniform"},
+  "aumentacion": {
+    "tecnicas": ["espejado_horizontal", "rotacion_ligera"],
+    "parametros": {
+      "rotacion_ligera": {"angulo_max_grados": 14.0}
+    }
+  },
+  "entrenamiento": {
+    "config_clasificacion": "config/clasificacion.json",
+    "epocas": 20,
+    "lote": 8,
+    "tasa_aprendizaje": 0.001,
+    "modo": "puntos",
+    "version_modelo": "glosas-1"
+  },
+  "particiones": {
+    "minimo_videos": 2,
+    "semilla": 42,
+    "regla": "proporciones",
+    "proporciones": {"entrenamiento": 0.7, "validacion": 0.15, "prueba": 0.15},
+    "variante_base": "uniform"
+  },
+  "salida": {
+    "directorio": "../out/entrenamiento/007",
+    "paquete": "../out/entrenamiento/007/paquete"
+  },
+  "informes": {
+    "directorio": "../ejecuciones-modelo",
+    "graficos": true
+  }
+}

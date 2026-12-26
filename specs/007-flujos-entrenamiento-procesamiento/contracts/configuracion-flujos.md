@@ -12,6 +12,8 @@
 | `vision_pipeline/config/clasificacion.json` | Configuración existente de red, normalización, orden de puntos, umbrales y modo |
 | `CONFIG_ENTRENAMIENTO.md` | Guía operativa en la raíz con comandos y explicación de cada archivo/campo |
 
+**Mapeo de subconjuntos**: el nombre de dataset `lsec_lexical_level_1.0.0` corresponde al valor de configuración `lexical_level`, y `LSecFruits_subset` corresponde a `fruits_subset`. Los valores de configuración son los únicos aceptados en `dataset.subconjuntos`.
+
 ## Esquema mínimo de `flujo_entrenamiento.json`
 
 ~~~json
