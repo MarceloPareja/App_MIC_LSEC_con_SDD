@@ -46,8 +46,8 @@ Técnicas geométricas aplicadas exclusivamente sobre secuencias de keypoints ex
 | `rotacion_ligera` | `angulo_max_grados` (por defecto 14.0) | `0 < valor < 15` | Rotación en el plano alrededor del centro de hombros; ángulo firmado muestreado en `[-máx, +máx]` |
 | `traslacion` | `max_px_x`, `max_px_y` (por defecto 15.0) | `> 0` y `<= 15` | Desplazamiento firmado muestreado en `[-max_px, +max_px]`, convertido a coordenadas normalizadas usando `ancho`/`alto` del cuadro |
 | `escala` | `factor_min`, `factor_max` (por defecto 0.85, 1.15) | `0 < factor_min <= 1 <= factor_max <= 1.15`; excursión máxima ±15 % | Escala uniforme alrededor del centro de hombros |
-| `rotacion_perspectiva` | `angulo_max_grados` (por defecto 14.0) | `0 < valor < 15` | Transformación geométrica leve que simula rotación/inclinación de perspectiva de la secuencia |
-| `rotacion_articulaciones` | `angulo_max_grados` (por defecto 14.0), `articulaciones` (lista) | `0 < valor < 15`; articulaciones válidas del catálogo (`codo_izquierdo`, `codo_derecho`, `muñeca_izquierda`, `muñeca_derecha`, `hombro_izquierdo`, `hombro_derecho`, `cadera_izquierda`, `cadera_derecha`) | Rota solo los puntos distales del segmento articular indicado alrededor de su articulación, sin mover el resto de la pose |
+
+> **Fuera del catálogo inicial**: `rotacion_perspectiva` y `rotacion_articulaciones` quedan pospuestas para iteraciones posteriores y deben rechazarse como técnicas desconocidas en esta versión. Se retomarán cuando se defina su transformación geométrica exacta y articulaciones afectadas.
 
 **Reglas de generación**:
 
@@ -162,7 +162,9 @@ La duración por defecto de la ventana es `1.0` segundo (`flujo_procesamiento.js
 
 **Reglas del informe**:
 
-- El informe MD se crea siempre que el entrenamiento llegue a una ejecución identificable, incluso si la evaluación queda bloqueada por revisión humana pendiente o por falta de prueba elegible; en ese caso muestra los bloqueos y no declara aceptación.
+- El informe MD se crea siempre que el entrenamiento llegue a una ejecución identificable, incluso si la evaluación queda bloqueada por revisión humana pendiente o por falta de prueba elegible; en ese caso muestra los bloqueos operativos.
+- Los valores de exactitud, precisión, exhaustividad y F1 son métricas de referencia para refinamiento iterativo y **no bloquean** la ejecución ni el cumplimiento de requisitos; una exactitud baja se registra con sus gráficos y observaciones de mejora sin cambiar el resultado a `fallida`. `resultado` se reserva para completitud operativa (`exitosa`, `bloqueada` solo por causas operativas/de datos, `fallida` por error de contrato).
+- `metricas_evaluacion.json` incluye la exactitud y métricas por clase como evidencia comparable entre iteraciones; `cumple_sc002`/indicadores de aceptación reflejan completitud y trazabilidad operativa, no un umbral mínimo de exactitud.
 - `configuracion_efectiva.json` y `metricas_evaluacion.json` acompañan al informe; los gráficos se referencian con rutas relativas dentro de la carpeta de ejecución.
 - `capturas/` se crea vacía con un `README.md` que explica qué capturas insertar; el informe contiene secciones con marcadores para que la persona usuaria pegue sus capturas.
 - Los archivos generados bajo `ejecuciones-modelo/<id>/` quedan ignorados por Git; solo `ejecuciones-modelo/PLANTILLA_INFORME.md` se versiona.

@@ -46,7 +46,7 @@ El módulo `flujos/graficos.py` usa backend `matplotlib.use("Agg")` y, cuando ap
 
 ## Contenido mínimo de `informe.md`
 
-1. **Encabezado**: título, identificador de ejecución, fecha/hora, versión del modelo, hash del paquete, resultado (`completada`, `bloqueada`, `fallida`) y enlace a `configuracion_efectiva.json`/`metricas_evaluacion.json`.
+1. **Encabezado**: título, identificador de ejecución, fecha/hora, versión del modelo, hash del paquete, resultado (`exitosa`, `bloqueada`, `fallida`) y enlace a `configuracion_efectiva.json`/`metricas_evaluacion.json`.
 2. **Resumen de configuración**:
    - Estrategia de muestreo y parámetros efectivos (`target_frames`, cuadros mínimos/máximos).
    - Filtros aplicados (nombre y parámetros en orden).
@@ -55,7 +55,7 @@ El módulo `flujos/graficos.py` usa backend `matplotlib.use("Agg")` y, cuando ap
    - Regla de particiones, proporciones, mínimo de videos y hash de asignaciones.
 3. **Dataset y particiones**: subconjuntos, conteos por clase y partición (entrenamiento/validación/prueba), glosas excluidas con motivo, ausencia de validación declarada para clases con N=2, cobertura del vocabulario.
 4. **Resultados de entrenamiento**: epochs ejecutados, historial resumido, umbrales congelados y si la calibración fue con validación o por defecto sin validación.
-5. **Evaluación de prueba**: exactitud, precisión/exhaustividad/F1 macro y ponderado, métricas por clase con soporte, matriz de confusión, cobertura de predicciones, indeterminados como errores, bloqueos y `aceptable`/`cumple_sc002`.
+5. **Evaluación de prueba**: exactitud, precisión/exhaustividad/F1 macro y ponderado, métricas por clase con soporte, matriz de confusión, cobertura de predicciones, indeterminados como errores, bloqueos operativos e indicadores de completitud (`aceptable`/`cumple_sc002`). Se indica explícitamente que los valores de exactitud son línea base para refinamiento iterativo y no bloquean la aceptación de requisitos; se incluyen observaciones para ajustar filtros, muestreo, aumentación, epochs o splits en la siguiente iteración.
 6. **Gráficos**: imágenes embebidas o enlazadas capó la sección anterior con leyenda de cada gráfico; si un gráfico se omitió, motivo.
 7. **Espacio para capturas de la ejecución**: secciones con marcadores Markdown para que la persona usuaria inserte capturas (por ejemplo, comando ejecutado, salida de consola/entrenamiento, gráficos o verificación en sistema), con nombre sugerido de archivo en `capturas/` y texto alternativo. Mientras no se inserten, mostrar un marcador explícito como `<!-- Insertar captura: ... -->` y un texto de ejemplo.
 8. **Trazabilidad y limitaciones**: comandos/configuración usados, rutas de salida, advertencia de que la evaluación por video no garantiza generalización entre intérpretes, y que WER/oraciones quedan fuera.

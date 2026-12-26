@@ -29,8 +29,7 @@ Este documento resuelve las incógnitas técnicas del plan antes del diseño det
   - `rotacion_ligera`: rotación en el plano con ángulo absoluto menor a 15° alrededor del centro de hombros.
   - `traslacion`: desplazamiento firmado en X e Y de hasta 15 px sobre la imagen procesada.
   - `escala`: factor entre 0,85 y 1,15 (hasta ±15 %).
-  - `rotacion_perspectiva`: rotación/transformación leve de perspectiva con ángulo menor a 15° para simular vista inclinada.
-  - `rotacion_articulaciones`: rotación local de segmentos articulares configurables (por ejemplo codo/muñeca) sin alterar el resto de la pose, con ángulo límite configurable menor a 15°.
+  - Quedan pospuestas para iteraciones posteriores `rotacion_perspectiva` y `rotacion_articulaciones` por decisión de la persona usuaria; no forman parte del catálogo inicial ni de la validación de esta iteración.
   Para `k` técnicas configuradas generar una copia por cada subconjunto no vacío en orden declarado (hasta `2^k−1` copias), con sub-semilla derivada de `semilla + identidad de muestra + subconjunto + parámetros`. Registrar técnicas, parámetros y semilla aplicados; mantener agrupación por video original.
 - **Rationale**: Cumple FR-006 y FR-023. Aplicar sobre keypoints es económico, reproducible y coherente con la entrada del modelo (puntos normalizados); permite probar límites y mapear cada copia a la muestra original.
 - **Alternativas consideradas**: (a) Aumentar imágenes antes de MediaPipe: descarta la decisión de la persona usuaria y multiplica el costo de inferencia; (b) aumentar directamente el tensor normalizado: dificulta interpretar píxeles y el intercambio de manos; (c) mostrar un solo aumento aleatorio por epoch: no cumple las copias por técnica y combinación acordadas.
@@ -59,9 +58,16 @@ Este documento resuelve las incógnitas técnicas del plan antes del diseño det
 - **Rationale**: Cumple FR-019 y el requisito explícito de documentación clara. Los comandos nuevos en la CLI principal reflejan que los flujos pertenecen al pipeline de visión; los comandos heredados preservan regresión.
 - **Alternativas consideradas**: (a) Documentar solo en README: el archivo dedicado `CONFIG_ENTRENAMIENTO.md` fue pedido explícitamente; (b) reemplazar los comandos 006: rompería pruebas y flujos existentes.
 
+## Decisión 9 — Exactitud como métrica de refinamiento no bloqueante
+
+- **Decisión**: Tratar los valores de exactitud, precisión, exhaustividad y F1 como métricas informativas de línea base para refinamiento iterativo, no como compuertas de aceptación. Una ejecución con exactitud baja (incluso inferior al 80 % de referencia de SC-003) sigue siendo válida si completó preparación, entrenamiento, exportación, evaluación e informe sin errores de contrato. El informe registra los valores, gráficos, limitaciones y sugerencias de ajuste (filtros, muestreo, aumentación, epochs, splits) para la siguiente iteración. `aceptable`/`cumple_sc002` describen completitud operativa y trazabilidad, no una nota mínima.
+- **Rationale**: El propósito del flujo es refinar la clasificación y detección mediante prueba y error; bloquear por exactitud impediría iterar y confundiría un fallo operativo con una oportunidad de mejora del modelo.
+- **Alternativas consideradas**: (a) Mantener el 80 % como umbral bloqueante: contradice el propósito de refinamiento y frena experimentos legítimos; (b) eliminar por completo las métricas de exactitud: perdería la evidencia necesaria para comparar iteraciones y documentar avances.
+
 ## Riesgos y mitigaciones
 
 - **Costo de aumentación combinatoria**: validar y registrar cantidad de copias; pruebas con k pequeño; el informe muestra el número de copias por técnica/combinación. No se impone un límite arbitrario no solicitado.
 - **Clases con N = 2 sin validación independiente**: permitir entrenamiento con validación vacía y usar umbrales por defecto registrados, declarando la limitación en el informe; no calibrar con entrenamiento para evitar fuga.
+- **Exactitud baja percibida como fallo**: el informe explica que el valor es línea base para refinamiento y no bloquea la aceptación; la persona responsable ajusta parámetros y repite el entrenamiento.
 - **Dependencias de gráficos ausentes**: error accionable que indique instalar el extra `clasificacion`; `graficos: false` puede desactivar solo la generación visual, pero el informe Markdown y la configuración se generan igual.
 - **Privacidad**: pruebas con secuencias sintéticas; ejecuciones reales bajo `ejecuciones-modelo/` y `out/` ignorados; sin imágenes, keypoints ni modelos en Git.

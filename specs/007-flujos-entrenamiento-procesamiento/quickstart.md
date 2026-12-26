@@ -86,7 +86,8 @@ Verificar que:
 2. Las glosas con 2 videos muestran `entrenamiento=1`, `validacion=0`, `prueba=1` y la limitación declarada.
 3. Las copias aumentadas solo aparecen en el conteo de entrenamiento y conservan el grupo del video original.
 4. La matriz de confusión incluye la columna `indeterminado` y las indeterminadas cuentan como error en exactitud.
-5. Si la revisión humana está pendiente o no hay prueba elegible, el informe queda `bloqueada` y no declara cumplimiento del 80 %.
+5. Una exactitud baja (incluso menor al 80 %) no bloquea la ejecución: el informe la registra como línea base para refinamiento y sugiere ajustes para la siguiente iteración.
+6. Si la revisión humana está pendiente o no hay prueba elegible, el informe declara el bloqueo operativo correspondiente sin confundirlo con un resultado de exactitud.
 
 ## 4. Procesar un video grabado
 
@@ -164,4 +165,4 @@ Las pruebas nuevas deben cubrir, con datos sintéticos y directores temporales:
 
 ## 9. Límites de aceptación
 
-Las pruebas sintéticas validan contratos, errores y reproducibilidad del flujo. El umbral de exactitud ≥ 80 % (SC-003), la latencia < 1 s (SC-007) y la revisión de resultados reales (SC-009) requieren datos autorizados fuera de Git y una ejecución de medición; el informe debe declarar esa evidencia o el bloqueo correspondiente.
+Las pruebas sintéticas validan contratos, errores y reproducibilidad del flujo. Los valores de exactitud (referencia SC-003) son métricas de línea base para refinamiento iterativo y no bloquean la aceptación: el informe los registra junto con observaciones de mejora. La latencia < 1 s y la tasa de procesamiento (SC-007) se miden ejecutando el benchmark con el entorno de referencia y las condiciones documentadas en `vision_pipeline/benchmarks/README.md`; la revisión de resultados reales (SC-009) requiere datos autorizados fuera de Git y una ejecución de medición. El informe declara esa evidencia o su ausencia como limitación.
