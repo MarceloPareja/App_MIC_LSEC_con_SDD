@@ -152,16 +152,14 @@ def main() -> int:
         f"objetivo={summary['min_fps']} FPS"
     )
     if args.paquete and args.secuencia:
-        from vision_pipeline.clasificacion.cli import (
-            _buscar_raiz_dataset,
-            _cargar_secuencia_suelta,
-        )
+        from vision_pipeline.clasificacion.cli import _buscar_raiz_dataset
+        from vision_pipeline.clasificacion.importacion import cargar_secuencia_suelta
         from vision_pipeline.clasificacion.inferencia import ClasificadorLocal
         from vision_pipeline.clasificacion.rendimiento import medir_clasificacion
 
         ruta_keypoints = Path(args.secuencia).expanduser().resolve()
         raiz = _buscar_raiz_dataset(ruta_keypoints, None)
-        secuencia = _cargar_secuencia_suelta(ruta_keypoints, raiz, {})
+        secuencia = cargar_secuencia_suelta(ruta_keypoints, raiz, {})
         clasificador = ClasificadorLocal(args.paquete)
         medicion = medir_clasificacion(
             clasificador,

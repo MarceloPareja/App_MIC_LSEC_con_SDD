@@ -78,13 +78,20 @@ con las entradas `puntos`, `regiones` y `mascara_regiones`.
 
 El informe de evaluación incluye versión, hash del paquete, semilla, particiones,
 revisión humana, condiciones de ejecución, métricas por clase, soporte, matriz de
-confusión con columna de indeterminados y resultados trazables. Un indeterminado
-cuenta como error. `revision_humana.json` debe contener al menos `realizada: true`,
-`muestra_por_clase` y `desacuerdos`. Sin revisión humana registrada, particiones
-válidas y prueba elegible, el informe marca bloqueos y `aceptable: false`. No
-declarar la meta del 80% de SC-002 hasta disponer de evaluación formal válida con
-datos reales; los datos sintéticos solo verifican el flujo. Compare las salidas Keras
-y TFLite con los mismos tensores de referencia.
+confusión con columna de indeterminados y resultados trazables con el video de origen
+(`video_path`, `video_sha256`, `subset`, `variante` u `origen_id`). Un indeterminado
+cuenta como error. `revision_humana.json` debe contener `realizada: true` y
+`muestra_por_clase` positivo (un entero aplicable a todas las clases o un objeto con
+un entero positivo por cada clase del vocabulario); `desacuerdos` debe ser una lista
+explícita y cada desacuerdo debe marcarse como `resuelto: true`, `excluido: true` o
+`estado: "resuelto"`/`"excluido"` (o incluir una `resolucion` no vacía). El
+manifiesto `particiones.json` debe estar congelado (`congelado: true`), coincidir con
+la semilla solicitada, declarar `esquema` y un `hash_asignaciones` válido y superar
+`verificar_particiones` (sin fugas y con grupos independientes en las tres
+particiones). Sin esa evidencia y una prueba elegible, el informe marca bloqueos y
+`aceptable: false`. No declarar la meta del 80% de SC-002 hasta disponer de evaluación
+formal válida con datos reales; los datos sintéticos solo verifican el flujo. Compare
+las salidas Keras y TFLite con los mismos tensores de referencia.
 
 ## Inferencia y latencia locales
 
@@ -100,7 +107,8 @@ python -m pytest tests/test_clasificacion_datos.py tests/test_clasificacion_prep
   tests/test_clasificacion_contrato.py tests/test_clasificacion_interprete.py `
   tests/test_clasificacion_auditoria.py tests/test_clasificacion_particiones.py `
   tests/test_clasificacion_red.py tests/test_clasificacion_tflite.py `
-  tests/test_clasificacion_evaluacion.py tests/test_clasificacion_rendimiento.py
+  tests/test_clasificacion_evaluacion.py tests/test_clasificacion_rendimiento.py `
+  tests/test_clasificacion_video_externo.py
 ~~~
 
 Sustituir la ruta de ejemplo por un `keypoints.json` real autorizado. Comprobar la
@@ -112,7 +120,7 @@ un resultado inválido o error de modo.
 Para medir SC-004 ejecutar el benchmark con un paquete y una secuencia autorizada:
 
 ~~~powershell
-python benchmarks\benchmark_pipeline.py --config config\app.json --source input.mp4 `
+python benchmarks\benchmark_pipeline.py --config config\app.json `
   --paquete ..\out\glosas\paquete --secuencia <ruta-a-keypoints.json> `
   --repeticiones 20 --calentamiento 3
 ~~~
@@ -127,6 +135,11 @@ despliegue en línea, y la medición local no demuestra generalización entre in
 ni sustituye la validación en el entorno de referencia.
 
 ## Video externo hasta inferencia (`probar-video`)
+
+`probar-video` es una herramienta opcional de prueba manual fuera del núcleo del
+clasificador: reutiliza el pipeline MediaPipe y el muestreo del dataset para obtener
+keyframes y luego aplica la misma inferencia sobre secuencias delimitadas. El
+clasificador no procesa videos completos por sí mismo.
 
 Para probar un video etiquetado fuera del dataset, colócalo en `test_videos/`
 (solo se versiona `.gitkeep`) y ejecuta desde `vision_pipeline`:

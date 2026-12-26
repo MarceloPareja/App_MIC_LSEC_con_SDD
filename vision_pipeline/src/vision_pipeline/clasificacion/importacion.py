@@ -281,6 +281,7 @@ def _parsear_keypoints(
         keypoints_version=version,
         origen_id=documento.get("origin_id"),
         procedencia=str(ruta_origen) if ruta_origen else None,
+        raiz_salidas=str(_resolver(raiz_salidas)),
         metadata_origen={
             k: v
             for k, v in documento.items()
@@ -590,8 +591,13 @@ def adaptar_frame_record(
     registro: dict[str, Any] | Any,
     *,
     secuencia_id: str | None = None,
+    raiz_salidas: str | Path | None = None,
 ) -> Cuadro:
-    """Convierte un FrameRecord 1.0 del pipeline en un ``Cuadro`` interno."""
+    """Convierte un FrameRecord 1.0 en un ``Cuadro`` con imagen verificada.
+
+    Si el registro declara una imagen, se exige ``raiz_salidas`` para resolverla
+    dentro de la raíz autorizada del dataset y rechazar rutas ajenas.
+    """
 
     if hasattr(registro, "model_dump"):
         datos = registro.model_dump()
@@ -638,13 +644,27 @@ def adaptar_frame_record(
     )
     imagen_dato = datos.get("image") or {}
     imagen_path = imagen_dato.get("path") if isinstance(imagen_dato, dict) else None
+    imagen_resuelta: str | None = None
+    if imagen_path:
+        if raiz_salidas is None:
+            raise ErrorRutaNoAutorizada(
+                "FrameRecord con imagen requiere una raíz de salidas autorizada"
+            )
+        imagen_resuelta = str(
+            resolver_ruta_segura(
+                imagen_path,
+                raiz_salidas,
+                debe_existir=False,
+                descripcion="imagen de FrameRecord",
+            )
+        )
     return Cuadro(
         indice=indice,
         tiempo_ms=tiempo,
         ancho=ancho,
         alto=alto,
         grupos=grupos,
-        imagen=str(imagen_path) if imagen_path else None,
+        imagen=imagen_resuelta,
         renderizada=renderizada,
         extra={
             "frame_id": datos.get("frame_id"),
@@ -664,10 +684,18 @@ def secuencia_desde_frame_records(
     class_label: str | None = None,
     variante: str | None = None,
     origen_id: str | None = None,
+    raiz_salidas: str | Path | None = None,
 ) -> Secuencia:
     """Construye una secuencia local desde una lista de FrameRecord 1.0."""
 
-    cuadros = [adaptar_frame_record(registro, secuencia_id=secuencia_id) for registro in registros]
+    cuadros = [
+        adaptar_frame_record(
+            registro,
+            secuencia_id=secuencia_id,
+            raiz_salidas=raiz_salidas,
+        )
+        for registro in registros
+    ]
     if not cuadros:
         raise ErrorEsquema("La secuencia FrameRecord está vacía")
     return Secuencia(
@@ -679,6 +707,7 @@ def secuencia_desde_frame_records(
         cuadros=cuadros,
         keypoints_version=VERSION_FRAME_RECORD,
         origen_id=origen_id,
+        raiz_salidas=str(_resolver(raiz_salidas)) if raiz_salidas is not None else None,
         imagen_renderizada=any(c.renderizada for c in cuadros),
     )
 
@@ -687,10 +716,15 @@ def cargar_secuencia_local(
     registros: Iterable[dict[str, Any] | Any],
     *,
     secuencia_id: str,
+    raiz_salidas: str | Path | None = None,
 ) -> Secuencia:
     """Interfaz local para secuencias del pipeline MediaPipe."""
 
-    return secuencia_desde_frame_records(registros, secuencia_id=secuencia_id)
+    return secuencia_desde_frame_records(
+        registros,
+        secuencia_id=secuencia_id,
+        raiz_salidas=raiz_salidas,
+    )
 
 
 def equivalencias_config(config: dict[str, Any] | None = None) -> dict[str, str]:

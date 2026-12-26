@@ -27,6 +27,66 @@ def _cargar_inventario_y_particiones(directorio: Path) -> tuple[dict[str, Any], 
     return inventario, particiones
 
 
+def _validar_manifiesto_particiones(
+    particiones: dict[str, Any],
+    config: dict[str, Any],
+) -> None:
+    """Rechaza manifiestos inválidos antes de preparar entrenamiento/validación."""
+
+    from .datos import ErrorEsquema
+    from .particiones import (
+        ESQUEMA_PARTICION,
+        calcular_hash_asignaciones,
+        verificar_particiones,
+    )
+
+    if not isinstance(particiones, dict):
+        raise ErrorEsquema("El manifiesto de particiones debe ser un objeto")
+    errores: list[str] = []
+    if particiones.get("congelado") is not True:
+        errores.append("el manifiesto no está congelado")
+    if particiones.get("esquema") != ESQUEMA_PARTICION:
+        errores.append(
+            f"esquema inválido: {particiones.get('esquema')!r}"
+        )
+    semilla_esperada = config.get("semilla", 42)
+    semilla = particiones.get("semilla")
+    if (
+        isinstance(semilla, bool)
+        or not isinstance(semilla, int)
+        or semilla != int(semilla_esperada)
+    ):
+        errores.append(
+            f"semilla inconsistente: {semilla!r} != {semilla_esperada!r}"
+        )
+    asignaciones = particiones.get("particiones")
+    if not isinstance(asignaciones, dict) or not asignaciones:
+        errores.append("faltan asignaciones por clase")
+    else:
+        if particiones.get("hash_asignaciones") != calcular_hash_asignaciones(
+            asignaciones
+        ):
+            errores.append("hash_asignaciones inconsistente")
+        grupos = particiones.get("grupos")
+        if not isinstance(grupos, dict):
+            errores.append("faltan grupos descritos")
+        else:
+            asignados = {
+                str(gid)
+                for asignacion in asignaciones.values()
+                if isinstance(asignacion, dict)
+                for clave in ("entrenamiento", "validacion", "prueba")
+                for gid in (asignacion.get(clave) or [])
+            }
+            if set(grupos) != asignados:
+                errores.append("grupos descritos no coinciden con las asignaciones")
+    errores.extend(verificar_particiones(particiones))
+    if errores:
+        raise ErrorEsquema(
+            "Manifiesto de particiones inválido: " + "; ".join(errores)
+        )
+
+
 def _preparar_conjuntos(
     inventario: dict[str, Any],
     particiones: dict[str, Any],
@@ -40,6 +100,7 @@ def _preparar_conjuntos(
     from .regiones import recortar_regiones
 
     datos_config = config if config is not None else cargar_configuracion()
+    _validar_manifiesto_particiones(particiones, datos_config)
     particiones_cfg = datos_config.get("particiones", {})
     variante_base = particiones_cfg.get("variante_base", "uniform")
     variantes_entrenamiento = list(
@@ -301,6 +362,11 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
             {
                 "sample_id": muestra.get("sample_id"),
                 "glosa_referencia": muestra.get("label_clean"),
+                "video_path": muestra.get("video_path"),
+                "video_sha256": muestra.get("video_sha256"),
+                "subset": muestra.get("subset"),
+                "variante": muestra.get("variante"),
+                "origen_id": muestra.get("origen_id"),
                 "secuencia": secuencia,
             }
         )
@@ -319,6 +385,7 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
         cobertura_clases=inventario.get("clases"),
         condiciones_ejecucion={"comando": "evaluar", "particion": args.particion},
         config=config,
+        particion_evaluada=args.particion,
     )
     salida = Path(args.salida) if args.salida else directorio / "informe_evaluacion.json"
     salida.parent.mkdir(parents=True, exist_ok=True)

@@ -24,7 +24,7 @@ Preparar secuencias MediaPipe de una sola seña, entrenar una red recurrente de 
 
 **Performance Goals**: SC-004 exige respuesta en menos de un segundo para al menos el 95% de secuencias válidas después del último cuadro. Medir latencia p50/p95 y tasa de procesamiento del pipeline MediaPipe, la preparación y la inferencia por separado. Para SC-004 usar un reloj monotónico desde la disponibilidad del último keyframe y sus keypoints de MediaPipe hasta la emisión del resultado del clasificador. Registrar p50/p95, proporción menor de un segundo, equipo, configuración y calentamiento. SC-002 exige al menos 80% de exactitud sobre prueba elegible con indeterminadas como errores.
 
-**Constraints**: Diez pasos temporales; siete unidades LSTM para manos y brazos y tres para cara y torso. Puntos por defecto, regiones de píxeles configurables de keyframes extraídos sin esqueletos dibujados. El clasificador consume keyframes y keypoints, sin procesar videos completos. Evitar operadores Flex o personalizados en el artefacto TFLite base. Separar por video y hash, conservar juntas las variantes y documentar la limitación de no separar por intérprete.
+**Constraints**: Diez pasos temporales; siete unidades LSTM para manos y brazos y tres para cara y torso. Puntos por defecto, regiones de píxeles configurables de keyframes extraídos sin esqueletos dibujados. El núcleo del clasificador consume keyframes y keypoints ya delimitados, sin procesar videos completos. La utilidad opcional `probar-video` (`video_externo.py`) puede preparar keyframes desde un video externo reutilizando el pipeline MediaPipe y el muestreo del dataset para pruebas manuales, pero no forma parte del modelo ni de la evaluación. Evitar operadores Flex o personalizados en el artefacto TFLite base. Separar por video y hash, conservar juntas las variantes y documentar la limitación de no separar por intérprete.
 
 **Scale/Scope**: El índice observado contiene 1.218 videos y cuatro variantes por video. La mayoría figura como parcial; cada variante requiere validación de cobertura. El tamaño del glosario evaluable se determina tras auditar independencia, etiquetas y calidad.
 
@@ -63,6 +63,7 @@ component "Red LSTM y entrenamiento" as R
 component "Exportador TFLite" as E
 component "Inferencia local" as S
 component "Evaluador" as V
+component "Herramienta de video externo (probar-video)" as H
 artifact "Paquete de modelo" as M
 P --> I : cuadros y metadatos
 I --> D : secuencia
@@ -72,6 +73,9 @@ E --> M : genera
 S --> D : prepara entrada
 S --> M : carga
 V --> S : contrasta resultados
+H --> P : video de prueba opcional
+P --> H : keyframes delimitados
+H --> S : infiere sobre secuencia preparada
 @enduml
 ~~~
 
@@ -115,6 +119,18 @@ end
 @enduml
 ~~~
 
+### Flujo opcional de prueba con video externo
+
+`probar-video` es una herramienta de validación manual separada del núcleo del
+clasificador. Parte de un video etiquetado colocado en `test_videos/` (ignorado por
+Git), crea un manifiesto temporal aislado en `out/videos_externos/<video>/entrada/`,
+ejecuta el pipeline MediaPipe Holistic y el muestreo de `config/dataset.json` para
+producir `keypoints.json`, `metadata.json`, frames e `index.csv` en
+`out/videos_externos/<video>/procesado/`, y luego invoca la misma inferencia local
+sobre esa secuencia ya delimitada. No modifica `dataset/` ni `dataset_out/`, no
+participa en entrenamiento ni evaluación y no versiona videos, frames ni resultados.
+El núcleo del clasificador sigue consumiendo únicamente keyframes y keypoints.
+
 ## Project Structure
 
 ### Documentation
@@ -150,6 +166,7 @@ vision_pipeline/
     evaluacion.py
     inferencia.py
     rendimiento.py
+    video_externo.py
     cli.py
   config/clasificacion.json
   benchmarks/benchmark_pipeline.py
@@ -166,10 +183,11 @@ vision_pipeline/
   tests/test_clasificacion_red.py
   tests/test_clasificacion_tflite.py
   tests/test_clasificacion_evaluacion.py
+  tests/test_clasificacion_video_externo.py
   pyproject.toml
 ~~~
 
-**Structure Decision**: El paquete implementado extiende `vision_pipeline` y comparte la preparación entre entrenamiento e inferencia (`datos.py`, `importacion.py`, `preparacion.py`). `rendimiento.py` y `benchmarks/benchmark_pipeline.py` miden el flujo local. La conexión con la app, el backend, el despliegue en línea y la segmentación continua quedan fuera del alcance.
+**Structure Decision**: El paquete implementado extiende `vision_pipeline` y comparte la preparación entre entrenamiento e inferencia (`datos.py`, `importacion.py`, `preparacion.py`). `rendimiento.py` y `benchmarks/benchmark_pipeline.py` miden el flujo local. `video_externo.py` es una utilidad opcional de prueba manual que reutiliza el pipeline MediaPipe para generar keyframes y no amplía el alcance del clasificador a videos completos. La conexión con la app, el backend, el despliegue en línea y la segmentación continua quedan fuera del alcance.
 
 ## Particiones del prototipo
 

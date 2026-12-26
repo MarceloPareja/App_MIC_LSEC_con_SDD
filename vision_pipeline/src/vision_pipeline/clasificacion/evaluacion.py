@@ -9,8 +9,14 @@ import numpy as np
 
 from .datos import Resultado, cargar_configuracion
 from .inferencia import ClasificadorLocal, validar_paquete
+from .particiones import (
+    ESQUEMA_PARTICION,
+    calcular_hash_asignaciones,
+    verificar_particiones,
+)
 
 INDETERMINADO = "indeterminado"
+CAMPOS_ORIGEN = ("video_path", "video_sha256", "subset", "variante", "origen_id")
 
 
 def calcular_metricas(
@@ -118,6 +124,200 @@ def calcular_metricas(
     }
 
 
+def _desacuerdo_resuelto(desacuerdo: Any) -> bool:
+    """Indica si un desacuerdo registrado fue resuelto o excluido explícitamente."""
+
+    if not isinstance(desacuerdo, dict):
+        return False
+    if desacuerdo.get("resuelto") is True or desacuerdo.get("excluido") is True:
+        return True
+    estado = str(desacuerdo.get("estado", "")).strip().lower()
+    if estado in {"resuelto", "resuelta", "excluido", "excluida"}:
+        return True
+    for campo in ("resolucion", "accion"):
+        valor = desacuerdo.get(campo)
+        if isinstance(valor, str) and valor.strip():
+            return True
+    return False
+
+
+def _validar_revision_humana(
+    revision_humana: dict[str, Any] | None,
+    vocabulario: list[str],
+) -> list[str]:
+    """Comprueba evidencia suficiente de revisión humana por clase."""
+
+    revision = revision_humana or {}
+    if not isinstance(revision, dict):
+        return ["revision_humana_pendiente"]
+    if not revision.get("realizada"):
+        return ["revision_humana_pendiente"]
+    bloqueos: list[str] = []
+    muestra = revision.get("muestra_por_clase")
+    if isinstance(muestra, bool):
+        bloqueos.append("revision_humana_muestra_insuficiente")
+    elif isinstance(muestra, int):
+        if muestra <= 0:
+            bloqueos.append("revision_humana_muestra_insuficiente")
+    elif isinstance(muestra, dict):
+        for clase in vocabulario:
+            valor = muestra.get(clase)
+            if (
+                isinstance(valor, bool)
+                or not isinstance(valor, int)
+                or valor <= 0
+            ):
+                bloqueos.append("revision_humana_muestra_insuficiente")
+                break
+    else:
+        bloqueos.append("revision_humana_muestra_insuficiente")
+    desacuerdos = revision.get("desacuerdos")
+    if not isinstance(desacuerdos, list):
+        bloqueos.append("revision_humana_desacuerdos_invalidos")
+    elif any(not _desacuerdo_resuelto(item) for item in desacuerdos):
+        bloqueos.append("revision_humana_desacuerdos_sin_resolver")
+    return bloqueos
+
+
+def _validar_particiones_congeladas(
+    particiones: dict[str, Any] | None,
+    semilla: int,
+    vocabulario: list[str],
+) -> list[str]:
+    """Comprueba manifiesto congelado, semilla, hash y ausencia de fugas."""
+
+    if not particiones:
+        return ["particiones_pendientes"]
+    if not isinstance(particiones, dict):
+        return ["particiones_invalidas: el manifiesto debe ser un objeto"]
+    bloqueos: list[str] = []
+    if particiones.get("congelado") is not True:
+        bloqueos.append("particiones_no_congeladas")
+    if particiones.get("esquema") != ESQUEMA_PARTICION:
+        bloqueos.append("particiones_esquema_invalido")
+    semilla_manifiesto = particiones.get("semilla")
+    if (
+        isinstance(semilla_manifiesto, bool)
+        or not isinstance(semilla_manifiesto, int)
+        or semilla_manifiesto != int(semilla)
+    ):
+        bloqueos.append("particiones_semilla_inconsistente")
+    asignaciones = particiones.get("particiones")
+    if not isinstance(asignaciones, dict) or not asignaciones:
+        bloqueos.append("particiones_invalidas: sin asignaciones por clase")
+        if not isinstance(particiones.get("hash_asignaciones"), str) or not particiones[
+            "hash_asignaciones"
+        ].strip():
+            bloqueos.append("particiones_hash_inconsistente")
+    else:
+        hash_esperado = calcular_hash_asignaciones(asignaciones)
+        if particiones.get("hash_asignaciones") != hash_esperado:
+            bloqueos.append("particiones_hash_inconsistente")
+        for clase in vocabulario:
+            if clase not in asignaciones:
+                bloqueos.append(f"particiones_clase_ausente: {clase}")
+        for clase in asignaciones:
+            if clase not in vocabulario:
+                bloqueos.append(f"particiones_clase_desconocida: {clase}")
+    errores = verificar_particiones(particiones)
+    if errores:
+        bloqueos.append("particiones_invalidas: " + "; ".join(errores))
+    return bloqueos
+
+
+def _coincide_grupo(
+    info: dict[str, Any],
+    sample_id: Any,
+    subset: Any,
+) -> bool:
+    """Indica si una muestra evaluada pertenece al grupo descrito en el manifiesto."""
+
+    if sample_id is None:
+        return False
+    sample_ids = info.get("sample_ids")
+    if not isinstance(sample_ids, list) or str(sample_id) not in {
+        str(valor) for valor in sample_ids if valor is not None
+    }:
+        return False
+    if subset is None:
+        return True
+    variantes = info.get("variantes")
+    if not isinstance(variantes, list) or not variantes:
+        return True
+    texto = str(subset)
+    sid = str(sample_id)
+    return any(
+        isinstance(variante, str) and variante.startswith(f"{texto}/{sid}/")
+        for variante in variantes
+    )
+
+
+def _validar_muestras_prueba(
+    particiones: dict[str, Any] | None,
+    vocabulario: list[str],
+    muestras_evaluadas: list[tuple[Any, Any]],
+) -> list[str]:
+    """Comprueba que la evaluación cubra solo y todo el conjunto reservado."""
+
+    if not isinstance(particiones, dict):
+        return []
+    asignaciones = particiones.get("particiones")
+    grupos = particiones.get("grupos")
+    if not isinstance(asignaciones, dict) or not isinstance(grupos, dict):
+        return []
+    bloqueos: list[str] = []
+    gids_prueba: list[str] = []
+    for clase in vocabulario:
+        asignacion = asignaciones.get(clase)
+        if not isinstance(asignacion, dict):
+            continue
+        ids = asignacion.get("prueba")
+        if isinstance(ids, list):
+            gids_prueba.extend(str(gid) for gid in ids)
+    representados: set[str] = set()
+    vistos: set[tuple[str, str]] = set()
+    for sample_id, subset in muestras_evaluadas:
+        clave = (str(sample_id), str(subset))
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        en_prueba = [
+            gid
+            for gid in gids_prueba
+            if isinstance(grupos.get(gid), dict)
+            and _coincide_grupo(grupos[gid], sample_id, subset)
+        ]
+        en_otras = [
+            gid
+            for gid, info in grupos.items()
+            if isinstance(info, dict)
+            and info.get("particion") in ("entrenamiento", "validacion")
+            and _coincide_grupo(info, sample_id, subset)
+        ]
+        if en_otras:
+            bloqueos.append(
+                f"fuga_particion: {sample_id} pertenece a "
+                + ", ".join(sorted(en_otras))
+            )
+        if en_prueba:
+            representados.update(en_prueba)
+        else:
+            bloqueos.append(f"muestra_fuera_de_prueba: {sample_id}")
+    faltantes = sorted(set(gids_prueba) - representados)
+    if faltantes:
+        bloqueos.append(
+            "prueba_incompleta: grupos sin evaluar " + ", ".join(faltantes)
+        )
+    return bloqueos
+
+
+def _metadatos_origen(caso: dict[str, Any]) -> dict[str, Any]:
+    metadatos = {campo: caso.get(campo) for campo in CAMPOS_ORIGEN}
+    if metadatos.get("variante") is None:
+        metadatos["variante"] = caso.get("variant")
+    return metadatos
+
+
 def construir_informe(
     resultados: list[dict[str, Any]],
     *,
@@ -131,13 +331,16 @@ def construir_informe(
     cobertura_clases: dict[str, Any] | None = None,
     condiciones_ejecucion: dict[str, Any] | None = None,
     entradas_invalidas: list[dict[str, Any]] | None = None,
+    particion_evaluada: str = "prueba",
 ) -> dict[str, Any]:
     """Construye el informe reproducible exigido por SC-002 y FR-010."""
 
     y_true: list[str] = []
     y_pred: list[str | None] = []
     trazables: list[dict[str, Any]] = []
+    muestras_evaluadas: list[tuple[Any, Any]] = []
     for caso in resultados:
+        muestras_evaluadas.append((caso.get("sample_id"), caso.get("subset")))
         sample_id = caso.get("sample_id")
         referencia = caso.get("glosa_referencia")
         resultado = caso.get("resultado")
@@ -159,6 +362,7 @@ def construir_informe(
         trazables.append(
             {
                 "sample_id": sample_id,
+                **_metadatos_origen(caso),
                 "estado": resultado_dict.get("estado"),
                 "glosa": resultado_dict.get("glosa"),
                 "confianza": resultado_dict.get("confianza"),
@@ -167,15 +371,18 @@ def construir_informe(
             }
         )
     metricas = calcular_metricas(y_true, y_pred, vocabulario)
-    revision = dict(revision_humana or {})
+    revision = dict(revision_humana or {}) if isinstance(revision_humana, dict) else {}
     revision.setdefault("realizada", False)
     revision.setdefault("muestra_por_clase", 0)
     revision.setdefault("desacuerdos", [])
     bloqueos: list[str] = []
-    if not revision.get("realizada"):
-        bloqueos.append("revision_humana_pendiente")
-    if not particiones:
-        bloqueos.append("particiones_pendientes")
+    bloqueos.extend(_validar_revision_humana(revision_humana, vocabulario))
+    bloqueos.extend(_validar_particiones_congeladas(particiones, semilla, vocabulario))
+    bloqueos.extend(
+        _validar_muestras_prueba(particiones, vocabulario, muestras_evaluadas)
+    )
+    if str(particion_evaluada or "").strip().lower() != "prueba":
+        bloqueos.append(f"particion_no_reservada: {particion_evaluada}")
     if not resultados:
         bloqueos.append("prueba_vacia")
     if not version_modelo or not hash_paquete:
@@ -195,6 +402,7 @@ def construir_informe(
         "entradas_invalidas": list(entradas_invalidas or []),
         "revision_humana": revision,
         "condiciones_ejecucion": condiciones_ejecucion or {},
+        "particion_evaluada": particion_evaluada,
         "resultados_trazables": trazables,
         "objetivo_sc002": {
             "exactitud_minima": 0.80,
@@ -224,6 +432,7 @@ def evaluar_paquete(
     cobertura_clases: dict[str, Any] | None = None,
     condiciones_ejecucion: dict[str, Any] | None = None,
     config: dict[str, Any] | None = None,
+    particion_evaluada: str = "prueba",
 ) -> dict[str, Any]:
     """Ejecuta la evaluación reservada con un paquete local y genera el informe."""
 
@@ -235,10 +444,12 @@ def evaluar_paquete(
     invalidas: list[dict[str, Any]] = []
     for caso in casos:
         resultado = clasificador.clasificar(caso["secuencia"])
+        origen = _metadatos_origen(caso)
         if resultado.estado == "invalido":
             invalidas.append(
                 {
                     "sample_id": caso.get("sample_id"),
+                    **origen,
                     "motivo": resultado.motivo,
                     "version_modelo": resultado.version_modelo,
                 }
@@ -247,6 +458,7 @@ def evaluar_paquete(
         resultados.append(
             {
                 "sample_id": caso.get("sample_id"),
+                **origen,
                 "glosa_referencia": caso.get("glosa_referencia"),
                 "resultado": resultado,
             }
@@ -263,4 +475,5 @@ def evaluar_paquete(
         cobertura_clases=cobertura_clases,
         condiciones_ejecucion=condiciones_ejecucion,
         entradas_invalidas=invalidas,
+        particion_evaluada=particion_evaluada,
     )

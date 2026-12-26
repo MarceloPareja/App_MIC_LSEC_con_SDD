@@ -41,11 +41,17 @@ def calcular_conteos(n_videos: int) -> dict[str, int]:
     }
 
 
-def _hash_asignaciones(particiones: dict[str, dict[str, list[str]]]) -> str:
+def calcular_hash_asignaciones(particiones: dict[str, dict[str, list[str]]]) -> str:
+    """Calcula el hash canónico de las asignaciones congeladas."""
+
     canonical = json.dumps(
         particiones, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _hash_asignaciones(particiones: dict[str, dict[str, list[str]]]) -> str:
+    return calcular_hash_asignaciones(particiones)
 
 
 def _extraer_muestras(inventario: dict[str, Any] | str | Path) -> dict[str, Any]:
@@ -69,6 +75,31 @@ def particionar_inventario(
     datos_config = config if config is not None else cargar_configuracion()
     datos = _extraer_muestras(inventario)
     muestras = list(datos.get("muestras", []))
+    # Un grupo global no puede compartir hash ni origen con otro grupo distinto:
+    # la auditoría debe haberlos unificado antes de particionar.
+    hashes_por_grupo: dict[str, str] = {}
+    origenes_por_grupo: dict[str, str] = {}
+    for muestra in muestras:
+        if muestra.get("estado") != "elegible":
+            continue
+        grupo_id = muestra.get("grupo_id")
+        if not grupo_id:
+            continue
+        for campo, mapa, nombre in (
+            ("video_sha256", hashes_por_grupo, "hash"),
+            ("origen_id", origenes_por_grupo, "origen"),
+        ):
+            valor = muestra.get(campo)
+            if valor is None or not str(valor).strip():
+                continue
+            valor = str(valor)
+            previo = mapa.get(valor)
+            if previo is not None and previo != grupo_id:
+                raise ValueError(
+                    f"Inventario inconsistente: {nombre} {valor} compartido entre "
+                    f"grupos {previo} y {grupo_id}"
+                )
+            mapa[valor] = grupo_id
     minimo_videos = int(
         datos_config.get("particiones", {}).get("minimo_videos", 3)
     )
@@ -195,7 +226,11 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
     if not isinstance(particiones, dict):
         return ["particiones debe ser un objeto"]
     grupos = manifiesto.get("grupos", {})
+    if not isinstance(grupos, dict):
+        return errores + ["grupos debe ser un objeto"]
     asignaciones_vistas: dict[str, str] = {}
+    hashes_por_grupo: dict[str, set[str]] = {}
+    origenes_por_grupo: dict[str, set[str]] = {}
     for clase, asignacion in particiones.items():
         if not isinstance(asignacion, dict):
             errores.append(f"{clase}: asignación inválida")
@@ -221,6 +256,16 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
                     continue
                 if info.get("particion") != particion or info.get("clase") != clase:
                     errores.append(f"grupo {gid} inconsistente con su asignación")
+                hashes = info.get("hashes")
+                if isinstance(hashes, list):
+                    for hash_valor in hashes:
+                        if isinstance(hash_valor, str) and hash_valor.strip():
+                            hashes_por_grupo.setdefault(hash_valor, set()).add(gid)
+                origenes = info.get("origenes")
+                if isinstance(origenes, list):
+                    for origen_valor in origenes:
+                        if isinstance(origen_valor, str) and origen_valor.strip():
+                            origenes_por_grupo.setdefault(origen_valor, set()).add(gid)
         if len(set(todos)) != len(todos):
             errores.append(f"{clase}: grupo duplicado dentro de la clase")
         if todos:
@@ -242,4 +287,18 @@ def verificar_particiones(manifiesto: dict[str, Any]) -> list[str]:
             continue
         if info.get("clase") not in particiones:
             errores.append(f"grupo {gid} pertenece a una clase no particionada")
+    # Un mismo hash u origen no puede estar en dos grupos distintos, ni siquiera
+    # dentro de la misma partición.
+    for hash_valor, gids in sorted(hashes_por_grupo.items()):
+        if len(gids) > 1:
+            errores.append(
+                f"hash {hash_valor} compartido entre grupos distintos: "
+                + ", ".join(sorted(gids))
+            )
+    for origen_valor, gids in sorted(origenes_por_grupo.items()):
+        if len(gids) > 1:
+            errores.append(
+                f"origen {origen_valor} compartido entre grupos distintos: "
+                + ", ".join(sorted(gids))
+            )
     return errores

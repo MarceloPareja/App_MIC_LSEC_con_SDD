@@ -160,6 +160,129 @@ def test_medicion_completa_preparacion_e_inferencia_con_paquete_local(
     assert interprete.llamadas_invoke == 2 * (1 + 4)
 
 
+def test_benchmark_pipeline_emite_medicion_del_clasificador(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    import importlib.util
+    import json
+    import sys
+    from types import SimpleNamespace
+
+    from clasificacion_helpers import escribir_keypoints, escribir_metadata
+    from vision_pipeline.clasificacion import inferencia as modulo_inferencia
+
+    ruta_benchmark = (
+        Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "benchmark_pipeline.py"
+    )
+    spec = importlib.util.spec_from_file_location("benchmark_pipeline_test", ruta_benchmark)
+    assert spec and spec.loader
+    benchmark = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(benchmark)
+
+    paquete = crear_paquete_sintetico(tmp_path / "paquete", vocabulario=["A", "B"])
+    salida = tmp_path / "benchmarks_out"
+
+    raiz = tmp_path / "dataset_out"
+    kp = escribir_keypoints(
+        raiz / "muestra" / "keypoints.json",
+        crear_secuencia(12, nombre="bench-secuencia"),
+        sample_id="bench-secuencia",
+        subset="lexical_level",
+        class_label="A",
+        variant="uniform",
+    )
+    escribir_metadata(
+        raiz / "muestra" / "metadata.json",
+        sample_id="bench-secuencia",
+        subset="lexical_level",
+        class_label="A",
+        variant="uniform",
+    )
+
+    class RuntimeFalso:
+        min_fps = 15.0
+
+        def model_copy(self, update=None):
+            return SimpleNamespace(**{"min_fps": self.min_fps, **(update or {})})
+
+    class ConfigFalsa:
+        runtime = RuntimeFalso()
+
+        def model_copy(self, update=None):
+            return SimpleNamespace(**{"runtime": self.runtime, **(update or {})})
+
+    config_falsa = ConfigFalsa()
+    monkeypatch.setattr(benchmark, "load_config", lambda _ruta: config_falsa)
+
+    def clip_falso(ruta: Path, **_kwargs):
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_bytes(b"clip-sintetico")
+        return ruta
+
+    monkeypatch.setattr(benchmark, "generate_synthetic_clip", clip_falso)
+
+    class PipelineFalso:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def run(self):
+            return SimpleNamespace(
+                summary={
+                    "frames": 30,
+                    "mean_fps": 30.0,
+                    "p95_frame_ms": 33.0,
+                    "min_fps": 15.0,
+                    "meets_min_fps": True,
+                }
+            )
+
+    monkeypatch.setattr(benchmark, "VideoPipeline", PipelineFalso)
+
+    interprete = InterpreteFalso(
+        salida=np.array([[0.9, 0.1]], dtype=np.float32), vocabulario=["A", "B"]
+    )
+    fabrica, _ = fabrica_con_registro(interprete)
+    original = modulo_inferencia.ClasificadorLocal
+
+    def cargador(ruta_paquete, config=None):
+        return original(ruta_paquete, fabrica_interprete=fabrica, config=config)
+
+    monkeypatch.setattr(modulo_inferencia, "ClasificadorLocal", cargador)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "benchmark_pipeline.py",
+            "--config",
+            str(tmp_path / "app.json"),
+            "--frames",
+            "30",
+            "--output-dir",
+            str(salida),
+            "--paquete",
+            str(paquete),
+            "--secuencia",
+            str(kp),
+            "--repeticiones",
+            "2",
+            "--calentamiento",
+            "1",
+        ],
+    )
+    codigo = benchmark.main()
+    capsys.readouterr()
+    assert codigo == 0
+    ruta_medicion = salida / "benchmark_clasificacion.json"
+    assert ruta_medicion.is_file()
+    medicion = json.loads(ruta_medicion.read_text(encoding="utf-8"))
+    assert medicion["esquema"] == "clasificacion.rendimiento/1.0"
+    assert medicion["version_modelo"] == "glosas-1"
+    assert medicion["pipeline_completo"]["n"] == 2
+    assert medicion["objetivo_sc004"]["cumple"] is True
+
+
 def test_medicion_real_local_registra_p50_p95_y_proporcion_en_menos_de_un_segundo(
     tmp_path: Path,
 ):

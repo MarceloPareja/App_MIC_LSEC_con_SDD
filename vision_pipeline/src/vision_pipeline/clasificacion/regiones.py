@@ -10,14 +10,17 @@ import numpy as np
 
 from .datos import (
     ErrorModoRegiones,
+    ErrorRutaNoAutorizada,
     Punto,
     Secuencia,
     cargar_configuracion,
 )
+from .importacion import resolver_ruta_segura
 from .preparacion import seleccionar_indices, validar_secuencia
 
 REGIONES_POR_DEFECTO = ("left_hand", "right_hand", "face")
 VERSION_PREPROCESAMIENTO = "gray-pad-v1"
+MODOS_COLOR_SOPORTADOS = ("grayscale",)
 
 
 def _puntos_validos(puntos: list[Punto]) -> list[Punto]:
@@ -75,12 +78,43 @@ def _recortar_y_rellenar(
     return cv2.resize(lienzo, (tamano, tamano), interpolation=cv2.INTER_AREA)
 
 
-def _leer_gris(ruta_imagen: str | None, contexto: str) -> np.ndarray:
+def _a_canal_unico(imagen: np.ndarray, modo_color: str) -> np.ndarray:
+    import cv2
+
+    if modo_color == "grayscale":
+        return cv2.cvtColor(imagen, cv2.COLOR_BGR2GRAY)
+    raise ErrorModoRegiones(
+        f"regiones.modo_color no soportado: {modo_color!r}; "
+        f"valores admitidos: {', '.join(MODOS_COLOR_SOPORTADOS)}"
+    )
+
+
+def _leer_region(
+    ruta_imagen: str | None,
+    contexto: str,
+    *,
+    modo_color: str,
+    raiz_salidas: str | None,
+) -> np.ndarray:
     import cv2
 
     if not ruta_imagen:
         raise ErrorModoRegiones(f"{contexto}: imagen alineada ausente para el modo regiones")
-    ruta = Path(ruta_imagen)
+    if raiz_salidas is None:
+        raise ErrorModoRegiones(
+            f"{contexto}: la imagen no tiene una raíz de salidas autorizada verificable"
+        )
+    try:
+        ruta = resolver_ruta_segura(
+            ruta_imagen,
+            raiz_salidas,
+            debe_existir=False,
+            descripcion=f"imagen alineada de {contexto}",
+        )
+    except ErrorRutaNoAutorizada as error:
+        raise ErrorModoRegiones(
+            f"{contexto}: imagen fuera de la raíz autorizada: {error}"
+        ) from error
     if not ruta.is_file():
         raise ErrorModoRegiones(
             f"{contexto}: no existe la imagen alineada {ruta} requerida por el modo regiones"
@@ -90,7 +124,7 @@ def _leer_gris(ruta_imagen: str | None, contexto: str) -> np.ndarray:
         raise ErrorModoRegiones(
             f"{contexto}: no se pudo leer la imagen alineada {ruta}"
         )
-    return cv2.cvtColor(imagen, cv2.COLOR_BGR2GRAY)
+    return _a_canal_unico(imagen, modo_color)
 
 
 def recortar_regiones(
@@ -101,7 +135,9 @@ def recortar_regiones(
 
     Las regiones se extraen de imágenes de keyframes sin esqueleto dibujado y
     alineadas con los puntos. Una región ausente se rellena con ceros y máscara
-    cero; una imagen ausente o renderizada es un error del modo regiones.
+    cero; una imagen ausente, renderizada o sin procedencia autorizada es un
+    error del modo regiones. La conversión de color depende de
+    ``regiones.modo_color`` y el preprocesamiento debe ser el versionado.
     """
 
     datos = config if config is not None else cargar_configuracion()
@@ -112,16 +148,36 @@ def recortar_regiones(
             "se requiere una copia anterior al renderizado"
         )
     regiones_cfg = datos.get("regiones", {})
-    tamano = int(regiones_cfg.get("tamano", 32))
-    margen = float(regiones_cfg.get("margen", 0.25))
+    tamano = regiones_cfg.get("tamano", 32)
+    if isinstance(tamano, bool) or not isinstance(tamano, int) or tamano <= 0:
+        raise ErrorModoRegiones("regiones.tamano debe ser un entero positivo")
+    margen = regiones_cfg.get("margen", 0.25)
+    if (
+        isinstance(margen, bool)
+        or not isinstance(margen, (int, float))
+        or not math.isfinite(float(margen))
+        or float(margen) < 0
+    ):
+        raise ErrorModoRegiones("regiones.margen debe ser un número no negativo")
+    margen = float(margen)
     nombres = tuple(regiones_cfg.get("nombres", REGIONES_POR_DEFECTO))
-    if tamano <= 0:
-        raise ErrorModoRegiones("regiones.tamano debe ser positivo")
-    if margen < 0:
-        raise ErrorModoRegiones("regiones.margen no puede ser negativo")
     if set(nombres) != set(REGIONES_POR_DEFECTO) or len(nombres) != 3:
         raise ErrorModoRegiones(
             "regiones.nombres debe contener exactamente left_hand, right_hand y face"
+        )
+    modo_color = str(regiones_cfg.get("modo_color", "grayscale"))
+    if modo_color not in MODOS_COLOR_SOPORTADOS:
+        raise ErrorModoRegiones(
+            f"regiones.modo_color no soportado: {modo_color!r}; "
+            f"valores admitidos: {', '.join(MODOS_COLOR_SOPORTADOS)}"
+        )
+    version = str(
+        regiones_cfg.get("version_preprocesamiento", VERSION_PREPROCESAMIENTO)
+    )
+    if version != VERSION_PREPROCESAMIENTO:
+        raise ErrorModoRegiones(
+            f"Preprocesamiento de regiones incompatible: {version!r}; "
+            f"se espera {VERSION_PREPROCESAMIENTO!r}"
         )
     pasos = int(datos.get("pasos_temporales", 10))
     indices = seleccionar_indices(len(secuencia.cuadros), pasos)
@@ -133,14 +189,19 @@ def recortar_regiones(
             raise ErrorModoRegiones(
                 f"Cuadro {cuadro.indice}: imagen marcada como renderizada con esqueleto"
             )
-        gris = _leer_gris(cuadro.imagen, f"Cuadro {cuadro.indice}")
+        canal = _leer_region(
+            cuadro.imagen,
+            f"Cuadro {cuadro.indice}",
+            modo_color=modo_color,
+            raiz_salidas=secuencia.raiz_salidas,
+        )
         for posicion_region, nombre in enumerate(nombres):
             puntos = cuadro.grupos.get(nombre, [])
             caja = _caja_region(puntos, cuadro.ancho, cuadro.alto, margen)
             if caja is None:
                 # Mano o cara ausente: relleno cero y máscara cero.
                 continue
-            recorte = _recortar_y_rellenar(gris, caja, tamano)
+            recorte = _recortar_y_rellenar(canal, caja, tamano)
             regiones[paso, posicion_region, :, :, 0] = (
                 recorte.astype(np.float32) / 255.0
             )

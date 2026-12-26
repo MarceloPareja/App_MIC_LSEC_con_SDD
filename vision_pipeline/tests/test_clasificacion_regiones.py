@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import cv2
@@ -9,13 +10,15 @@ import numpy as np
 import pytest
 
 from clasificacion_helpers import (
+    CONFIG,
     InterpreteFalso,
+    actualizar_metadata,
     crear_paquete_sintetico,
     crear_secuencia,
     fabrica_con_registro,
     grupos_sinteticos,
 )
-from vision_pipeline.clasificacion.datos import ErrorModoRegiones
+from vision_pipeline.clasificacion.datos import ErrorModoRegiones, ErrorPaquete
 from vision_pipeline.clasificacion.inferencia import ClasificadorLocal, validar_paquete
 from vision_pipeline.clasificacion.regiones import (
     VERSION_PREPROCESAMIENTO,
@@ -47,6 +50,7 @@ def _secuencia_con_imagenes(
             tmp_path / "frames" / nombre / f"frame_{i:02d}.png", imagen
         )
         cuadro.imagen = str(ruta)
+    secuencia.raiz_salidas = str(tmp_path)
     return secuencia
 
 
@@ -111,6 +115,27 @@ def test_imagen_ausente_o_inexistente_rechaza_modo_regiones(tmp_path: Path):
     corrupta.write_bytes(b"no-es-imagen")
     secuencia.cuadros[0].imagen = str(corrupta)
     with pytest.raises(ErrorModoRegiones, match="no se pudo leer"):
+        recortar_regiones(secuencia)
+
+
+def test_imagen_sin_raiz_o_fuera_de_raiz_autorizada_se_rechaza(tmp_path: Path):
+    secuencia = _secuencia_con_imagenes(tmp_path, nombre="sin-raiz")
+    secuencia.raiz_salidas = None
+    with pytest.raises(ErrorModoRegiones, match="raíz de salidas autorizada"):
+        recortar_regiones(secuencia)
+
+    raiz = tmp_path / "dataset_out"
+    raiz.mkdir()
+    secuencia = _secuencia_con_imagenes(tmp_path, nombre="ajena")
+    secuencia.raiz_salidas = str(raiz)
+    with pytest.raises(ErrorModoRegiones, match="fuera de la raíz autorizada"):
+        recortar_regiones(secuencia)
+
+    # Una ruta relativa que escapa de la raíz también se rechaza.
+    secuencia = _secuencia_con_imagenes(tmp_path, nombre="escape-relativo")
+    secuencia.raiz_salidas = str(raiz)
+    secuencia.cuadros[0].imagen = "../frames/escape-relativo/frame_00.png"
+    with pytest.raises(ErrorModoRegiones, match="fuera de la raíz autorizada"):
         recortar_regiones(secuencia)
 
 
@@ -198,3 +223,73 @@ def test_paquete_regiones_declara_tres_entradas_y_ejecuta_ambas_firmas(tmp_path:
     clasificador.clasificar(secuencia_oscura)
     assert not np.array_equal(interprete.tensores[1], regiones_enviadas)
     assert np.all(interprete.tensores[1] == 0.0)
+
+
+def test_inferencia_de_regiones_usa_configuracion_del_paquete(tmp_path: Path):
+    paquete = crear_paquete_sintetico(
+        tmp_path / "regiones-paquete", modo="regiones", tamano_region=16
+    )
+    validado = validar_paquete(paquete)
+    assert validado.paquete.regiones["tamano"] == 16
+
+    # Configuración local distinta en tamaño, margen y orden de regiones.
+    config_local = copy.deepcopy(CONFIG)
+    config_local["regiones"] = {
+        "nombres": ["face", "left_hand", "right_hand"],
+        "tamano": 8,
+        "margen": 0.9,
+        "modo_color": "grayscale",
+        "version_preprocesamiento": VERSION_PREPROCESAMIENTO,
+    }
+    interprete = InterpreteFalso(
+        modo="regiones", vocabulario=["A", "B"], tamano_region=16
+    )
+    fabrica, _ = fabrica_con_registro(interprete)
+    clasificador = ClasificadorLocal(
+        paquete, fabrica_interprete=fabrica, config=config_local
+    )
+    secuencia = _secuencia_con_imagenes(tmp_path, nombre="paridad-paquete")
+    resultado = clasificador.clasificar(secuencia)
+    assert resultado.estado == "reconocido"
+    enviadas = interprete.tensores[1]
+    assert enviadas.shape == (1, 10, 3, 16, 16, 1)
+
+    # Las regiones coinciden con la configuración congelada del paquete,
+    # no con la configuración local del clasificador.
+    esperadas, mascara_esperada = recortar_regiones(
+        secuencia,
+        config={**CONFIG, "regiones": dict(validado.paquete.regiones)},
+    )
+    np.testing.assert_allclose(enviadas[0], esperadas, atol=0)
+    np.testing.assert_array_equal(interprete.tensores[2][0], mascara_esperada)
+
+
+def test_paquete_regiones_rechaza_configuracion_incompatible(tmp_path: Path):
+    base = copy.deepcopy(CONFIG["regiones"])
+    casos = [
+        {"regiones": {**base, "tamano": 0}},
+        {"regiones": {**base, "tamano": True}},
+        {"regiones": {**base, "margen": -0.1}},
+        {"regiones": {**base, "nombres": ["left_hand", "right_hand"]}},
+        {
+            "regiones": {
+                **base,
+                "nombres": ["left_hand", "right_hand", "left_hand"],
+            }
+        },
+        {"regiones": {**base, "modo_color": "rgb"}},
+        {
+            "regiones": {
+                **base,
+                "version_preprocesamiento": "otro-preprocesamiento",
+            }
+        },
+        {"preprocesamiento_version": "otro-preprocesamiento"},
+    ]
+    for indice, cambios in enumerate(casos):
+        paquete = crear_paquete_sintetico(
+            tmp_path / f"incompatible-{indice}", modo="regiones"
+        )
+        actualizar_metadata(paquete, **cambios)
+        with pytest.raises(ErrorPaquete):
+            validar_paquete(paquete)

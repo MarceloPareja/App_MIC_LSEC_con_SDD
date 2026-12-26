@@ -333,6 +333,52 @@ def test_flujo_cli_sintetico_audita_particiona_entrena_exporta_evalua_e_infiere(
     assert len(informe["resultados_trazables"]) == 3
     assert informe["hash_paquete"] == resumen_exportacion["hash_paquete"]
 
+    # Cada resultado trazable permite identificar el video de origen auditado.
+    inventario = json.loads((datos / "inventario.json").read_text(encoding="utf-8"))
+    por_sample_id = {
+        (m.get("subset"), m.get("sample_id")): m
+        for m in inventario["muestras"]
+        if m.get("estado") == "elegible"
+    }
+    for trazable in informe["resultados_trazables"]:
+        muestra = por_sample_id[(trazable["subset"], trazable["sample_id"])]
+        assert trazable["video_path"] == muestra["video_path"]
+        assert trazable["video_sha256"] == muestra["video_sha256"]
+        assert trazable["variante"] == muestra["variante"]
+        assert trazable["video_sha256"]
+
+    # El CLI también bloquea el informe si el manifiesto de particiones no está
+    # congelado, aunque la evaluación se ejecute correctamente.
+    manifiesto = json.loads(
+        (datos / "particiones.json").read_text(encoding="utf-8")
+    )
+    manifiesto["congelado"] = False
+    (datos / "particiones.json").write_text(
+        json.dumps(manifiesto, ensure_ascii=False), encoding="utf-8"
+    )
+    salida_bloqueada = datos / "informe_no_congelado.json"
+    codigo = main(
+        [
+            "evaluar",
+            "--paquete",
+            str(datos / "paquete"),
+            "--particion",
+            "prueba",
+            "--datos",
+            str(datos),
+            "--revision",
+            str(datos / "revision_humana.json"),
+            "--salida",
+            str(salida_bloqueada),
+        ]
+    )
+    assert codigo == 0
+    resumen_bloqueado = json.loads(capsys.readouterr().out)
+    assert "particiones_no_congeladas" in resumen_bloqueado["bloqueos"]
+    informe_bloqueado = json.loads(salida_bloqueada.read_text(encoding="utf-8"))
+    assert informe_bloqueado["aceptable"] is False
+    assert informe_bloqueado["cumple_sc002"] is False
+
     kp = esc.out / "lexical_level" / "1" / "lex1-1" / "uniform" / "keypoints.json"
     codigo = main(
         [

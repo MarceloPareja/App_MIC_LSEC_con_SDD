@@ -372,6 +372,30 @@ def test_adaptador_frame_record_equivalente_a_keypoints(tmp_path: Path):
     with pytest.raises(ErrorEsquema, match="vacía"):
         secuencia_desde_frame_records([], secuencia_id="vacia")
 
+    # FrameRecord con imagen: solo se admite dentro de la raíz de salidas autorizada.
+    registro_imagen = {
+        **registros[0],
+        "image": {"path": "frames/ok.png"},
+    }
+    adaptado_imagen = adaptar_frame_record(registro_imagen, raiz_salidas=raiz)
+    assert adaptado_imagen.imagen == str((raiz / "frames" / "ok.png").resolve())
+    with pytest.raises(ErrorRutaNoAutorizada):
+        adaptar_frame_record(registro_imagen)
+    with pytest.raises(ErrorRutaNoAutorizada):
+        adaptar_frame_record(
+            {**registros[0], "image": {"path": "../fuera.png"}},
+            raiz_salidas=raiz,
+        )
+    secuencia_imagen = secuencia_desde_frame_records(
+        [registro_imagen] * 12,
+        secuencia_id="con-imagen",
+        raiz_salidas=raiz,
+    )
+    assert secuencia_imagen.raiz_salidas == str(raiz.resolve())
+    assert secuencia_imagen.cuadros[0].imagen == str(
+        (raiz / "frames" / "ok.png").resolve()
+    )
+
 
 def test_modelos_validan_grupos_y_resultado():
     punto = Punto(nombre="x", x=0.5, y=0.5)

@@ -278,3 +278,80 @@ def test_verificador_detecta_fugas_duplicados_y_conteos_invalidos():
     # El manifiesto original sigue siendo válido.
     assert verificar_particiones(manifiesto) == []
     assert gid_prueba not in manifiesto["particiones"]["A"]["entrenamiento"]
+
+
+def test_verificador_y_particionador_rechazan_hash_u_origen_compartido():
+    manifiesto = particionar_inventario(_inventario({"A": 8}), semilla=42)
+    gid_ent = manifiesto["particiones"]["A"]["entrenamiento"][0]
+    gid_ent_2 = manifiesto["particiones"]["A"]["entrenamiento"][1]
+    gid_prueba = manifiesto["particiones"]["A"]["prueba"][0]
+
+    # Mismo hash en grupos distintos de particiones distintas.
+    fuga_hash = copy.deepcopy(manifiesto)
+    fuga_hash["grupos"][gid_prueba]["hashes"] = list(
+        manifiesto["grupos"][gid_ent]["hashes"]
+    )
+    errores = verificar_particiones(fuga_hash)
+    assert any("hash" in error and "compartido" in error for error in errores)
+
+    # Mismo origen en dos grupos dentro de la misma partición.
+    origen_compartido = copy.deepcopy(manifiesto)
+    origen_compartido["grupos"][gid_ent]["origenes"] = ["origen-comun"]
+    origen_compartido["grupos"][gid_ent_2]["origenes"] = ["origen-comun"]
+    errores = verificar_particiones(origen_compartido)
+    assert any("origen" in error and "compartido" in error for error in errores)
+
+    # El particionador rechaza un inventario con grupos distintos que comparten hash.
+    inventario_hash = _inventario({"A": 6})
+    gids = sorted({m["grupo_id"] for m in inventario_hash["muestras"]})
+    for muestra in inventario_hash["muestras"]:
+        if muestra["grupo_id"] in (gids[0], gids[1]):
+            muestra["video_sha256"] = "hash-compartido"
+    with pytest.raises(ValueError, match="compartido"):
+        particionar_inventario(inventario_hash, semilla=42)
+
+    # También rechaza grupos distintos que comparten origen verificado.
+    inventario_origen = _inventario({"A": 6})
+    for muestra in inventario_origen["muestras"]:
+        if muestra["grupo_id"] in (gids[0], gids[1]):
+            muestra["origen_id"] = "origen-compartido"
+    with pytest.raises(ValueError, match="compartido"):
+        particionar_inventario(inventario_origen, semilla=42)
+
+
+def test_preparar_conjuntos_rechaza_manifiesto_invalido():
+    from vision_pipeline.clasificacion.cli import _preparar_conjuntos
+    from vision_pipeline.clasificacion.datos import ErrorEsquema
+
+    config = cargar_configuracion()
+    inventario = _inventario({"A": 8})
+    valido = particionar_inventario(inventario, semilla=42)
+
+    invalidos = [
+        {**valido, "congelado": False},
+        {**valido, "esquema": "otro/esquema"},
+        {**valido, "semilla": 7},
+        {**valido, "hash_asignaciones": "0" * 64},
+    ]
+    incoherente = copy.deepcopy(valido)
+    gid = incoherente["particiones"]["A"]["entrenamiento"][0]
+    incoherente["grupos"][gid]["particion"] = "prueba"
+    invalidos.append(incoherente)
+
+    extra = copy.deepcopy(valido)
+    extra["grupos"]["grupo_extra"] = {
+        "grupo_id": "grupo_extra",
+        "clase": "A",
+        "particion": "entrenamiento",
+        "sample_ids": [],
+        "variantes": [],
+        "hashes": [],
+        "origenes": [],
+    }
+    invalidos.append(extra)
+
+    for manifiesto in invalidos:
+        with pytest.raises(ErrorEsquema):
+            _preparar_conjuntos(
+                inventario, manifiesto, config=config, modo="puntos"
+            )

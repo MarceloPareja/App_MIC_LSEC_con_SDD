@@ -180,3 +180,19 @@ def test_estado_indeterminado_conserva_secuencia_version_y_motivo(tmp_path: Path
                 "motivo": "entrada inválida",
             }
         )
+    # Todo estado no reconocido exige un motivo no vacío.
+    for estado in ("indeterminado", "invalido"):
+        for motivo in (None, "", "   "):
+            with pytest.raises(ValueError, match="motivo"):
+                Resultado.model_validate(
+                    {
+                        **datos,
+                        "estado": estado,
+                        "glosa": None,
+                        "motivo": motivo,
+                    }
+                )
+        valido = Resultado.model_validate(
+            {**datos, "estado": estado, "glosa": None, "motivo": "evidencia insuficiente"}
+        )
+        assert valido.motivo == "evidencia insuficiente"

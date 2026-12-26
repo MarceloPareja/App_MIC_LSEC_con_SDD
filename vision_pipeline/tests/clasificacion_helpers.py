@@ -293,7 +293,11 @@ def crear_paquete_sintetico(
             for i in range(3)
         ],
         "red": {"unidades_manos_brazos": 7, "unidades_cara_torso": 3},
-        "regiones": {"tamano": tamano_region} if modo == "regiones" else None,
+        "regiones": (
+            {**CONFIG["regiones"], "tamano": tamano_region}
+            if modo == "regiones"
+            else None
+        ),
         "preprocesamiento_version": "gray-pad-v1",
     }
     metadata["hash_paquete"] = calcular_hash_paquete(bytes_modelo, metadata)

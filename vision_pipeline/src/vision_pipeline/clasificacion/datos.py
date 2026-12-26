@@ -109,6 +109,7 @@ class Secuencia(BaseModel):
     keypoints_version: str | None = None
     origen_id: str | None = None
     procedencia: str | None = None
+    raiz_salidas: str | None = None
     imagen_renderizada: bool = False
     metadata_origen: dict[str, Any] = Field(default_factory=dict)
 
@@ -166,6 +167,10 @@ class Resultado(BaseModel):
             raise ValueError("estado reconocido requiere glosa")
         if self.estado != "reconocido" and self.glosa is not None:
             raise ValueError("solo reconocido puede incluir glosa confirmada")
+        if self.estado != "reconocido" and (
+            self.motivo is None or not str(self.motivo).strip()
+        ):
+            raise ValueError(f"estado {self.estado} requiere motivo no vacío")
         return self
 
 

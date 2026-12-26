@@ -355,7 +355,7 @@ python -m vision_pipeline.clasificacion.cli inferir `
 python -m vision_pipeline.clasificacion.cli multiplicadores --ruta ..\out\glosas\paquete
 
 # 5. Benchmark de latencia del clasificador (p50/p95 y tasa <1 s)
-python benchmarks\benchmark_pipeline.py --config config\app.json --source input.mp4 `
+python benchmarks\benchmark_pipeline.py --config config\app.json `
   --paquete ..\out\glosas\paquete --secuencia <ruta-a-keypoints.json>
 ```
 
@@ -366,8 +366,11 @@ globalmente por hash y `origin_id` verificable y aplica la regla
 prueba = 1 si N=3, o el entero más cercano a N/4 con mitades hacia arriba;
 validación = máx(1, ⌊desarrollo/5⌋); entrenamiento = el resto. La revisión humana
 por una persona competente en LSEC debe registrarse aparte en `revision_humana.json`
-(`realizada`, `muestra_por_clase`, `desacuerdos`) antes de considerar aceptable el
-informe. Sin datos reales elegibles y esa revisión, el informe marca bloqueos y
+(`realizada: true`, `muestra_por_clase` positivo por clase y `desacuerdos` con cada
+caso resuelto o excluido) antes de considerar aceptable el informe. El manifiesto de
+particiones debe estar congelado, coincidir con la semilla y el `hash_asignaciones`,
+superar `verificar_particiones` y conservar el video de origen en cada resultado
+trazable. Sin datos reales elegibles y esa evidencia, el informe marca bloqueos y
 `aceptable: false`; la meta del 80% de SC-002 no puede darse por cumplida con datos
 sintéticos.
 
@@ -380,11 +383,14 @@ documentación no incluyen videos, keypoints reales ni pesos entrenados.
 
 ### Probar videos externos (`probar-video`)
 
-`probar-video` recorre el flujo completo desde un video externo hasta la
-inferencia: crea un manifiesto temporal, ejecuta MediaPipe Holistic con el
-preprocesamiento de `config/dataset.json`, selecciona los 10–15 keyframes
-(uniform por defecto) y, si existe el paquete TFLite, clasifica la secuencia.
-No modifica `dataset/` ni `dataset_out/`.
+`probar-video` es una herramienta opcional de prueba manual fuera del núcleo del
+clasificador. Recorre el flujo desde un video externo hasta la inferencia: crea un
+manifiesto temporal, ejecuta el pipeline MediaPipe Holistic con el preprocesamiento
+de `config/dataset.json`, selecciona los 10–15 keyframes (uniform por defecto) y, si
+existe el paquete TFLite, clasifica la secuencia delimitada resultante. El
+clasificador en sí solo consume keyframes y keypoints. No modifica `dataset/` ni
+`dataset_out/`; las salidas quedan en `out/videos_externos/`, ignorado por Git, y no
+deben versionarse videos ni datos personales.
 
 Coloca los videos `.mp4` en `test_videos/` en la raíz del repositorio (solo se
 versiona `test_videos/.gitkeep`; el contenido está ignorado por Git):

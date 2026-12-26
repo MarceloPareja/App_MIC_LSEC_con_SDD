@@ -21,6 +21,35 @@ from vision_pipeline.clasificacion.evaluacion import (
     construir_informe,
     evaluar_paquete,
 )
+from vision_pipeline.clasificacion.particiones import particionar_inventario
+
+
+def _particiones_validas(
+    vocabulario: list[str] | tuple[str, ...] = ("A", "B", "C"),
+    *,
+    semilla: int = 42,
+) -> dict:
+    # Por defecto 12/12/16 grupos producen 3/3/4 grupos de prueba (10 en total).
+    cantidades = {"A": 12, "B": 12, "C": 16}
+    muestras = []
+    for clase in vocabulario:
+        for i in range(cantidades.get(clase, 12)):
+            gid = f"grupo_{clase}_{i:02d}"
+            muestras.append(
+                {
+                    "sample_id": f"s_{clase}_{i:02d}",
+                    "subset": "lexical_level",
+                    "variante": "uniform",
+                    "class_label": clase,
+                    "label_raw": clase,
+                    "label_clean": clase,
+                    "label_source": "manifest",
+                    "grupo_id": gid,
+                    "video_sha256": f"sha-{clase}-{i:02d}",
+                    "estado": "elegible",
+                }
+            )
+    return particionar_inventario({"muestras": muestras}, semilla=semilla)
 
 
 def test_metricas_por_clase_macro_ponderado_y_matriz_con_indeterminados():
@@ -102,6 +131,11 @@ def _caso(sample_id: str, referencia: str, estado: str, glosa: str | None) -> di
     return {
         "sample_id": sample_id,
         "glosa_referencia": referencia,
+        "video_path": f"videos/{sample_id}.mp4",
+        "video_sha256": f"sha-{sample_id}",
+        "subset": "lexical_level",
+        "variante": "uniform",
+        "origen_id": f"origen-{sample_id}",
         "resultado": Resultado(
             secuencia_id=sample_id,
             estado=estado,
@@ -115,24 +149,30 @@ def _caso(sample_id: str, referencia: str, estado: str, glosa: str | None) -> di
     }
 
 
-def _diez_resultados(aciertos: int = 10) -> list[dict]:
-    referencias = ["A", "B", "C", "A", "B", "C", "A", "B", "C", "A"]
+def _casos_prueba(particiones: dict, aciertos: int = 10) -> list[dict]:
+    asignaciones = particiones["particiones"]
+    grupos = particiones["grupos"]
+    items: list[tuple[str, str]] = []
+    for clase in sorted(asignaciones):
+        for gid in asignaciones[clase]["prueba"]:
+            for sample_id in grupos[gid]["sample_ids"]:
+                items.append((clase, sample_id))
     casos = []
-    for i, referencia in enumerate(referencias):
+    for i, (referencia, sample_id) in enumerate(items):
         if i < aciertos:
             estado, glosa = "reconocido", referencia
         else:
             estado, glosa = "indeterminado", None
-        casos.append(_caso(f"prueba-{i:02d}", referencia, estado, glosa))
+        caso = _caso(sample_id, referencia, estado, glosa)
+        caso["subset"] = "lexical_level"
+        casos.append(caso)
     return casos
 
 
 def test_informe_trazable_de_diez_resultados_y_aceptacion_sc002():
-    particiones = {
-        "esquema": "clasificacion.particiones/1.0",
-        "congelado": True,
-        "particiones": {"A": {"entrenamiento": [], "validacion": [], "prueba": []}},
-    }
+    particiones = _particiones_validas()
+    casos = _casos_prueba(particiones, 10)
+    assert len(casos) == 10
     revision = {
         "realizada": True,
         "responsable": "revisora_lsec",
@@ -140,7 +180,7 @@ def test_informe_trazable_de_diez_resultados_y_aceptacion_sc002():
         "desacuerdos": [],
     }
     informe = construir_informe(
-        _diez_resultados(10),
+        casos,
         version_modelo="glosas-1",
         hash_paquete="abc123",
         semilla=42,
@@ -175,13 +215,18 @@ def test_informe_trazable_de_diez_resultados_y_aceptacion_sc002():
     assert informe["revision_humana"]["muestra_por_clase"] == 3
     assert informe["condiciones_ejecucion"]["equipo"] == "CPU local"
     assert len(informe["resultados_trazables"]) == 10
-    for i, trazable in enumerate(informe["resultados_trazables"]):
-        assert trazable["sample_id"] == f"prueba-{i:02d}"
+    for caso, trazable in zip(casos, informe["resultados_trazables"]):
+        assert trazable["sample_id"] == caso["sample_id"]
         assert trazable["estado"] == "reconocido"
         assert trazable["glosa"] in {"A", "B", "C"}
         assert trazable["motivo"] is None
         assert trazable["version_modelo"] == "glosas-1"
         assert trazable["confianza"] == pytest.approx(0.9)
+        assert trazable["video_path"] == caso["video_path"]
+        assert trazable["video_sha256"] == caso["video_sha256"]
+        assert trazable["subset"] == "lexical_level"
+        assert trazable["variante"] == "uniform"
+        assert trazable["origen_id"] == caso["origen_id"]
     # Cada resultado permite identificar la glosa o el motivo de incertidumbre.
     assert all(
         t["glosa"] is not None or t["motivo"] is not None for t in informe["resultados_trazables"]
@@ -192,31 +237,34 @@ def test_informe_trazable_de_diez_resultados_y_aceptacion_sc002():
 
 
 def test_indeterminados_cuentan_como_error_y_umbral_de_80_por_ciento():
+    particiones = _particiones_validas()
+    revision = {"realizada": True, "muestra_por_clase": 3, "desacuerdos": []}
     # 8 aciertos de 10 = 80% exacto: cumple el límite.
     informe_80 = construir_informe(
-        _diez_resultados(8),
+        _casos_prueba(particiones, 8),
         version_modelo="glosas-1",
         hash_paquete="abc123",
         semilla=42,
-        particiones={"congelado": True},
+        particiones=particiones,
         vocabulario=["A", "B", "C"],
-        revision_humana={"realizada": True},
+        revision_humana=revision,
     )
     assert informe_80["metricas"]["accuracy"] == pytest.approx(0.8)
     assert informe_80["metricas"]["indeterminados"] == 2
     assert informe_80["metricas"]["cobertura_predicciones"] == pytest.approx(0.8)
     assert informe_80["objetivo_sc002"]["cumple_metrica"] is True
+    assert informe_80["bloqueos"] == []
     assert informe_80["aceptable"] is True
 
     # 7 aciertos y 3 indeterminados = 70%: no cumple.
     informe_70 = construir_informe(
-        _diez_resultados(7),
+        _casos_prueba(particiones, 7),
         version_modelo="glosas-1",
         hash_paquete="abc123",
         semilla=42,
-        particiones={"congelado": True},
+        particiones=particiones,
         vocabulario=["A", "B", "C"],
-        revision_humana={"realizada": True},
+        revision_humana=revision,
     )
     assert informe_70["metricas"]["accuracy"] == pytest.approx(0.7)
     assert informe_70["metricas"]["indeterminados"] == 3
@@ -226,12 +274,13 @@ def test_indeterminados_cuentan_como_error_y_umbral_de_80_por_ciento():
 
 
 def test_sin_revision_particiones_prueba_o_paquete_no_es_aceptable():
+    particiones = _particiones_validas()
     base = dict(
-        resultados=_diez_resultados(10),
+        resultados=_casos_prueba(particiones, 10),
         version_modelo="glosas-1",
         hash_paquete="abc123",
         semilla=42,
-        particiones={"congelado": True},
+        particiones=particiones,
         vocabulario=["A", "B", "C"],
         revision_humana={
             "realizada": True,
@@ -239,6 +288,8 @@ def test_sin_revision_particiones_prueba_o_paquete_no_es_aceptable():
             "desacuerdos": [],
         },
     )
+    assert construir_informe(**base)["bloqueos"] == []
+
     sin_revision = construir_informe(
         **{**base, "revision_humana": {"realizada": False}}
     )
@@ -259,20 +310,176 @@ def test_sin_revision_particiones_prueba_o_paquete_no_es_aceptable():
     assert "paquete_no_verificado" in sin_hash["bloqueos"]
     assert sin_hash["aceptable"] is False
 
-    # Los desacuerdos registrados se conservan en el informe.
+    # Los desacuerdos resueltos se conservan y no bloquean.
     con_desacuerdo = construir_informe(
         **{
             **base,
             "revision_humana": {
                 "realizada": True,
                 "muestra_por_clase": 4,
-                "desacuerdos": [{"sample_id": "prueba-00", "detalle": "revisar"}],
+                "desacuerdos": [
+                    {
+                        "sample_id": "prueba-00",
+                        "detalle": "revisar",
+                        "resuelto": True,
+                        "resolucion": "etiqueta confirmada",
+                    }
+                ],
             },
         }
     )
+    assert con_desacuerdo["bloqueos"] == []
     assert con_desacuerdo["revision_humana"]["desacuerdos"] == [
-        {"sample_id": "prueba-00", "detalle": "revisar"}
+        {
+            "sample_id": "prueba-00",
+            "detalle": "revisar",
+            "resuelto": True,
+            "resolucion": "etiqueta confirmada",
+        }
     ]
+
+
+def test_revision_humana_exige_muestra_positiva_por_clase_y_desacuerdos_resueltos():
+    particiones = _particiones_validas()
+    base = dict(
+        resultados=_casos_prueba(particiones, 10),
+        version_modelo="glosas-1",
+        hash_paquete="abc123",
+        semilla=42,
+        particiones=particiones,
+        vocabulario=["A", "B", "C"],
+    )
+    # Solo "realizada" no basta.
+    sin_muestra = construir_informe(
+        **{**base, "revision_humana": {"realizada": True}}
+    )
+    assert "revision_humana_muestra_insuficiente" in sin_muestra["bloqueos"]
+    assert "revision_humana_desacuerdos_invalidos" in sin_muestra["bloqueos"]
+    assert sin_muestra["aceptable"] is False
+
+    for muestra_invalida in (
+        0,
+        -1,
+        True,
+        {"A": 2, "B": 2},
+        {"A": 2, "B": 0, "C": 1},
+    ):
+        informe = construir_informe(
+            **{
+                **base,
+                "revision_humana": {
+                    "realizada": True,
+                    "muestra_por_clase": muestra_invalida,
+                    "desacuerdos": [],
+                },
+            }
+        )
+        assert "revision_humana_muestra_insuficiente" in informe["bloqueos"]
+        assert informe["cumple_sc002"] is False
+        assert informe["aceptable"] is False
+
+    # Mapa positivo por clase es suficiente.
+    por_clase = construir_informe(
+        **{
+            **base,
+            "revision_humana": {
+                "realizada": True,
+                "muestra_por_clase": {"A": 1, "B": 2, "C": 1},
+                "desacuerdos": [],
+            },
+        }
+    )
+    assert por_clase["bloqueos"] == []
+
+    desacuerdo_sin_resolver = construir_informe(
+        **{
+            **base,
+            "revision_humana": {
+                "realizada": True,
+                "muestra_por_clase": 3,
+                "desacuerdos": [
+                    {"sample_id": "prueba-00", "detalle": "revisar"}
+                ],
+            },
+        }
+    )
+    assert "revision_humana_desacuerdos_sin_resolver" in desacuerdo_sin_resolver[
+        "bloqueos"
+    ]
+    assert desacuerdo_sin_resolver["aceptable"] is False
+
+    for desacuerdo in (
+        {"sample_id": "prueba-00", "estado": "resuelto"},
+        {"sample_id": "prueba-00", "estado": "excluido"},
+        {"sample_id": "prueba-00", "excluido": True},
+    ):
+        informe = construir_informe(
+            **{
+                **base,
+                "revision_humana": {
+                    "realizada": True,
+                    "muestra_por_clase": 3,
+                    "desacuerdos": [desacuerdo],
+                },
+            }
+        )
+        assert informe["bloqueos"] == []
+
+
+def test_particiones_deben_estar_congeladas_y_verificadas():
+    validas = _particiones_validas()
+    base = dict(
+        resultados=_casos_prueba(validas, 10),
+        version_modelo="glosas-1",
+        hash_paquete="abc123",
+        semilla=42,
+        particiones=validas,
+        vocabulario=["A", "B", "C"],
+        revision_humana={
+            "realizada": True,
+            "muestra_por_clase": 3,
+            "desacuerdos": [],
+        },
+    )
+    assert construir_informe(**base)["bloqueos"] == []
+
+    # Manifiesto mínimo sin congelar, semilla, hash ni grupos descritos.
+    incompleto = construir_informe(
+        **{**base, "particiones": {"congelado": True}}
+    )
+    assert "particiones_esquema_invalido" in incompleto["bloqueos"]
+    assert "particiones_semilla_inconsistente" in incompleto["bloqueos"]
+    assert "particiones_hash_inconsistente" in incompleto["bloqueos"]
+    assert any(
+        b.startswith("particiones_invalidas") for b in incompleto["bloqueos"]
+    )
+    assert incompleto["aceptable"] is False
+
+    sin_congelar = construir_informe(
+        **{**base, "particiones": {**validas, "congelado": False}}
+    )
+    assert "particiones_no_congeladas" in sin_congelar["bloqueos"]
+    assert sin_congelar["aceptable"] is False
+
+    semilla_distinta = construir_informe(
+        **{**base, "semilla": 7}
+    )
+    assert "particiones_semilla_inconsistente" in semilla_distinta["bloqueos"]
+    assert semilla_distinta["aceptable"] is False
+
+    import copy
+
+    particiones_fuga = copy.deepcopy(validas)
+    gid = particiones_fuga["particiones"]["A"]["prueba"][0]
+    particiones_fuga["particiones"]["A"]["validacion"][0] = gid
+    manipulado = construir_informe(
+        **{**base, "particiones": particiones_fuga}
+    )
+    assert "particiones_hash_inconsistente" in manipulado["bloqueos"]
+    assert any(
+        b.startswith("particiones_invalidas") for b in manipulado["bloqueos"]
+    )
+    assert manipulado["aceptable"] is False
 
 
 def test_evaluar_paquete_separa_invalidas_y_conserva_trazabilidad(
@@ -295,23 +502,57 @@ def test_evaluar_paquete_separa_invalidas_y_conserva_trazabilidad(
 
     monkeypatch.setattr(modulo_evaluacion, "ClasificadorLocal", cargador)
 
+    origen_1 = {
+        "video_path": "videos/ok-1.mp4",
+        "video_sha256": "sha-ok-1",
+        "subset": "lexical_level",
+        "variante": "uniform",
+        "origen_id": "origen-ok-1",
+    }
+    origen_2 = {
+        "video_path": "videos/ok-2.mp4",
+        "video_sha256": "sha-ok-2",
+        "subset": "fruits_subset",
+        "variante": "uniform",
+        "origen_id": "origen-ok-2",
+    }
     casos = [
-        {"sample_id": "ok-1", "glosa_referencia": "A", "secuencia": crear_secuencia(12, nombre="ok-1")},
-        {"sample_id": "ok-2", "glosa_referencia": "B", "secuencia": crear_secuencia(10, nombre="ok-2")},
-        {"sample_id": "invalida", "glosa_referencia": "A", "secuencia": crear_secuencia(3, nombre="invalida")},
+        {
+            "sample_id": "ok-1",
+            "glosa_referencia": "A",
+            "secuencia": crear_secuencia(12, nombre="ok-1"),
+            **origen_1,
+        },
+        {
+            "sample_id": "ok-2",
+            "glosa_referencia": "B",
+            "secuencia": crear_secuencia(10, nombre="ok-2"),
+            **origen_2,
+        },
+        {
+            "sample_id": "invalida",
+            "glosa_referencia": "A",
+            "video_path": "videos/invalida.mp4",
+            "video_sha256": "sha-invalida",
+            "subset": "lexical_level",
+            "variante": "uniform",
+            "origen_id": "origen-invalida",
+            "secuencia": crear_secuencia(3, nombre="invalida"),
+        },
     ]
     revision = {"realizada": True, "muestra_por_clase": 2, "desacuerdos": []}
     informe = evaluar_paquete(
         paquete,
         casos,
         semilla=42,
-        particiones={"congelado": True},
+        particiones=_particiones_validas(["A", "B"]),
         revision_humana=revision,
     )
     assert registro["creados"] == 1
     # La entrada inválida se informa aparte y no entra en el denominador.
     assert len(informe["entradas_invalidas"]) == 1
     assert informe["entradas_invalidas"][0]["sample_id"] == "invalida"
+    assert informe["entradas_invalidas"][0]["video_path"] == "videos/invalida.mp4"
     assert "insuficiente" in informe["entradas_invalidas"][0]["motivo"]
     assert informe["metricas"]["total"] == 2
     # Predicciones: A correcta, B incorrecta (se predice A) -> 50%.
@@ -322,5 +563,90 @@ def test_evaluar_paquete_separa_invalidas_y_conserva_trazabilidad(
     assert informe["hash_paquete"]
     assert informe["semilla"] == 42
     assert [t["sample_id"] for t in informe["resultados_trazables"]] == ["ok-1", "ok-2"]
+    assert informe["resultados_trazables"][0]["video_path"] == "videos/ok-1.mp4"
+    assert informe["resultados_trazables"][0]["video_sha256"] == "sha-ok-1"
+    assert informe["resultados_trazables"][0]["subset"] == "lexical_level"
+    assert informe["resultados_trazables"][0]["variante"] == "uniform"
+    assert informe["resultados_trazables"][0]["origen_id"] == "origen-ok-1"
+    assert informe["resultados_trazables"][1]["video_path"] == "videos/ok-2.mp4"
+    assert informe["resultados_trazables"][1]["subset"] == "fruits_subset"
+    assert informe["resultados_trazables"][1]["origen_id"] == "origen-ok-2"
     assert informe["aceptable"] is False
     assert informe["objetivo_sc002"]["cumple_metrica"] is False
+
+
+def test_informe_bloquea_fuga_de_hash_entre_grupos_con_hash_recalculado():
+    import copy
+
+    from vision_pipeline.clasificacion.particiones import calcular_hash_asignaciones
+
+    particiones = _particiones_validas()
+    casos = _casos_prueba(particiones, 10)
+    gid_ent = particiones["particiones"]["A"]["entrenamiento"][0]
+    gid_prueba = particiones["particiones"]["A"]["prueba"][0]
+    fuga = copy.deepcopy(particiones)
+    fuga["grupos"][gid_prueba]["hashes"] = list(
+        particiones["grupos"][gid_ent]["hashes"]
+    )
+    fuga["hash_asignaciones"] = calcular_hash_asignaciones(fuga["particiones"])
+    informe = construir_informe(
+        casos,
+        version_modelo="glosas-1",
+        hash_paquete="abc123",
+        semilla=42,
+        particiones=fuga,
+        vocabulario=["A", "B", "C"],
+        revision_humana={"realizada": True, "muestra_por_clase": 3, "desacuerdos": []},
+    )
+    assert any(
+        b.startswith("particiones_invalidas") and "compartido" in b
+        for b in informe["bloqueos"]
+    )
+    assert informe["aceptable"] is False
+
+
+def test_informe_bloquea_muestras_de_entrenamiento_inventadas_o_prueba_incompleta():
+    particiones = _particiones_validas()
+    casos_prueba = _casos_prueba(particiones, 10)
+    base = dict(
+        version_modelo="glosas-1",
+        hash_paquete="abc123",
+        semilla=42,
+        particiones=particiones,
+        vocabulario=["A", "B", "C"],
+        revision_humana={"realizada": True, "muestra_por_clase": 3, "desacuerdos": []},
+    )
+    gid_ent = particiones["particiones"]["A"]["entrenamiento"][0]
+    sample_ent = particiones["grupos"][gid_ent]["sample_ids"][0]
+    con_entrenamiento = list(casos_prueba) + [
+        _caso(sample_ent, "A", "reconocido", "A")
+    ]
+    informe_ent = construir_informe(con_entrenamiento, **base)
+    assert any(
+        b.startswith("fuga_particion") and sample_ent in b
+        for b in informe_ent["bloqueos"]
+    )
+    assert informe_ent["aceptable"] is False
+
+    inventado = list(casos_prueba) + [_caso("inventado-99", "A", "reconocido", "A")]
+    informe_inv = construir_informe(inventado, **base)
+    assert any(
+        b.startswith("muestra_fuera_de_prueba") and "inventado-99" in b
+        for b in informe_inv["bloqueos"]
+    )
+    assert informe_inv["aceptable"] is False
+
+    informe_incompleto = construir_informe(casos_prueba[:-1], **base)
+    assert any(
+        b.startswith("prueba_incompleta") for b in informe_incompleto["bloqueos"]
+    )
+    assert informe_incompleto["aceptable"] is False
+
+    informe_otra_particion = construir_informe(
+        casos_prueba, **{**base, "particion_evaluada": "entrenamiento"}
+    )
+    assert any(
+        b.startswith("particion_no_reservada")
+        for b in informe_otra_particion["bloqueos"]
+    )
+    assert informe_otra_particion["aceptable"] is False

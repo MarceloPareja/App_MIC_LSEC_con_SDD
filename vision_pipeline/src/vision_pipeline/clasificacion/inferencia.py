@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -24,7 +25,12 @@ from .datos import (
 )
 from .importacion import resolver_ruta_segura
 from .preparacion import SecuenciaPreparada, preparar_secuencia
-from .regiones import recortar_regiones
+from .regiones import (
+    MODOS_COLOR_SOPORTADOS,
+    REGIONES_POR_DEFECTO,
+    VERSION_PREPROCESAMIENTO,
+    recortar_regiones,
+)
 
 ESQUEMA_PAQUETE = "clasificacion.paquete/1.0"
 CONTRATO_VERSION = "1.0"
@@ -53,6 +59,56 @@ def _normalizar_detalle(detalle: dict[str, Any]) -> dict[str, Any]:
         "dtype": np.dtype(detalle.get("dtype", np.float32)),
         "index": int(detalle.get("index", 0)),
     }
+
+
+def _validar_config_regiones(paquete: Paquete) -> None:
+    """Valida la configuración de regiones que fija el paquete."""
+
+    cfg = paquete.regiones
+    if not isinstance(cfg, dict) or not cfg:
+        raise ErrorPaquete(
+            "Un paquete de regiones debe declarar la configuración regiones"
+        )
+    tamano = cfg.get("tamano")
+    if isinstance(tamano, bool) or not isinstance(tamano, int) or tamano <= 0:
+        raise ErrorPaquete("regiones.tamano debe ser un entero positivo")
+    margen = cfg.get("margen")
+    if (
+        isinstance(margen, bool)
+        or not isinstance(margen, (int, float))
+        or not math.isfinite(float(margen))
+        or float(margen) < 0
+    ):
+        raise ErrorPaquete("regiones.margen debe ser un número no negativo")
+    nombres = cfg.get("nombres")
+    if (
+        not isinstance(nombres, list)
+        or len(nombres) != 3
+        or len(set(nombres)) != 3
+        or set(nombres) != set(REGIONES_POR_DEFECTO)
+    ):
+        raise ErrorPaquete(
+            "regiones.nombres debe contener exactamente left_hand, right_hand y face"
+        )
+    modo_color = cfg.get("modo_color")
+    if modo_color not in MODOS_COLOR_SOPORTADOS:
+        raise ErrorPaquete(
+            f"regiones.modo_color no soportado: {modo_color!r}; "
+            f"valores admitidos: {', '.join(MODOS_COLOR_SOPORTADOS)}"
+        )
+    version = cfg.get("version_preprocesamiento")
+    if not isinstance(version, str) or not version.strip():
+        raise ErrorPaquete("regiones.version_preprocesamiento es obligatoria")
+    if version != VERSION_PREPROCESAMIENTO:
+        raise ErrorPaquete(
+            f"Preprocesamiento de regiones incompatible: {version!r}; "
+            f"se espera {VERSION_PREPROCESAMIENTO!r}"
+        )
+    if paquete.preprocesamiento_version != version:
+        raise ErrorPaquete(
+            "preprocesamiento_version del paquete no coincide con "
+            "regiones.version_preprocesamiento"
+        )
 
 
 def validar_paquete(ruta_paquete: str | Path) -> PaqueteValidado:
@@ -112,8 +168,8 @@ def validar_paquete(ruta_paquete: str | Path) -> PaqueteValidado:
     for grupo, valor in paquete.cobertura_minima_grupos.items():
         if not 0.0 <= float(valor) <= 1.0:
             raise ErrorPaquete(f"cobertura_minima_grupos.{grupo} debe estar en [0, 1]")
-    if paquete.modo == "regiones" and not paquete.regiones:
-        raise ErrorPaquete("Un paquete de regiones debe declarar la configuración regiones")
+    if paquete.modo == "regiones":
+        _validar_config_regiones(paquete)
     try:
         ruta_modelo = resolver_ruta_segura(
             paquete.modelo,
@@ -382,7 +438,14 @@ class ClasificadorLocal:
         regiones = mascara_regiones = None
         if self.paquete.modo == "regiones":
             try:
-                regiones, mascara_regiones = recortar_regiones(secuencia, config=self.config)
+                config_regiones = {
+                    **self.config,
+                    "pasos_temporales": self.paquete.pasos_temporales,
+                    "regiones": dict(self.paquete.regiones or {}),
+                }
+                regiones, mascara_regiones = recortar_regiones(
+                    secuencia, config=config_regiones
+                )
             except (ErrorClasificacion, ValueError) as error:
                 return Resultado(
                     secuencia_id=secuencia_id,
