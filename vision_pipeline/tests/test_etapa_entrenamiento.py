@@ -509,3 +509,51 @@ def test_perfil_gpu_en_windows_falla_sin_fallback(tmp_path: Path) -> None:
     fallido = _leer_json(base / "out" / "entrenamiento.fallido.json")
     assert fallido["status"] == "fallido"
     assert fallido["error"]["code"] == "perfil_incompatible"
+
+
+def test_carga_y_preparacion_paralela_entrenamiento(tmp_path: Path) -> None:
+    import numpy as np
+
+    from vision_pipeline.etapas.entrenamiento import (
+        _construir_conjuntos,
+        _descubrir_variantes,
+    )
+
+    base = tmp_path / "trabajo"
+    base.mkdir()
+    shutil.copy2(RAIZ / "config" / "clasificacion.json", base / "clasificacion.json")
+    entrada = _crear_dataset_augmented(base)
+    datos_clasif = json.loads((base / "clasificacion.json").read_text(encoding="utf-8"))
+
+    reg_seq = {
+        s: _descubrir_variantes(entrada, s, datos_clasif=datos_clasif, workers=1)
+        for s in ("entrenamiento", "validacion", "prueba")
+    }
+    reg_par = {
+        s: _descubrir_variantes(entrada, s, datos_clasif=datos_clasif, workers=2)
+        for s in ("entrenamiento", "validacion", "prueba")
+    }
+    assert len(reg_seq["entrenamiento"]) == len(reg_par["entrenamiento"])
+
+    vocabulario = sorted({r["class_label"] for r in reg_seq["entrenamiento"]})
+    conj_seq, casos_seq = _construir_conjuntos(
+        reg_seq["entrenamiento"],
+        reg_seq["validacion"],
+        reg_seq["prueba"],
+        vocabulario=vocabulario,
+        datos_clasif=datos_clasif,
+        modo="puntos",
+        workers=1,
+    )
+    conj_par, casos_par = _construir_conjuntos(
+        reg_par["entrenamiento"],
+        reg_par["validacion"],
+        reg_par["prueba"],
+        vocabulario=vocabulario,
+        datos_clasif=datos_clasif,
+        modo="puntos",
+        workers=2,
+    )
+    assert np.array_equal(conj_seq["entrenamiento"]["puntos"], conj_par["entrenamiento"]["puntos"])
+    assert np.array_equal(conj_seq["entrenamiento"]["y"], conj_par["entrenamiento"]["y"])
+    assert len(casos_seq) == len(casos_par)

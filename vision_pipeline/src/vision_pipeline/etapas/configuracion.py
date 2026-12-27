@@ -132,6 +132,7 @@ class AumentacionConfig(BaseModel):
     parametros: dict[str, dict[str, Any]] = Field(default_factory=dict)
     semilla: int = 42
     graficos: bool = True
+    workers: int | None = Field(default=None, ge=1)
     particiones: ParticionesAumentacionConfig = Field(
         default_factory=ParticionesAumentacionConfig
     )
@@ -155,6 +156,7 @@ class EntrenamientoEtapaConfig(BaseModel):
     version_modelo: str = "glosas-1"
     semilla: int = 42
     graficos: bool = True
+    workers: int | None = Field(default=None, ge=1)
 
     @field_validator("tasa_aprendizaje")
     @classmethod

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -198,6 +200,107 @@ def _escribir_variante(
     )
 
 
+def _resolver_workers(workers: int | None, total_tareas: int) -> int:
+    if total_tareas <= 1:
+        return 1
+    if workers is None:
+        cpus = os.cpu_count() or 1
+        return max(1, min(cpus, 8, total_tareas))
+    return max(1, min(workers, total_tareas))
+
+
+def _procesar_muestra_aumentacion(tarea: dict[str, Any]) -> dict[str, Any]:
+    """Procesa una muestra completa (original + aumentadas + gráficos) en un worker."""
+
+    from ..clasificacion.importacion import cargar_secuencia_desde_indice
+    from ..flujos.aumentacion import generar_aumentadas
+
+    descriptor = tarea["descriptor"]
+    sample_id = descriptor["sample_id"]
+    subset = descriptor["subset"]
+    class_slug = descriptor["class_slug"]
+    split = tarea["split"]
+    entrada = Path(tarea["entrada"])
+    raiz_salida = Path(tarea["raiz_salida"])
+    fila = tarea["fila"]
+    metadata = tarea["metadata"]
+    estrategia_base = tarea["estrategia_base"]
+    tecnicas = tarea["tecnicas"]
+    parametros_cfg = tarea["parametros_cfg"]
+    parametros_efectivos_cfg = tarea["parametros_efectivos"]
+    semilla = tarea["semilla"]
+    graficos = tarea["graficos"]
+
+    try:
+        secuencia = cargar_secuencia_desde_indice(fila, entrada)
+    except Exception as error:  # noqa: BLE001 - contrato de muestra
+        return {
+            "split": split,
+            "variantes": 0,
+            "error_codigo": "keypoints_invalidos",
+            "error_mensaje": f"Keypoints o metadatos inválidos para {sample_id}: {error}",
+        }
+
+    dir_sample = raiz_salida / split / subset / class_slug / sample_id
+    _escribir_variante(
+        secuencia=secuencia,
+        metadata_origen=metadata,
+        dir_variante=dir_sample / "original",
+        raiz_salida=raiz_salida,
+        split=split,
+        subset=subset,
+        class_slug=class_slug,
+        sample_id=sample_id,
+        variante="original",
+        variante_base=estrategia_base,
+        parametros={
+            "tecnicas": [],
+            "parametros": {},
+            "sub_semilla": None,
+        },
+        graficos=graficos,
+    )
+    variantes_generadas = 1
+    if split == "entrenamiento" and tecnicas:
+        for muestra_aumentada in generar_aumentadas(
+            secuencia,
+            tecnicas,
+            parametros_cfg,
+            semilla=semilla,
+            identidad=f"{subset}/{sample_id}",
+        ):
+            nombre_variante = "+".join(muestra_aumentada.tecnicas)
+            _escribir_variante(
+                secuencia=muestra_aumentada.secuencia,
+                metadata_origen=metadata,
+                dir_variante=dir_sample / nombre_variante,
+                raiz_salida=raiz_salida,
+                split=split,
+                subset=subset,
+                class_slug=class_slug,
+                sample_id=sample_id,
+                variante=nombre_variante,
+                variante_base=estrategia_base,
+                parametros={
+                    "tecnicas": list(muestra_aumentada.tecnicas),
+                    "parametros": {
+                        tecnica: parametros_efectivos_cfg.get(tecnica, {})
+                        for tecnica in muestra_aumentada.tecnicas
+                    },
+                    "sub_semilla": int(muestra_aumentada.sub_semilla),
+                },
+                graficos=graficos,
+            )
+            variantes_generadas += 1
+
+    return {
+        "split": split,
+        "variantes": variantes_generadas,
+        "error_codigo": None,
+        "error_mensaje": None,
+    }
+
+
 def ejecutar_aumentacion(
     config: ConfiguracionEtapas,
     *,
@@ -207,7 +310,6 @@ def ejecutar_aumentacion(
     """Genera ``dataset_augmented`` con splits, originales, aumentadas y gráficos."""
 
     from ..flujos.aumentacion import (
-        generar_aumentadas,
         parametros_efectivos,
         validar_tecnicas,
     )
@@ -318,8 +420,7 @@ def ejecutar_aumentacion(
         for split in PARTICIONES:
             (ctx.temporal / split).mkdir(parents=True, exist_ok=True)
 
-        contadores = {split: 0 for split in PARTICIONES}
-        variantes_generadas = 0
+        tareas: list[dict[str, Any]] = []
         for descriptor in sorted(
             descriptores,
             key=lambda item: (item["subset"], item["class_label"], item["sample_id"]),
@@ -328,78 +429,40 @@ def ejecutar_aumentacion(
             split = reparto.get(clave)
             if split is None:
                 continue
-            fila = clave_a_fila[clave]
-            metadata = metadata_por_clave[clave]
-            try:
-                from ..clasificacion.importacion import cargar_secuencia_desde_indice
+            tareas.append(
+                {
+                    "descriptor": descriptor,
+                    "split": split,
+                    "entrada": str(entrada),
+                    "raiz_salida": str(ctx.temporal),
+                    "fila": clave_a_fila[clave],
+                    "metadata": metadata_por_clave[clave],
+                    "estrategia_base": estrategia_base,
+                    "tecnicas": tecnicas,
+                    "parametros_cfg": opciones.parametros,
+                    "parametros_efectivos": parametros,
+                    "semilla": opciones.semilla,
+                    "graficos": opciones.graficos,
+                }
+            )
 
-                secuencia = cargar_secuencia_desde_indice(fila, entrada)
-            except Exception as error:  # noqa: BLE001 - contrato de muestra
+        workers_efectivos = _resolver_workers(opciones.workers, len(tareas))
+        if workers_efectivos == 1:
+            resultados_tareas = [_procesar_muestra_aumentacion(t) for t in tareas]
+        else:
+            with ProcessPoolExecutor(max_workers=workers_efectivos) as executor:
+                resultados_tareas = list(executor.map(_procesar_muestra_aumentacion, tareas))
+
+        contadores = {split: 0 for split in PARTICIONES}
+        variantes_generadas = 0
+        for res in resultados_tareas:
+            if res["error_codigo"] is not None:
                 raise ErrorEtapa(
-                    f"Keypoints o metadatos inválidos para {descriptor['sample_id']}: {error}",
-                    codigo="keypoints_invalidos",
-                ) from error
-
-            class_slug = descriptor["class_slug"]
-            dir_sample = (
-                ctx.temporal
-                / split
-                / descriptor["subset"]
-                / class_slug
-                / descriptor["sample_id"]
-            )
-            _escribir_variante(
-                secuencia=secuencia,
-                metadata_origen=metadata,
-                dir_variante=dir_sample / "original",
-                raiz_salida=ctx.temporal,
-                split=split,
-                subset=descriptor["subset"],
-                class_slug=class_slug,
-                sample_id=descriptor["sample_id"],
-                variante="original",
-                variante_base=estrategia_base,
-                parametros={
-                    "tecnicas": [],
-                    "parametros": {},
-                    "sub_semilla": None,
-                },
-                graficos=opciones.graficos,
-            )
-            contadores[split] += 1
-            variantes_generadas += 1
-            if split != "entrenamiento" or not tecnicas:
-                continue
-            for muestra_aumentada in generar_aumentadas(
-                secuencia,
-                tecnicas,
-                opciones.parametros,
-                semilla=opciones.semilla,
-                identidad=f"{descriptor['subset']}/{descriptor['sample_id']}",
-            ):
-                nombre_variante = "+".join(muestra_aumentada.tecnicas)
-                _escribir_variante(
-                    secuencia=muestra_aumentada.secuencia,
-                    metadata_origen=metadata,
-                    dir_variante=dir_sample / nombre_variante,
-                    raiz_salida=ctx.temporal,
-                    split=split,
-                    subset=descriptor["subset"],
-                    class_slug=class_slug,
-                    sample_id=descriptor["sample_id"],
-                    variante=nombre_variante,
-                    variante_base=estrategia_base,
-                    parametros={
-                        "tecnicas": list(muestra_aumentada.tecnicas),
-                        "parametros": {
-                            tecnica: parametros.get(tecnica, {})
-                            for tecnica in muestra_aumentada.tecnicas
-                        },
-                        "sub_semilla": int(muestra_aumentada.sub_semilla),
-                    },
-                    graficos=opciones.graficos,
+                    res["error_mensaje"],
+                    codigo=res["error_codigo"],
                 )
-                variantes_generadas += 1
+            contadores[res["split"]] += 1
+            variantes_generadas += res["variantes"]
 
         ctx.entrada(entrada, "dataset")
         ctx.entrada(entrada / "manifest.json", "manifest")
@@ -411,6 +474,7 @@ def ejecutar_aumentacion(
                 "parametros": parametros,
                 "semilla": opciones.semilla,
                 "graficos": opciones.graficos,
+                "workers": workers_efectivos,
                 "particiones": {
                     "regla": opciones.particiones.regla,
                     "semilla": opciones.particiones.semilla,

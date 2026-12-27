@@ -74,14 +74,16 @@ def test_cada_extra_solo_declara_dependencias_de_su_etapa() -> None:
     assert "tensorflow>=2.22,<2.23" in texto_cpu
     assert "keras" in texto_cpu
     assert "numpy" in texto_cpu
-    for prohibido in ("mediapipe", "opencv", "litert", "tensorflow-cuda13"):
+    assert "ai-edge-litert" in texto_cpu
+    for prohibido in ("mediapipe", "opencv", "tensorflow-cuda13"):
         assert prohibido not in texto_cpu
 
     gpu = _normalizar(extras["entrenamiento-gpu"])
     texto_gpu = " ".join(gpu)
     assert "tensorflow-cuda13[and-cuda]>=2.22.1,<2.23" in texto_gpu
     assert "sys_platform == 'linux'" in texto_gpu or 'sys_platform == "linux"' in texto_gpu
-    for prohibido in ("mediapipe", "opencv", "litert"):
+    assert "ai-edge-litert" in texto_gpu
+    for prohibido in ("mediapipe", "opencv"):
         assert prohibido not in texto_gpu
     assert not any(item.startswith("tensorflow>=") for item in gpu)
 

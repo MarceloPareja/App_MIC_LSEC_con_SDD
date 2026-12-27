@@ -69,9 +69,21 @@ def _matriz_confusion(
     matriz = np.asarray(bloque.get("matriz") or [], dtype=int)
     if matriz.size == 0:
         return
-    fig, ax = plt.subplots(figsize=(max(4, len(columnas) * 0.8), max(3, len(filas) * 0.6)))
-    display = ConfusionMatrixDisplay(confusion_matrix=matriz, display_labels=columnas)
-    display.plot(ax=ax, colorbar=False, xticks_rotation=45)
+    ancho = min(max(4.0, len(columnas) * 0.8), 24.0)
+    alto = min(max(3.0, len(filas) * 0.6), 20.0)
+    fig, ax = plt.subplots(figsize=(ancho, alto))
+    display = ConfusionMatrixDisplay(confusion_matrix=matriz)
+    display.plot(
+        ax=ax,
+        colorbar=False,
+        include_values=len(columnas) <= 25,
+    )
+    ax.set_xticks(np.arange(len(columnas)))
+    ax.set_xticklabels(columnas, rotation=45, ha="right")
+    ax.set_yticks(np.arange(len(filas)))
+    ax.set_yticklabels(filas)
+    ax.set_xlabel("Predicción")
+    ax.set_ylabel("Referencia")
     ax.set_title("Matriz de confusión (indeterminado como columna)")
     _guardar(fig, ruta)
 
@@ -93,7 +105,7 @@ def _metricas_por_clase(
     _ = precision_recall_fscore_support
     x = np.arange(len(clases))
     ancho = 0.25
-    fig, ax = plt.subplots(figsize=(max(5, len(clases) * 1.2), 4))
+    fig, ax = plt.subplots(figsize=(min(max(5.0, len(clases) * 1.2), 32.0), 4.0))
     ax.bar(x - ancho, precision, ancho, label="Precisión")
     ax.bar(x, recall, ancho, label="Exhaustividad")
     ax.bar(x + ancho, f1, ancho, label="F1")

@@ -415,3 +415,47 @@ def test_grafico_sin_puntos_visibles_genera_png(tmp_path: Path) -> None:
     generar_grafico_variante(secuencia, destino, titulo="sin puntos")
     assert destino.is_file()
     assert destino.read_bytes().startswith(b"\x89PNG")
+
+
+def test_aumentacion_paralela_con_graficos_y_workers(tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
+
+    base_seq = tmp_path / "seq"
+    base_par = tmp_path / "par"
+    for raiz in (base_seq, base_par):
+        raiz.mkdir()
+        _crear_dataset_out(raiz, etiquetas=("A", "B"), videos_por_clase=3)
+
+    datos_invalido = _datos_config(base_seq)
+    datos_invalido["aumentacion"]["workers"] = 0
+    with pytest.raises(ErrorConfiguracionEtapa):
+        validar_configuracion_etapas(datos_invalido)
+
+    datos_seq = _datos_config(base_seq)
+    datos_seq["aumentacion"]["workers"] = 1
+    manifest_seq = ejecutar_aumentacion(
+        validar_configuracion_etapas(datos_seq), base_dir=base_seq
+    )
+
+    datos_par = _datos_config(base_par)
+    datos_par["aumentacion"]["workers"] = 2
+    manifest_par = ejecutar_aumentacion(
+        validar_configuracion_etapas(datos_par), base_dir=base_par
+    )
+
+    assert manifest_seq["configuration"]["aumentacion"]["workers"] == 1
+    assert manifest_par["configuration"]["aumentacion"]["workers"] == 2
+    assert (
+        manifest_seq["configuration"]["aumentacion"]["resultado"]
+        == manifest_par["configuration"]["aumentacion"]["resultado"]
+    )
+    graficos_seq = sorted(
+        p.relative_to(base_seq / "dataset_augmented").as_posix()
+        for p in (base_seq / "dataset_augmented").rglob("grafico.png")
+    )
+    graficos_par = sorted(
+        p.relative_to(base_par / "dataset_augmented").as_posix()
+        for p in (base_par / "dataset_augmented").rglob("grafico.png")
+    )
+    assert graficos_seq == graficos_par
+    assert len(graficos_par) == manifest_par["configuration"]["aumentacion"]["resultado"]["variantes"]

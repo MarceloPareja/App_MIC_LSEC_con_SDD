@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
@@ -206,11 +207,21 @@ def _preparar_config_clasificacion(
     return efectiva
 
 
+def _resolver_workers_carga(workers: int | None, total: int) -> int:
+    if total <= 1:
+        return 1
+    if workers is None:
+        cpus = os.cpu_count() or 1
+        return max(1, min(cpus, 8, total))
+    return max(1, min(workers, total))
+
+
 def _descubrir_variantes(
     entrada: Path,
     split: str,
     *,
     datos_clasif: dict[str, Any],
+    workers: int | None = None,
 ) -> list[dict[str, Any]]:
     """Carga las secuencias de un split desde la estructura de ``dataset_augmented``."""
 
@@ -228,8 +239,7 @@ def _descubrir_variantes(
             codigo="dependencia_ausente",
         ) from error
 
-    registros: list[dict[str, Any]] = []
-    for ruta_keypoints in sorted(directorio_split.rglob("keypoints.json")):
+    def _cargar_variante(ruta_keypoints: Path) -> dict[str, Any]:
         dir_variante = ruta_keypoints.parent
         try:
             relativa = ruta_keypoints.relative_to(entrada)
@@ -285,19 +295,23 @@ def _descubrir_variantes(
                 codigo="keypoints_invalidos",
             ) from error
         video = metadata.get("video") if isinstance(metadata.get("video"), dict) else {}
-        registros.append(
-            {
-                "sample_id": sample_id,
-                "subset": subset,
-                "variant": variante,
-                "class_label": etiqueta,
-                "secuencia": secuencia,
-                "video_path": video.get("path"),
-                "video_sha256": video.get("sha256"),
-                "origin_id": metadata.get("origin_id"),
-            }
-        )
-    return registros
+        return {
+            "sample_id": sample_id,
+            "subset": subset,
+            "variant": variante,
+            "class_label": etiqueta,
+            "secuencia": secuencia,
+            "video_path": video.get("path"),
+            "video_sha256": video.get("sha256"),
+            "origin_id": metadata.get("origin_id"),
+        }
+
+    rutas = sorted(directorio_split.rglob("keypoints.json"))
+    workers_efectivos = _resolver_workers_carga(workers, len(rutas))
+    if workers_efectivos == 1:
+        return [_cargar_variante(ruta) for ruta in rutas]
+    with ThreadPoolExecutor(max_workers=workers_efectivos) as executor:
+        return list(executor.map(_cargar_variante, rutas))
 
 
 def _construir_conjuntos(
@@ -308,29 +322,48 @@ def _construir_conjuntos(
     vocabulario: list[str],
     datos_clasif: dict[str, Any],
     modo: str,
+    workers: int | None = None,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
     from ..clasificacion.preparacion import preparar_secuencia
 
+    if modo == "regiones":
+        from ..clasificacion.regiones import recortar_regiones
+    else:
+        recortar_regiones = None  # type: ignore[assignment]
+
     indice_clase = {clase: i for i, clase in enumerate(vocabulario)}
 
-    def _agregar(cubo: dict[str, list[Any]], secuencia: Any, etiqueta: str) -> None:
-        preparada = preparar_secuencia(
-            secuencia,
-            config=datos_clasif,
-            orden_puntos=(
-                datos_clasif.get("orden_puntos") if modo == "puntos" else None
-            ),
-        )
-        cubo["puntos"].append(preparada.tensor)
-        cubo["y"].append(indice_clase[etiqueta])
-        cubo["coberturas"].append(float(preparada.cobertura))
-        cubo["grupos"].append(dict(preparada.cobertura_por_grupo))
-        if modo == "regiones":
-            from ..clasificacion.regiones import recortar_regiones
-
-            regiones, mascara = recortar_regiones(secuencia, config=datos_clasif)
-            cubo["regiones"].append(regiones)
-            cubo["mascaras"].append(mascara)
+    def _preparar_item(
+        nombre_split: str, registro: dict[str, Any]
+    ) -> tuple[str, dict[str, Any] | None, str | None]:
+        etiqueta = registro["class_label"]
+        secuencia = registro["secuencia"]
+        try:
+            preparada = preparar_secuencia(
+                secuencia,
+                config=datos_clasif,
+                orden_puntos=(
+                    datos_clasif.get("orden_puntos") if modo == "puntos" else None
+                ),
+            )
+            item: dict[str, Any] = {
+                "puntos": preparada.tensor,
+                "y": indice_clase[etiqueta],
+                "cobertura": float(preparada.cobertura),
+                "grupos": dict(preparada.cobertura_por_grupo),
+            }
+            if modo == "regiones" and recortar_regiones is not None:
+                regiones, mascara = recortar_regiones(secuencia, config=datos_clasif)
+                item["regiones"] = regiones
+                item["mascara"] = mascara
+            return nombre_split, item, None
+        except Exception as error:  # noqa: BLE001
+            return (
+                nombre_split,
+                None,
+                f"{nombre_split}/{registro['subset']}/{registro['sample_id']}/"
+                f"{registro['variant']}: {error}",
+            )
 
     def _vacio() -> dict[str, list[Any]]:
         cubo: dict[str, list[Any]] = {
@@ -348,21 +381,37 @@ def _construir_conjuntos(
         "validacion": _vacio(),
     }
     advertencias: list[str] = []
-    for nombre, registros in (
-        ("entrenamiento", registros_entrenamiento),
-        ("validacion", registros_validacion),
-    ):
-        for registro in registros:
-            etiqueta = registro["class_label"]
-            if etiqueta not in indice_clase:
-                continue
-            try:
-                _agregar(acumulados[nombre], registro["secuencia"], etiqueta)
-            except Exception as error:  # noqa: BLE001
-                advertencias.append(
-                    f"{nombre}/{registro['subset']}/{registro['sample_id']}/"
-                    f"{registro['variant']}: {error}"
-                )
+    tareas: list[tuple[str, dict[str, Any]]] = [
+        (nombre, registro)
+        for nombre, registros in (
+            ("entrenamiento", registros_entrenamiento),
+            ("validacion", registros_validacion),
+        )
+        for registro in registros
+        if registro["class_label"] in indice_clase
+    ]
+    workers_efectivos = _resolver_workers_carga(workers, len(tareas))
+    if workers_efectivos == 1:
+        resultados = [_preparar_item(nombre, registro) for nombre, registro in tareas]
+    else:
+        with ThreadPoolExecutor(max_workers=workers_efectivos) as executor:
+            resultados = list(
+                executor.map(lambda par: _preparar_item(par[0], par[1]), tareas)
+            )
+
+    for nombre, item, advertencia in resultados:
+        if advertencia is not None:
+            advertencias.append(advertencia)
+            continue
+        assert item is not None
+        cubo = acumulados[nombre]
+        cubo["puntos"].append(item["puntos"])
+        cubo["y"].append(item["y"])
+        cubo["coberturas"].append(item["cobertura"])
+        cubo["grupos"].append(item["grupos"])
+        if modo == "regiones":
+            cubo["regiones"].append(item["regiones"])
+            cubo["mascaras"].append(item["mascara"])
 
     conjuntos: dict[str, dict[str, Any]] = {}
     for nombre, cubo in acumulados.items():
@@ -424,7 +473,8 @@ def _verificar_dependencias_informe(graficos: bool) -> None:
         raise ErrorEtapa(
             "entrenamiento.graficos=true requiere "
             + " y ".join(faltantes)
-            + "; instala el extra 'aumentacion' o establece entrenamiento.graficos=false",
+            + "; instala el extra de entrenamiento ('entrenamiento-cpu' o "
+            "'entrenamiento-gpu') o establece entrenamiento.graficos=false",
             codigo="dependencia_ausente",
         )
 
@@ -481,7 +531,9 @@ def ejecutar_entrenamiento(
         datos_clasif = _preparar_config_clasificacion(config, ruta_clasif)
 
         registros_por_split = {
-            split: _descubrir_variantes(entrada, split, datos_clasif=datos_clasif)
+            split: _descubrir_variantes(
+                entrada, split, datos_clasif=datos_clasif, workers=opciones.workers
+            )
             for split in ("entrenamiento", "validacion", "prueba")
         }
         registros_entrenamiento = registros_por_split["entrenamiento"]
@@ -514,6 +566,7 @@ def ejecutar_entrenamiento(
             vocabulario=vocabulario,
             datos_clasif=datos_clasif,
             modo=opciones.modo,
+            workers=opciones.workers,
         )
         if len(conjuntos["entrenamiento"]["y"]) == 0:
             raise ErrorEtapa(

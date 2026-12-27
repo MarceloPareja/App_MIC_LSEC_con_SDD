@@ -32,6 +32,7 @@
     },
     "semilla": 42,
     "graficos": true,
+    "workers": null,
     "particiones": {
       "minimo_videos": 2,
       "semilla": 42,
@@ -53,7 +54,8 @@
     "modo": "puntos",
     "version_modelo": "glosas-1",
     "semilla": 42,
-    "graficos": true
+    "graficos": true,
+    "workers": null
   },
   "inferencia": {
     "estrategia": "motion",

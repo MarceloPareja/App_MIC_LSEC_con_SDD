@@ -36,11 +36,17 @@ entrenamiento-cpu = [
     "tensorflow>=2.22,<2.23",
     "keras>=3.11,<4",
     "numpy>=1.26,<2.2",
+    "matplotlib>=3.8,<4",
+    "scikit-learn>=1.4,<2",
+    "ai-edge-litert>=1.2",
 ]
 entrenamiento-gpu = [
     "tensorflow-cuda13[and-cuda]>=2.22.1,<2.23; sys_platform == 'linux'",
     "keras>=3.11,<4",
     "numpy>=1.26,<2.2",
+    "matplotlib>=3.8,<4",
+    "scikit-learn>=1.4,<2",
+    "ai-edge-litert>=1.2",
 ]
 # Etapa 4: inferencia con runtime TFLite ligero y captura de video.
 inferencia = [
