@@ -1,0 +1,81 @@
+@startuml ComponentesEncuadreLSEC
+left to right direction
+skinparam componentStyle rectangle
+skinparam defaultFontName SansSerif
+
+actor "Operador de datos" as Operador
+component "CLI de dataset" as CLI
+component "Constructor de muestras" as Constructor
+component "Analizador de video" as Analizador
+component "Acondicionador de cuadros" as Acondicionador
+component "Geometría y estado\nde encuadre" as Geometria
+component "MediaPipe Holistic" as MediaPipe
+component "Exportador de muestra" as Exportador
+component "Validador de contratos\nmetadata 1.0 / 1.1" as Inspector
+database "Dataset de origen" as Origen
+database "dataset_out" as Salida
+
+Operador --> CLI : solicita análisis / inspección
+CLI --> Constructor
+CLI --> Inspector : inspect-dataset
+Constructor --> Origen : lee video y manifiesto
+Constructor --> Analizador
+Analizador --> Acondicionador : cuadro + índice + tiempo
+Acondicionador --> Geometria : rotación declarada + tamaño visible
+Acondicionador --> Geometria : landmarks previos + margen/suavizado
+Geometria --> Acondicionador : Transform adaptable o fallback
+Acondicionador --> MediaPipe : cuadro acondicionado 640×640
+MediaPipe --> Analizador : pose + brazos/manos + confianza
+Analizador --> Constructor : resultado + traza de transforms por cuadro
+Constructor --> Exportador : frames y traza registrada
+Exportador --> Salida : video, cuadros, keypoints, metadata 1.1
+Salida --> Inspector : metadata 1.1 / 1.0
+Inspector --> Operador : resultado de validación
+CLI --> Operador : error comprensible (video dañado,\norientación inválida o sin cuadros)
+@enduml
+
+@startuml SecuenciaEncuadreLSEC
+actor Operador
+participant "Constructor de muestras" as Constructor
+participant "Analizador de video" as Analizador
+participant "Acondicionador" as Acondicionador
+participant "MediaPipe Holistic" as MP
+participant "Exportador de muestra" as Exportador
+
+Operador -> Constructor : procesar video pregrabado
+Constructor -> Analizador : analizar(video, configuración)
+Analizador -> Acondicionador : leer rotación y normalizar orientación\n(0°, 90°, 180° o 270°)
+alt orientación inválida o video sin cuadros legibles
+  Acondicionador --> Analizador : error de orientación / cuadro
+  Analizador --> Constructor : error comprensible sin salida válida
+  Constructor --> Operador : falla reportada
+else entrada válida
+  alt proporción visible 16:9 o 9:16 (±2 %)
+    Acondicionador -> Acondicionador : primer cuadro = cuadro completo (fallback)
+  else otra proporción
+    Acondicionador -> Acondicionador : recorte central histórico (legacy_center)
+  end
+  Analizador -> Acondicionador : acondicionar cuadro 0 (cuadro completo)
+  Acondicionador --> Analizador : cuadro y Transform aplicado
+  Analizador -> MP : detectar sobre el mismo cuadro acondicionado
+  MP --> Analizador : landmarks iniciales
+  Analizador -> Acondicionador : guardar landmarks y frame_index
+  loop cuadros de análisis siguientes
+    Analizador -> Acondicionador : acondicionar con landmarks previos
+    alt pose/manos fiables y ventana cabe con margen
+      Acondicionador -> Acondicionador : ventana adaptable suavizada (adaptive_signer)
+    else faltan landmarks, manos en el borde o ventana no cabe
+      Acondicionador -> Acondicionador : conservar cuadro completo (full_frame_fallback)
+    end
+    Acondicionador --> Analizador : cuadro y Transform aplicado
+    Analizador -> MP : detectar sobre el mismo cuadro acondicionado
+    MP --> Analizador : landmarks actuales
+    Analizador -> Acondicionador : guardar landmarks para el siguiente cuadro
+  end
+  Analizador --> Constructor : frames, keypoints, traza de Transform por cuadro
+  Constructor -> Exportador : exportar frames analizados + metadata 1.1
+  Constructor -> Acondicionador : reproducir traza entre cuadros analizados\n(sin nueva inferencia)
+  Acondicionador --> Exportador : frames idénticos a geometría analizada
+  Exportador --> Operador : processed.mp4, keyframes y metadata validable
+end
+@enduml

@@ -617,6 +617,11 @@ class DatasetBuilder:
         analyzed = sorted(analysis.frames, key=lambda frame: frame.frame_index)
         analyzed_pointer = 0
         last_landmarks: dict = {}
+        records = sorted(
+            analysis.transforms, key=lambda item: int(item.get("frame_index", 0))
+        )
+        record_pointer = -1
+        current_record: dict | None = None
         try:
             conditioner.setup()
             if write_video:
@@ -640,6 +645,22 @@ class DatasetBuilder:
                     last_landmarks = analyzed[analyzed_pointer].groups
                     analyzed_pointer += 1
                 conditioner.set_landmarks(last_landmarks)
+                while (
+                    record_pointer + 1 < len(records)
+                    and int(records[record_pointer + 1].get("frame_index", 0))
+                    <= index
+                ):
+                    record_pointer += 1
+                    current_record = records[record_pointer]
+                if current_record is not None:
+                    crop_rect = tuple(
+                        int(value) for value in current_record["crop_rect"]
+                    )
+                    conditioner.set_recorded_transform(
+                        crop_rect,  # type: ignore[arg-type]
+                        str(current_record["mode"]),
+                        current_record.get("source_landmarks_frame"),
+                    )
                 timestamp_ms = index / max(analysis.fps, 1e-9) * 1000.0
                 conditioned = conditioner.apply(frame, index, timestamp_ms)
                 if index in selected:

@@ -1,0 +1,1970 @@
+{
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "opencv": "4.14.0",
+    "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json"
+  },
+  "results": [
+    {
+      "id": "clip_16x9_nominal",
+      "orientation": "landscape",
+      "category": "nominal",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.947,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3682.483,
+          "frame_latency": {
+            "p50_ms": 44.567,
+            "p95_ms": 48.089,
+            "media_ms": 45.185
+          },
+          "inference_latency": {
+            "p50_ms": 13.52,
+            "p95_ms": 14.19,
+            "media_ms": 13.518
+          },
+          "pipeline_fps": 7.601,
+          "analysis_fps": 8.147,
+          "inference_fps": 73.975,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.96,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3727.828,
+          "frame_latency": {
+            "p50_ms": 46.387,
+            "p95_ms": 55.916,
+            "media_ms": 47.159
+          },
+          "inference_latency": {
+            "p50_ms": 13.796,
+            "p95_ms": 15.679,
+            "media_ms": 13.975
+          },
+          "pipeline_fps": 7.576,
+          "analysis_fps": 8.048,
+          "inference_fps": 71.556,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.82,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3588.947,
+          "frame_latency": {
+            "p50_ms": 48.737,
+            "p95_ms": 58.216,
+            "media_ms": 50.055
+          },
+          "inference_latency": {
+            "p50_ms": 9.136,
+            "p95_ms": 14.201,
+            "media_ms": 9.727
+          },
+          "pipeline_fps": 7.854,
+          "analysis_fps": 8.359,
+          "inference_fps": 102.807,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.853,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3617.325,
+          "frame_latency": {
+            "p50_ms": 45.948,
+            "p95_ms": 54.375,
+            "media_ms": 47.452
+          },
+          "inference_latency": {
+            "p50_ms": 14.11,
+            "p95_ms": 17.039,
+            "media_ms": 14.258
+          },
+          "pipeline_fps": 7.786,
+          "analysis_fps": 8.293,
+          "inference_fps": 70.136,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.709,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3435.128,
+          "frame_latency": {
+            "p50_ms": 44.626,
+            "p95_ms": 47.224,
+            "media_ms": 44.985
+          },
+          "inference_latency": {
+            "p50_ms": 13.56,
+            "p95_ms": 14.281,
+            "media_ms": 13.521
+          },
+          "pipeline_fps": 8.089,
+          "analysis_fps": 8.733,
+          "inference_fps": 73.959,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.802,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3570.048,
+          "frame_latency": {
+            "p50_ms": 46.902,
+            "p95_ms": 51.73,
+            "media_ms": 47.765
+          },
+          "inference_latency": {
+            "p50_ms": 13.956,
+            "p95_ms": 15.852,
+            "media_ms": 13.923
+          },
+          "pipeline_fps": 7.892,
+          "analysis_fps": 8.403,
+          "inference_fps": 71.824,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_nominal.mp4",
+          "elapsed_seconds": 3.642,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3386.282,
+          "frame_latency": {
+            "p50_ms": 44.521,
+            "p95_ms": 50.565,
+            "media_ms": 45.309
+          },
+          "inference_latency": {
+            "p50_ms": 13.597,
+            "p95_ms": 15.013,
+            "media_ms": 13.73
+          },
+          "pipeline_fps": 8.238,
+          "analysis_fps": 8.859,
+          "inference_fps": 72.833,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_16x9_lower",
+      "orientation": "landscape",
+      "category": "lower",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.737,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3490.421,
+          "frame_latency": {
+            "p50_ms": 45.437,
+            "p95_ms": 49.678,
+            "media_ms": 46.282
+          },
+          "inference_latency": {
+            "p50_ms": 13.689,
+            "p95_ms": 14.615,
+            "media_ms": 13.74
+          },
+          "pipeline_fps": 8.027,
+          "analysis_fps": 8.595,
+          "inference_fps": 72.78,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.789,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3542.776,
+          "frame_latency": {
+            "p50_ms": 45.613,
+            "p95_ms": 48.166,
+            "media_ms": 46.144
+          },
+          "inference_latency": {
+            "p50_ms": 13.887,
+            "p95_ms": 15.163,
+            "media_ms": 13.943
+          },
+          "pipeline_fps": 7.918,
+          "analysis_fps": 8.468,
+          "inference_fps": 71.721,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.718,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3480.364,
+          "frame_latency": {
+            "p50_ms": 45.801,
+            "p95_ms": 50.639,
+            "media_ms": 46.413
+          },
+          "inference_latency": {
+            "p50_ms": 13.948,
+            "p95_ms": 15.117,
+            "media_ms": 13.841
+          },
+          "pipeline_fps": 8.07,
+          "analysis_fps": 8.62,
+          "inference_fps": 72.249,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.82,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3579.385,
+          "frame_latency": {
+            "p50_ms": 45.735,
+            "p95_ms": 50.882,
+            "media_ms": 46.58
+          },
+          "inference_latency": {
+            "p50_ms": 14.016,
+            "p95_ms": 14.997,
+            "media_ms": 14.12
+          },
+          "pipeline_fps": 7.854,
+          "analysis_fps": 8.381,
+          "inference_fps": 70.822,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.934,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3695.824,
+          "frame_latency": {
+            "p50_ms": 45.664,
+            "p95_ms": 52.498,
+            "media_ms": 46.613
+          },
+          "inference_latency": {
+            "p50_ms": 14.201,
+            "p95_ms": 15.799,
+            "media_ms": 14.378
+          },
+          "pipeline_fps": 7.626,
+          "analysis_fps": 8.117,
+          "inference_fps": 69.551,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.838,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3604.695,
+          "frame_latency": {
+            "p50_ms": 45.084,
+            "p95_ms": 47.693,
+            "media_ms": 45.438
+          },
+          "inference_latency": {
+            "p50_ms": 13.806,
+            "p95_ms": 15.434,
+            "media_ms": 14.082
+          },
+          "pipeline_fps": 7.817,
+          "analysis_fps": 8.322,
+          "inference_fps": 71.013,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_lower.mp4",
+          "elapsed_seconds": 3.9,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3650.349,
+          "frame_latency": {
+            "p50_ms": 45.474,
+            "p95_ms": 51.015,
+            "media_ms": 46.223
+          },
+          "inference_latency": {
+            "p50_ms": 13.713,
+            "p95_ms": 15.029,
+            "media_ms": 13.877
+          },
+          "pipeline_fps": 7.691,
+          "analysis_fps": 8.218,
+          "inference_fps": 72.062,
+          "video_metadata": {
+            "width": 1254,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_16x9_upper",
+      "orientation": "landscape",
+      "category": "upper",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.856,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3599.841,
+          "frame_latency": {
+            "p50_ms": 44.987,
+            "p95_ms": 49.306,
+            "media_ms": 45.85
+          },
+          "inference_latency": {
+            "p50_ms": 13.93,
+            "p95_ms": 15.181,
+            "media_ms": 13.888
+          },
+          "pipeline_fps": 7.779,
+          "analysis_fps": 8.334,
+          "inference_fps": 72.005,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.831,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3586.301,
+          "frame_latency": {
+            "p50_ms": 44.572,
+            "p95_ms": 47.808,
+            "media_ms": 45.255
+          },
+          "inference_latency": {
+            "p50_ms": 13.526,
+            "p95_ms": 14.481,
+            "media_ms": 13.459
+          },
+          "pipeline_fps": 7.831,
+          "analysis_fps": 8.365,
+          "inference_fps": 74.3,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.813,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3578.533,
+          "frame_latency": {
+            "p50_ms": 45.902,
+            "p95_ms": 50.576,
+            "media_ms": 46.636
+          },
+          "inference_latency": {
+            "p50_ms": 13.906,
+            "p95_ms": 16.016,
+            "media_ms": 14.174
+          },
+          "pipeline_fps": 7.868,
+          "analysis_fps": 8.383,
+          "inference_fps": 70.552,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.813,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3552.84,
+          "frame_latency": {
+            "p50_ms": 45.237,
+            "p95_ms": 48.787,
+            "media_ms": 45.625
+          },
+          "inference_latency": {
+            "p50_ms": 13.806,
+            "p95_ms": 15.651,
+            "media_ms": 14.021
+          },
+          "pipeline_fps": 7.868,
+          "analysis_fps": 8.444,
+          "inference_fps": 71.322,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.803,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3532.142,
+          "frame_latency": {
+            "p50_ms": 45.278,
+            "p95_ms": 51.306,
+            "media_ms": 45.691
+          },
+          "inference_latency": {
+            "p50_ms": 13.901,
+            "p95_ms": 15.111,
+            "media_ms": 13.961
+          },
+          "pipeline_fps": 7.888,
+          "analysis_fps": 8.493,
+          "inference_fps": 71.628,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 3.973,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3723.393,
+          "frame_latency": {
+            "p50_ms": 45.903,
+            "p95_ms": 50.193,
+            "media_ms": 46.294
+          },
+          "inference_latency": {
+            "p50_ms": 14.379,
+            "p95_ms": 16.289,
+            "media_ms": 14.168
+          },
+          "pipeline_fps": 7.55,
+          "analysis_fps": 8.057,
+          "inference_fps": 70.582,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_upper.mp4",
+          "elapsed_seconds": 4.002,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3716.589,
+          "frame_latency": {
+            "p50_ms": 45.066,
+            "p95_ms": 53.048,
+            "media_ms": 45.966
+          },
+          "inference_latency": {
+            "p50_ms": 13.803,
+            "p95_ms": 16.22,
+            "media_ms": 14.08
+          },
+          "pipeline_fps": 7.496,
+          "analysis_fps": 8.072,
+          "inference_fps": 71.023,
+          "video_metadata": {
+            "width": 1304,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_16x9_rotation",
+      "orientation": "landscape",
+      "category": "rotation",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.819,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3575.537,
+          "frame_latency": {
+            "p50_ms": 45.109,
+            "p95_ms": 50.691,
+            "media_ms": 45.719
+          },
+          "inference_latency": {
+            "p50_ms": 13.832,
+            "p95_ms": 15.213,
+            "media_ms": 13.867
+          },
+          "pipeline_fps": 7.856,
+          "analysis_fps": 8.39,
+          "inference_fps": 72.114,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.878,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3611.407,
+          "frame_latency": {
+            "p50_ms": 45.575,
+            "p95_ms": 49.405,
+            "media_ms": 46.613
+          },
+          "inference_latency": {
+            "p50_ms": 13.909,
+            "p95_ms": 16.27,
+            "media_ms": 14.129
+          },
+          "pipeline_fps": 7.737,
+          "analysis_fps": 8.307,
+          "inference_fps": 70.776,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.922,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3691.581,
+          "frame_latency": {
+            "p50_ms": 46.026,
+            "p95_ms": 52.348,
+            "media_ms": 46.797
+          },
+          "inference_latency": {
+            "p50_ms": 14.021,
+            "p95_ms": 15.261,
+            "media_ms": 14.123
+          },
+          "pipeline_fps": 7.65,
+          "analysis_fps": 8.127,
+          "inference_fps": 70.806,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.809,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3576.59,
+          "frame_latency": {
+            "p50_ms": 45.888,
+            "p95_ms": 50.274,
+            "media_ms": 46.671
+          },
+          "inference_latency": {
+            "p50_ms": 13.928,
+            "p95_ms": 15.033,
+            "media_ms": 14.013
+          },
+          "pipeline_fps": 7.876,
+          "analysis_fps": 8.388,
+          "inference_fps": 71.362,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.919,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3662.09,
+          "frame_latency": {
+            "p50_ms": 45.769,
+            "p95_ms": 51.074,
+            "media_ms": 46.385
+          },
+          "inference_latency": {
+            "p50_ms": 13.939,
+            "p95_ms": 15.644,
+            "media_ms": 14.098
+          },
+          "pipeline_fps": 7.655,
+          "analysis_fps": 8.192,
+          "inference_fps": 70.932,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.782,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3534.932,
+          "frame_latency": {
+            "p50_ms": 45.43,
+            "p95_ms": 54.176,
+            "media_ms": 46.581
+          },
+          "inference_latency": {
+            "p50_ms": 13.794,
+            "p95_ms": 15.126,
+            "media_ms": 13.867
+          },
+          "pipeline_fps": 7.932,
+          "analysis_fps": 8.487,
+          "inference_fps": 72.114,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_16x9_rotation.mp4",
+          "elapsed_seconds": 3.897,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3662.089,
+          "frame_latency": {
+            "p50_ms": 45.904,
+            "p95_ms": 47.958,
+            "media_ms": 46.067
+          },
+          "inference_latency": {
+            "p50_ms": 13.979,
+            "p95_ms": 15.922,
+            "media_ms": 14.151
+          },
+          "pipeline_fps": 7.699,
+          "analysis_fps": 8.192,
+          "inference_fps": 70.666,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_9x16_nominal",
+      "orientation": "portrait",
+      "category": "nominal",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.95,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3728.439,
+          "frame_latency": {
+            "p50_ms": 45.893,
+            "p95_ms": 52.341,
+            "media_ms": 46.616
+          },
+          "inference_latency": {
+            "p50_ms": 14.263,
+            "p95_ms": 14.94,
+            "media_ms": 14.011
+          },
+          "pipeline_fps": 7.595,
+          "analysis_fps": 8.046,
+          "inference_fps": 71.372,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.652,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3420.553,
+          "frame_latency": {
+            "p50_ms": 44.343,
+            "p95_ms": 46.65,
+            "media_ms": 44.879
+          },
+          "inference_latency": {
+            "p50_ms": 13.78,
+            "p95_ms": 14.78,
+            "media_ms": 13.703
+          },
+          "pipeline_fps": 8.215,
+          "analysis_fps": 8.771,
+          "inference_fps": 72.977,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.774,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3528.613,
+          "frame_latency": {
+            "p50_ms": 45.747,
+            "p95_ms": 48.759,
+            "media_ms": 46.111
+          },
+          "inference_latency": {
+            "p50_ms": 13.857,
+            "p95_ms": 16.063,
+            "media_ms": 13.924
+          },
+          "pipeline_fps": 7.948,
+          "analysis_fps": 8.502,
+          "inference_fps": 71.818,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.947,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3684.973,
+          "frame_latency": {
+            "p50_ms": 45.972,
+            "p95_ms": 54.131,
+            "media_ms": 46.622
+          },
+          "inference_latency": {
+            "p50_ms": 14.006,
+            "p95_ms": 14.893,
+            "media_ms": 14.144
+          },
+          "pipeline_fps": 7.6,
+          "analysis_fps": 8.141,
+          "inference_fps": 70.701,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.824,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3583.358,
+          "frame_latency": {
+            "p50_ms": 45.677,
+            "p95_ms": 49.132,
+            "media_ms": 45.819
+          },
+          "inference_latency": {
+            "p50_ms": 13.858,
+            "p95_ms": 15.053,
+            "media_ms": 13.769
+          },
+          "pipeline_fps": 7.846,
+          "analysis_fps": 8.372,
+          "inference_fps": 72.627,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.711,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3482.312,
+          "frame_latency": {
+            "p50_ms": 45.146,
+            "p95_ms": 52.856,
+            "media_ms": 45.849
+          },
+          "inference_latency": {
+            "p50_ms": 13.743,
+            "p95_ms": 14.83,
+            "media_ms": 13.727
+          },
+          "pipeline_fps": 8.085,
+          "analysis_fps": 8.615,
+          "inference_fps": 72.849,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_nominal.mp4",
+          "elapsed_seconds": 3.873,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3641.359,
+          "frame_latency": {
+            "p50_ms": 44.989,
+            "p95_ms": 52.835,
+            "media_ms": 46.464
+          },
+          "inference_latency": {
+            "p50_ms": 13.518,
+            "p95_ms": 16.468,
+            "media_ms": 13.908
+          },
+          "pipeline_fps": 7.746,
+          "analysis_fps": 8.239,
+          "inference_fps": 71.901,
+          "video_metadata": {
+            "width": 720,
+            "height": 1280,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_9x16_lower",
+      "orientation": "portrait",
+      "category": "lower",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.968,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3696.89,
+          "frame_latency": {
+            "p50_ms": 46.048,
+            "p95_ms": 48.987,
+            "media_ms": 46.46
+          },
+          "inference_latency": {
+            "p50_ms": 13.851,
+            "p95_ms": 15.056,
+            "media_ms": 13.868
+          },
+          "pipeline_fps": 7.561,
+          "analysis_fps": 8.115,
+          "inference_fps": 72.108,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.814,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3564.571,
+          "frame_latency": {
+            "p50_ms": 46.268,
+            "p95_ms": 55.892,
+            "media_ms": 47.543
+          },
+          "inference_latency": {
+            "p50_ms": 14.014,
+            "p95_ms": 15.678,
+            "media_ms": 14.161
+          },
+          "pipeline_fps": 7.867,
+          "analysis_fps": 8.416,
+          "inference_fps": 70.616,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.782,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3540.044,
+          "frame_latency": {
+            "p50_ms": 45.607,
+            "p95_ms": 54.93,
+            "media_ms": 46.554
+          },
+          "inference_latency": {
+            "p50_ms": 13.486,
+            "p95_ms": 14.226,
+            "media_ms": 13.067
+          },
+          "pipeline_fps": 7.932,
+          "analysis_fps": 8.474,
+          "inference_fps": 76.529,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.657,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3393.553,
+          "frame_latency": {
+            "p50_ms": 45.305,
+            "p95_ms": 49.176,
+            "media_ms": 45.886
+          },
+          "inference_latency": {
+            "p50_ms": 13.544,
+            "p95_ms": 14.196,
+            "media_ms": 13.675
+          },
+          "pipeline_fps": 8.203,
+          "analysis_fps": 8.84,
+          "inference_fps": 73.126,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.789,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3546.448,
+          "frame_latency": {
+            "p50_ms": 46.107,
+            "p95_ms": 56.535,
+            "media_ms": 47.832
+          },
+          "inference_latency": {
+            "p50_ms": 13.817,
+            "p95_ms": 15.154,
+            "media_ms": 13.876
+          },
+          "pipeline_fps": 7.917,
+          "analysis_fps": 8.459,
+          "inference_fps": 72.067,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.698,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3449.02,
+          "frame_latency": {
+            "p50_ms": 45.316,
+            "p95_ms": 52.07,
+            "media_ms": 46.116
+          },
+          "inference_latency": {
+            "p50_ms": 13.528,
+            "p95_ms": 15.162,
+            "media_ms": 13.386
+          },
+          "pipeline_fps": 8.112,
+          "analysis_fps": 8.698,
+          "inference_fps": 74.705,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_lower.mp4",
+          "elapsed_seconds": 3.842,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3591.931,
+          "frame_latency": {
+            "p50_ms": 45.136,
+            "p95_ms": 49.409,
+            "media_ms": 45.611
+          },
+          "inference_latency": {
+            "p50_ms": 13.534,
+            "p95_ms": 15.831,
+            "media_ms": 13.839
+          },
+          "pipeline_fps": 7.809,
+          "analysis_fps": 8.352,
+          "inference_fps": 72.26,
+          "video_metadata": {
+            "width": 720,
+            "height": 1306,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_9x16_upper",
+      "orientation": "portrait",
+      "category": "upper",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.524,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3282.808,
+          "frame_latency": {
+            "p50_ms": 44.53,
+            "p95_ms": 46.467,
+            "media_ms": 44.805
+          },
+          "inference_latency": {
+            "p50_ms": 13.435,
+            "p95_ms": 14.269,
+            "media_ms": 13.51
+          },
+          "pipeline_fps": 8.513,
+          "analysis_fps": 9.139,
+          "inference_fps": 74.019,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.825,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3578.278,
+          "frame_latency": {
+            "p50_ms": 45.528,
+            "p95_ms": 50.467,
+            "media_ms": 45.911
+          },
+          "inference_latency": {
+            "p50_ms": 13.441,
+            "p95_ms": 14.987,
+            "media_ms": 13.599
+          },
+          "pipeline_fps": 7.843,
+          "analysis_fps": 8.384,
+          "inference_fps": 73.535,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.819,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3562.111,
+          "frame_latency": {
+            "p50_ms": 45.308,
+            "p95_ms": 48.309,
+            "media_ms": 45.438
+          },
+          "inference_latency": {
+            "p50_ms": 13.751,
+            "p95_ms": 14.948,
+            "media_ms": 13.749
+          },
+          "pipeline_fps": 7.856,
+          "analysis_fps": 8.422,
+          "inference_fps": 72.733,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.697,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3456.855,
+          "frame_latency": {
+            "p50_ms": 44.866,
+            "p95_ms": 46.946,
+            "media_ms": 45.253
+          },
+          "inference_latency": {
+            "p50_ms": 13.506,
+            "p95_ms": 14.274,
+            "media_ms": 13.405
+          },
+          "pipeline_fps": 8.114,
+          "analysis_fps": 8.678,
+          "inference_fps": 74.599,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.638,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3382.56,
+          "frame_latency": {
+            "p50_ms": 46.83,
+            "p95_ms": 54.743,
+            "media_ms": 47.222
+          },
+          "inference_latency": {
+            "p50_ms": 13.755,
+            "p95_ms": 14.992,
+            "media_ms": 13.792
+          },
+          "pipeline_fps": 8.247,
+          "analysis_fps": 8.869,
+          "inference_fps": 72.506,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.804,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3563.71,
+          "frame_latency": {
+            "p50_ms": 45.303,
+            "p95_ms": 50.335,
+            "media_ms": 45.727
+          },
+          "inference_latency": {
+            "p50_ms": 13.436,
+            "p95_ms": 14.138,
+            "media_ms": 13.261
+          },
+          "pipeline_fps": 7.887,
+          "analysis_fps": 8.418,
+          "inference_fps": 75.409,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_upper.mp4",
+          "elapsed_seconds": 3.828,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3566.992,
+          "frame_latency": {
+            "p50_ms": 44.927,
+            "p95_ms": 48.497,
+            "media_ms": 45.404
+          },
+          "inference_latency": {
+            "p50_ms": 13.556,
+            "p95_ms": 14.593,
+            "media_ms": 13.698
+          },
+          "pipeline_fps": 7.836,
+          "analysis_fps": 8.41,
+          "inference_fps": 73.003,
+          "video_metadata": {
+            "width": 720,
+            "height": 1254,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clip_9x16_rotation",
+      "orientation": "portrait",
+      "category": "rotation",
+      "runs": [
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.731,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3502.988,
+          "frame_latency": {
+            "p50_ms": 44.727,
+            "p95_ms": 47.949,
+            "media_ms": 45.195
+          },
+          "inference_latency": {
+            "p50_ms": 13.49,
+            "p95_ms": 14.002,
+            "media_ms": 13.265
+          },
+          "pipeline_fps": 8.041,
+          "analysis_fps": 8.564,
+          "inference_fps": 75.386,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.801,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3560.874,
+          "frame_latency": {
+            "p50_ms": 44.784,
+            "p95_ms": 47.171,
+            "media_ms": 45.192
+          },
+          "inference_latency": {
+            "p50_ms": 13.44,
+            "p95_ms": 14.043,
+            "media_ms": 13.306
+          },
+          "pipeline_fps": 7.894,
+          "analysis_fps": 8.425,
+          "inference_fps": 75.154,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 4.611,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3595.936,
+          "frame_latency": {
+            "p50_ms": 44.916,
+            "p95_ms": 48.791,
+            "media_ms": 45.257
+          },
+          "inference_latency": {
+            "p50_ms": 13.356,
+            "p95_ms": 14.368,
+            "media_ms": 13.329
+          },
+          "pipeline_fps": 6.506,
+          "analysis_fps": 8.343,
+          "inference_fps": 75.024,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.659,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3405.031,
+          "frame_latency": {
+            "p50_ms": 51.735,
+            "p95_ms": 56.936,
+            "media_ms": 51.59
+          },
+          "inference_latency": {
+            "p50_ms": 9.058,
+            "p95_ms": 11.296,
+            "media_ms": 9.457
+          },
+          "pipeline_fps": 8.199,
+          "analysis_fps": 8.81,
+          "inference_fps": 105.742,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.775,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3525.577,
+          "frame_latency": {
+            "p50_ms": 50.59,
+            "p95_ms": 53.009,
+            "media_ms": 50.758
+          },
+          "inference_latency": {
+            "p50_ms": 9.146,
+            "p95_ms": 10.583,
+            "media_ms": 9.399
+          },
+          "pipeline_fps": 7.947,
+          "analysis_fps": 8.509,
+          "inference_fps": 106.394,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.809,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3571.507,
+          "frame_latency": {
+            "p50_ms": 55.163,
+            "p95_ms": 58.995,
+            "media_ms": 53.982
+          },
+          "inference_latency": {
+            "p50_ms": 9.166,
+            "p95_ms": 10.744,
+            "media_ms": 9.427
+          },
+          "pipeline_fps": 7.876,
+          "analysis_fps": 8.4,
+          "inference_fps": 106.078,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        },
+        {
+          "video": "C:\\Users\\marpa\\Documents\\App_MIC_LSEC_con_SDD\\vision_pipeline\\out\\acceptance_set\\clip_9x16_rotation.mp4",
+          "elapsed_seconds": 3.834,
+          "under_30_seconds": true,
+          "frames_processed": 30,
+          "variants_partial": 0,
+          "variants_failed": 4,
+          "group_coverage": 0.0,
+          "analysis_ms": 3605.68,
+          "frame_latency": {
+            "p50_ms": 51.972,
+            "p95_ms": 56.933,
+            "media_ms": 52.448
+          },
+          "inference_latency": {
+            "p50_ms": 10.005,
+            "p95_ms": 12.132,
+            "media_ms": 10.157
+          },
+          "pipeline_fps": 7.824,
+          "analysis_fps": 8.32,
+          "inference_fps": 98.454,
+          "video_metadata": {
+            "width": 1280,
+            "height": 720,
+            "fps": 15.0
+          },
+          "config_path": "C:\\Users\\marpa\\AppData\\Local\\Temp\\opencode\\wt_005_baseline\\vision_pipeline\\config\\dataset.json",
+          "environment": {
+            "python": "3.13.17",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "opencv": "4.14.0"
+          }
+        }
+      ]
+    }
+  ]
+}

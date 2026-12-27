@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import cv2
 import jsonschema
+import numpy as np
 import pytest
 
 from vision_pipeline.dataset.analyzer import AnalysisResult
@@ -18,6 +20,7 @@ from vision_pipeline.dataset.models import (
     DatasetSummary,
     DetectionFlags,
     FrameKeypoints,
+    FramingInfo,
     IndexEntry,
     Keypoint3D,
     SampleRef,
@@ -25,16 +28,37 @@ from vision_pipeline.dataset.models import (
     SourceRef,
     SubsetSummary,
     SummaryMetrics,
+    TransformRecord,
     VariantOutput,
 )
 
 SCHEMA_DIR = (
     Path(__file__).resolve().parents[2] / "specs" / "004-filtro-mediapipe" / "contracts"
 )
+SCHEMA_DIR_005 = (
+    Path(__file__).resolve().parents[2] / "specs" / "005-encuadre-video" / "contracts"
+)
 
 
 def _schema(name: str) -> dict:
     return json.loads((SCHEMA_DIR / name).read_text(encoding="utf-8"))
+
+
+def _validar_metadata_11(document: dict) -> None:
+    schema = json.loads(
+        (SCHEMA_DIR_005 / "metadata.schema.json").read_text(encoding="utf-8")
+    )
+    framing = json.loads(
+        (SCHEMA_DIR_005 / "framing.schema.json").read_text(encoding="utf-8")
+    )
+    resolver = jsonschema.RefResolver.from_schema(
+        schema,
+        store={
+            "framing.schema.json": framing,
+            "https://lsec.local/contracts/dataset/framing.schema.json": framing,
+        },
+    )
+    jsonschema.validate(document, schema, resolver=resolver)
 
 
 def _sample() -> SampleRef:
@@ -104,7 +128,9 @@ def test_metadata_document_validates_against_contract() -> None:
         SourceRef(manifest_path="dataset/manifest.csv"),
     )
     document = metadata.model_dump(mode="json")
-    jsonschema.validate(document, _schema("metadata.schema.json"))
+    _validar_metadata_11(document)
+    assert document["schema_version"] == "1.1"
+    assert "framing" in document["preprocess"]
     assert document["origin"] == "full_video"
     assert document["label_source"] == "manifest"
     assert document["artifacts"]["processed_video"].endswith("processed.mp4")
@@ -319,3 +345,218 @@ def test_write_index_csv_keeps_previous_file_on_failure(
         write_index_csv([entry], tmp_path)
     assert path.read_text(encoding="utf-8") == before
     assert not (tmp_path / "index.csv.tmp").exists()
+
+
+def test_framing_models_validan_reglas_del_modelo_de_datos() -> None:
+    transform = TransformRecord(
+        frame_index=0,
+        timestamp_ms=0.0,
+        crop_rect=[0, 0, 640, 360],
+        output_size=[640, 640],
+        scale=1.0,
+        pad=[0, 140],
+        source_landmarks_frame=None,
+        mode="full_frame_fallback",
+    )
+    framing = FramingInfo(
+        source_orientation="landscape",
+        rotation_degrees=0,
+        source_aspect=16 / 9,
+        source_size=[640, 360],
+        output_size=[640, 640],
+        method="full_frame_fallback",
+        fallback_frames=1,
+        transforms=[transform],
+    )
+    assert framing.transforms[0].crop_rect == [0, 0, 640, 360]
+    with pytest.raises(ValueError):
+        TransformRecord(
+            frame_index=-1,
+            timestamp_ms=0.0,
+            crop_rect=[0, 0, 640, 360],
+            output_size=[640, 640],
+            scale=1.0,
+            pad=[0, 0],
+            source_landmarks_frame=None,
+            mode="adaptive_signer",
+        )
+    with pytest.raises(ValueError):
+        FramingInfo(
+            source_orientation="landscape",
+            rotation_degrees=45,
+            source_aspect=16 / 9,
+            source_size=[640, 360],
+            output_size=[640, 640],
+            method="adaptive_signer",
+            fallback_frames=0,
+            transforms=[],
+        )
+    with pytest.raises(ValueError):
+        FramingInfo(
+            source_orientation="landscape",
+            rotation_degrees=0,
+            source_aspect=16 / 9,
+            source_size=[640, 360],
+            output_size=[640, 640],
+            method="adaptive_signer",
+            fallback_frames=0,
+            transforms=[
+                TransformRecord(
+                    frame_index=2,
+                    timestamp_ms=10.0,
+                    crop_rect=[0, 0, 100, 100],
+                    output_size=[640, 640],
+                    scale=1.0,
+                    pad=[0, 0],
+                    source_landmarks_frame=0,
+                    mode="adaptive_signer",
+                ),
+                TransformRecord(
+                    frame_index=1,
+                    timestamp_ms=5.0,
+                    crop_rect=[0, 0, 100, 100],
+                    output_size=[640, 640],
+                    scale=1.0,
+                    pad=[0, 0],
+                    source_landmarks_frame=None,
+                    mode="full_frame_fallback",
+                ),
+            ],
+        )
+
+
+def _escribir_paquete_minimo(root: Path, *, legacy: bool = False) -> None:
+    sample = _sample()
+    frames = _frames()
+    analysis = AnalysisResult(
+        sample=sample,
+        frames=[],
+        frames_processed=12,
+        elapsed_ms=10.0,
+        width=640,
+        height=480,
+        fps=30.0,
+        duration_ms=1000.0,
+        group_coverage=1.0,
+        transforms=[
+            {
+                "frame_index": 0,
+                "timestamp_ms": 0.0,
+                "crop_rect": [0, 0, 640, 480],
+                "output_size": [640, 640],
+                "scale": 1.0,
+                "pad": [0, 80],
+                "source_landmarks_frame": None,
+                "mode": "legacy_center",
+            }
+        ],
+        framing_method="legacy_center",
+        fallback_frames=0,
+    )
+    output = VariantOutput(
+        variant="uniform", target_frames=15, frames=frames, status="ok"
+    )
+    metadata = build_metadata_document(
+        sample,
+        "uniform",
+        output,
+        analysis,
+        DatasetConfig(),
+        root,
+        SourceRef(manifest_path="dataset/manifest.csv"),
+    )
+    document = metadata.model_dump(mode="json")
+    if legacy:
+        document["schema_version"] = "1.0"
+        document["preprocess"].pop("framing", None)
+    base = root / "lexical_level" / "a" / "vb_000001"
+    variant_dir = base / "uniform"
+    frames_dir = variant_dir / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    writer = cv2.VideoWriter(
+        str(base / "processed.mp4"),
+        cv2.VideoWriter_fourcc(*"mp4v"),
+        30.0,
+        (32, 32),
+    )
+    for _ in range(12):
+        writer.write(np.full((32, 32, 3), 80, dtype=np.uint8))
+    writer.release()
+    for index, frame in enumerate(frames):
+        image = variant_dir / "frames" / f"frm_{index:06d}.jpg"
+        cv2.imwrite(str(image), np.full((32, 32, 3), 80, dtype=np.uint8))
+        frame.image = f"lexical_level/a/vb_000001/uniform/frames/frm_{index:06d}.jpg"
+    keypoints = build_keypoints_document(sample, "uniform", frames)
+    (variant_dir / "keypoints.json").write_text(
+        json.dumps(keypoints), encoding="utf-8"
+    )
+    (variant_dir / "metadata.json").write_text(
+        json.dumps(document), encoding="utf-8"
+    )
+    summary = DatasetSummary(
+        lexical_videos=1,
+        fruits_videos=0,
+        missing_videos=0,
+        samples=1,
+        variants_ok=1,
+        variants_partial=0,
+        variants_failed=0,
+        metrics=SummaryMetrics(
+            frames_processed=12,
+            keyframes_selected=12,
+            elapsed_ms=10.0,
+            group_coverage=1.0,
+        ),
+        by_subset={
+            "lexical_level": SubsetSummary(
+                samples_processed=1, samples_failed=0
+            )
+        },
+    )
+    (root / "summary.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "created_at": "2026-12-08T00:00:00Z",
+                "dataset_root": "dataset",
+                "output_root": "dataset_out",
+                "summary": summary.model_dump(mode="json"),
+                "entries": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "index.csv").write_text(
+        "sample_id,subset,class_label,variant,status,frames_count,keypoints_path,"
+        "metadata_path,processed_video_path,error\n"
+        "vb_000001,lexical_level,A,uniform,ok,12,"
+        "lexical_level/a/vb_000001/uniform/keypoints.json,"
+        "lexical_level/a/vb_000001/uniform/metadata.json,"
+        "lexical_level/a/vb_000001/processed.mp4,\n",
+        encoding="utf-8",
+    )
+
+
+def test_inspect_acepta_metadata_11_con_framing(tmp_path: Path) -> None:
+    _escribir_paquete_minimo(tmp_path)
+    result = inspect_dataset(tmp_path)
+    assert result.ok, result.errors
+
+
+def test_inspect_conserva_lectura_de_metadata_10(tmp_path: Path) -> None:
+    _escribir_paquete_minimo(tmp_path, legacy=True)
+    result = inspect_dataset(tmp_path)
+    assert result.ok, result.errors
+
+
+def test_inspect_rechaza_rectangulo_fuera_de_fuente(tmp_path: Path) -> None:
+    _escribir_paquete_minimo(tmp_path)
+    metadata_path = (
+        tmp_path / "lexical_level" / "a" / "vb_000001" / "uniform" / "metadata.json"
+    )
+    payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    payload["preprocess"]["framing"]["transforms"][0]["crop_rect"] = [0, 0, 9999, 480]
+    metadata_path.write_text(json.dumps(payload), encoding="utf-8")
+    result = inspect_dataset(tmp_path)
+    assert not result.ok
+    assert any("crop_rect" in error for error in result.errors)

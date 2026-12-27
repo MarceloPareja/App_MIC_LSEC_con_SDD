@@ -8,8 +8,19 @@ import numpy as np
 from ..filters import FilterContext, build_filter_chain
 from ..filters.base import VideoFilter
 from ..filters.person_mask import MaskProvider, create_mask_provider
-from ..geometry import Transform, build_transform
+from ..geometry import (
+    Transform,
+    build_transform,
+    calcular_ventana_adaptable,
+    clasificar_proporcion,
+    dimensiones_visibles,
+    full_frame_transform,
+    transform_from_crop,
+    ventana_contiene_landmarks,
+)
 from .config import DatasetConfig
+
+PROPORCIONES_OBJETIVO = {"16:9", "9:16"}
 
 
 def normalize_orientation(
@@ -20,11 +31,16 @@ def normalize_orientation(
 ) -> np.ndarray:
     """Aplica rotación declarada (0, 90, 180, 270) y espejado horizontal."""
 
-    if rotation % 360 == 90:
+    normalizada = rotation % 360
+    if normalizada not in {0, 90, 180, 270}:
+        raise ValueError(
+            f"Orientación inválida: {rotation!r}. La rotación debe ser 0, 90, 180 o 270."
+        )
+    if normalizada == 90:
         frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
-    elif rotation % 360 == 180:
+    elif normalizada == 180:
         frame = cv2.rotate(frame, cv2.ROTATE_180)
-    elif rotation % 360 == 270:
+    elif normalizada == 270:
         frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
     if mirror:
         frame = cv2.flip(frame, 1)
@@ -38,10 +54,19 @@ def read_rotation(capture: cv2.VideoCapture) -> int:
     if prop is None:
         return 0
     try:
-        value = round(float(capture.get(prop) or 0.0))
+        raw = capture.get(prop)
+        if raw is None:
+            return 0
+        value = round(float(raw))
     except (TypeError, ValueError):
         return 0
-    return value % 360 if value % 360 in {0, 90, 180, 270} else 0
+    normalizada = value % 360
+    if normalizada not in {0, 90, 180, 270}:
+        raise ValueError(
+            f"Orientación inválida: metadato de rotación {value!r} no admitido "
+            "(se espera 0, 90, 180 o 270)."
+        )
+    return normalizada
 
 
 class VideoConditioner:
@@ -58,17 +83,118 @@ class VideoConditioner:
         self.config = config
         self.rotation = rotation
         self.mirror = config.mirror if mirror is None else mirror
-        self.transform: Transform = build_transform(source_size, config.crop)
+        self.source_size = source_size
+        self.visible_size = dimensiones_visibles(
+            source_size[0], source_size[1], rotation
+        )
+        if config.crop.mode == "rect":
+            self.proporcion = "otra"
+        else:
+            self.proporcion = clasificar_proporcion(*self.visible_size)
+        self.adaptativo = self.proporcion in PROPORCIONES_OBJETIVO
+        if self.adaptativo:
+            self.transform: Transform = full_frame_transform(
+                self.visible_size, config.crop
+            )
+            self.mode = "full_frame_fallback"
+            self._crop_center = (
+                self.visible_size[0] / 2.0,
+                self.visible_size[1] / 2.0,
+            )
+            self._crop_side = float(min(self.visible_size))
+        else:
+            self.transform = build_transform(self.visible_size, config.crop)
+            self.mode = "legacy_center"
+        self.source_landmarks_frame: int | None = None
         self.filters: list[VideoFilter] = build_filter_chain(config.filters)
         self.mask_provider: MaskProvider = create_mask_provider(config.mask)
         self._mask: np.ndarray | None = None
         self._mask_index = -1
         self._landmarks: dict = {}
+        self._landmarks_frame: int | None = None
+        self._fixed_record: tuple[
+            tuple[int, int, int, int], str, int | None
+        ] | None = None
 
-    def set_landmarks(self, landmarks: dict) -> None:
-        """Landmarks de referencia (frame analizado anterior) para la máscara."""
+    def set_landmarks(
+        self, landmarks: dict, *, frame_index: int | None = None
+    ) -> None:
+        """Landmarks de referencia (frame analizado anterior) para máscara y encuadre."""
 
         self._landmarks = landmarks
+        self._landmarks_frame = frame_index
+
+    def set_recorded_transform(
+        self,
+        crop_rect: tuple[int, int, int, int],
+        mode: str,
+        source_landmarks_frame: int | None,
+    ) -> None:
+        """Fija una transformación ya registrada para reproducir la exportación."""
+
+        self._fixed_record = (crop_rect, mode, source_landmarks_frame)
+
+    def _reset_full_frame(self) -> None:
+        self.transform = full_frame_transform(self.visible_size, self.config.crop)
+        self.mode = "full_frame_fallback"
+        self.source_landmarks_frame = None
+        self._crop_center = (
+            self.visible_size[0] / 2.0,
+            self.visible_size[1] / 2.0,
+        )
+        self._crop_side = float(min(self.visible_size))
+
+    def _update_adaptive_transform(self) -> None:
+        if not self._landmarks:
+            self._reset_full_frame()
+            return
+        rect = calcular_ventana_adaptable(
+            self.visible_size,
+            self._landmarks,
+            self.transform,
+            tamano_salida=self.config.crop.output_size,
+            margen=self.config.crop.adaptive_margin,
+        )
+        if rect is None:
+            self._reset_full_frame()
+            return
+        x, y, width, height = rect
+        centro_x = x + width / 2.0
+        centro_y = y + height / 2.0
+        lado = float(max(width, height))
+        alpha = self.config.crop.adaptive_smoothing
+        nuevo_cx = self._crop_center[0] + alpha * (centro_x - self._crop_center[0])
+        nuevo_cy = self._crop_center[1] + alpha * (centro_y - self._crop_center[1])
+        nuevo_lado = self._crop_side + alpha * (lado - self._crop_side)
+        max_lado = float(min(self.visible_size))
+        nuevo_lado = max(1.0, min(max_lado, nuevo_lado))
+        lado_int = max(1, int(round(nuevo_lado)))
+        if lado_int > max_lado:
+            lado_int = int(max_lado)
+        x_int = int(round(nuevo_cx - lado_int / 2.0))
+        y_int = int(round(nuevo_cy - lado_int / 2.0))
+        x_int = max(0, min(x_int, self.visible_size[0] - lado_int))
+        y_int = max(0, min(y_int, self.visible_size[1] - lado_int))
+        suavizado = (x_int, y_int, lado_int, lado_int)
+        if not ventana_contiene_landmarks(
+            self.visible_size,
+            self._landmarks,
+            self.transform,
+            suavizado,
+        ):
+            # Si el suavizado compromete la seguridad, se usa la ventana calculada.
+            suavizado = (x, y, width, height)
+            lado_int = width
+        self._crop_center = (
+            suavizado[0] + suavizado[2] / 2.0,
+            suavizado[1] + suavizado[3] / 2.0,
+        )
+        self._crop_side = float(suavizado[2])
+        self.transform = transform_from_crop(
+            self.visible_size, suavizado, self.config.crop
+        )
+        self.mode = "adaptive_signer"
+        self.source_landmarks_frame = self._landmarks_frame
 
     def setup(self) -> None:
         context = FilterContext(
@@ -79,10 +205,9 @@ class VideoConditioner:
         for video_filter in self.filters:
             video_filter.setup(context)
 
-    def apply(self, frame: np.ndarray, index: int, timestamp_ms: float) -> np.ndarray:
-        frame = normalize_orientation(frame, self.rotation, mirror=self.mirror)
-        conditioned = self.transform.apply(frame)
-
+    def _apply_filters(
+        self, conditioned: np.ndarray, index: int, timestamp_ms: float
+    ) -> np.ndarray:
         if (
             self._mask is None
             or self._mask_index < 0
@@ -105,6 +230,34 @@ class VideoConditioner:
         for video_filter in self.filters:
             conditioned = video_filter.apply(conditioned, context)
         return conditioned
+
+    def apply(self, frame: np.ndarray, index: int, timestamp_ms: float) -> np.ndarray:
+        frame = normalize_orientation(frame, self.rotation, mirror=self.mirror)
+        if self._fixed_record is not None:
+            crop_rect, mode, source_frame = self._fixed_record
+            self.transform = transform_from_crop(
+                self.visible_size, crop_rect, self.config.crop
+            )
+            self.mode = mode
+            self.source_landmarks_frame = source_frame
+        elif self.adaptativo:
+            self._update_adaptive_transform()
+        conditioned = self.transform.apply(frame)
+        return self._apply_filters(conditioned, index, timestamp_ms)
+
+    def to_record(self, frame_index: int, timestamp_ms: float) -> dict[str, object]:
+        """Registro de la transformación aplicada al cuadro indicado."""
+
+        return {
+            "frame_index": int(frame_index),
+            "timestamp_ms": round(float(timestamp_ms), 3),
+            "crop_rect": [int(value) for value in self.transform.crop],
+            "output_size": [int(value) for value in self.transform.output_size],
+            "scale": round(float(self.transform.scale), 6),
+            "pad": [int(value) for value in self.transform.pad],
+            "source_landmarks_frame": self.source_landmarks_frame,
+            "mode": self.mode,
+        }
 
     def close(self) -> None:
         self.mask_provider.close()

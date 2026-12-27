@@ -24,25 +24,21 @@
   },
   "landmarks": {
     "enabled": true,
-    "model": "pose",
+    "model": "holistic",
     "analysis_size": [256, 256],
     "smoothing": 0.5,
-    "model_path": "models/pose_landmarker_lite.task",
+    "model_path": "models/holistic_landmarker.task",
     "auto_download": true
   },
   "skeleton": {
     "enabled": true,
-    "path": "config/skeleton/pose_default.json"
+    "path": "config/skeleton/holistic_lsec.json"
   },
   "filters": [
-    {
-      "name": "gaussian",
-      "enabled": true,
-      "target": "background",
-      "sigma": 10.0,
-      "radius": null,
-      "backend": "opencv"
-    }
+    { "name": "gaussian", "enabled": true, "target": "background", "sigma": 10.0, "backend": "opencv" },
+    { "name": "saturation", "enabled": true, "factor": 1.25 },
+    { "name": "grayscale", "enabled": true, "clip_limit": 2.0 },
+    { "name": "focus", "enabled": true, "amount": 0.6 }
   ],
   "output": {
     "video": "out/processed.mp4",

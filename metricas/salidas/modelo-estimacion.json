@@ -1,79 +1,79 @@
-{
-  "generado": "2026-11-12T00:00:00",
-  "kit_version": "1.2.0",
-  "nivel": "funcionalidad",
-  "proyectos": ["App_MIC_LSEC_con_SDD"],
-  "puntos": 1,
-  "horas_por_persona_mes": 152,
-  "esfuerzo": {
-    "requisitos": {
-      "n": 3,
-      "A": 2.94,
-      "E": 0.91,
-      "r2": null,
-      "metodo": "COCOMO II estandar (exploratorio)",
-      "mmre": 0.2,
-      "pred25": 0.8,
-      "mmre_loocv": 0.2
-    },
-    "escenarios": {
-      "n": 3,
-      "A": 2.94,
-      "E": 0.91,
-      "r2": null,
-      "metodo": "COCOMO II estandar (exploratorio)",
-      "mmre": 0.2,
-      "pred25": 0.8,
-      "mmre_loocv": 0.2
-    },
-    "tareas": {
-      "n": 3,
-      "A": 2.94,
-      "E": 0.91,
-      "r2": null,
-      "metodo": "COCOMO II estandar (exploratorio)",
-      "mmre": 0.2,
-      "pred25": 0.8,
-      "mmre_loocv": 0.2
-    },
-    "puntos_tarea": {
-      "n": 3,
-      "A": 2.94,
-      "E": 0.91,
-      "r2": null,
-      "metodo": "COCOMO II estandar (exploratorio)",
-      "mmre": 0.2,
-      "pred25": 0.8,
-      "mmre_loocv": 0.2
-    }
-  },
-  "mejor_medida": "requisitos",
-  "cocomo_ii_estandar": {
-    "mmre": 0.2,
-    "pred25": 0.8
-  },
-  "tiempo": {
-    "n": 3,
-    "C": 3.67,
-    "F": 0.28,
-    "r2": null,
-    "metodo": "COCOMO II estandar",
-    "mmre": 0.2,
-    "pred25": 0.8
-  },
-  "costo_ia_por_pm": 0,
-  "sobrecarga_transversal": 0.15,
-  "distribucion_fases": {
-    "planificar": 0.10,
-    "especificar": 0.10,
-    "aclarar": 0.05,
-    "tareas": 0.10,
-    "implementar": 0.50,
-    "integrar": 0.15
-  },
-  "desperdicio": {
-    "tasa_total": 0.10,
-    "tasa_requisito": 0.05,
-    "tasa_defecto": 0.05
-  }
+﻿{
+    "generado":  "2026-12-09T21:30:31",
+    "kit_version":  "0.3.0",
+    "nivel":  "funcionalidad",
+    "proyectos":  [
+                      "App_MIC_LSEC_con_SDD"
+                  ],
+    "puntos":  2,
+    "horas_por_persona_mes":  152,
+    "esfuerzo":  {
+                     "tareas":  {
+                                    "n":  2,
+                                    "A":  0.000106,
+                                    "E":  1.0997,
+                                    "r2":  null,
+                                    "metodo":  "E fijo (COCOMO II)",
+                                    "mmre":  0.4931,
+                                    "pred25":  0,
+                                    "mmre_loocv":  null
+                                },
+                     "puntos_tarea":  {
+                                          "n":  2,
+                                          "A":  3.1E-05,
+                                          "E":  1.0997,
+                                          "r2":  null,
+                                          "metodo":  "E fijo (COCOMO II)",
+                                          "mmre":  0.3816,
+                                          "pred25":  0,
+                                          "mmre_loocv":  null
+                                      },
+                     "puntos_tarea_plan":  {
+                                               "n":  2,
+                                               "A":  4E-05,
+                                               "E":  1.0997,
+                                               "r2":  null,
+                                               "metodo":  "E fijo (COCOMO II)",
+                                               "mmre":  0.6568,
+                                               "pred25":  0,
+                                               "mmre_loocv":  null
+                                           }
+                 },
+    "mejor_medida":  "puntos_tarea",
+    "cocomo_ii_estandar":  {
+                               "mmre":  441.4459,
+                               "pred25":  0
+                           },
+    "tiempo":  {
+                   "n":  2,
+                   "C":  3.67,
+                   "F":  0.3179,
+                   "r2":  null,
+                   "metodo":  "COCOMO II estandar (datos insuficientes)",
+                   "mmre":  5.2491,
+                   "pred25":  0.5
+               },
+    "costo_ia_por_pm":  0,
+    "sobrecarga_transversal":  0.3529,
+    "distribucion_fases":  {
+                               "vision":  0,
+                               "constitucion":  0,
+                               "especificar":  0.0435,
+                               "aclarar":  0.0435,
+                               "planificar":  0.1739,
+                               "tareas":  0.087,
+                               "analizar":  0.2174,
+                               "implementar":  0.4348,
+                               "probar":  0,
+                               "verificar-dispositivo":  0,
+                               "integrar":  0,
+                               "infraestructura":  0,
+                               "gestion":  0,
+                               "aprendizaje":  0
+                           },
+    "desperdicio":  {
+                        "tasa_total":  0.035,
+                        "tasa_requisito":  0.0074,
+                        "tasa_defecto":  0
+                    }
 }

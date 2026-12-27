@@ -1,0 +1,1 @@
+../../.specify/extensions/metricas/.specify-dev/agent-commands/opencode/speckit.metricas.multiplicadores.md

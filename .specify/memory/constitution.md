@@ -1,89 +1,47 @@
-<!--
-Sync Impact Report
-==================
-Version change: (none) → 1.0.0
-Modified principles: N/A (constitución inicial)
-Added sections: Core Principles (I–V), Restricciones Adicionales, Flujo de Desarrollo y Control, Governance
-Removed sections: N/A
-Follow-up TODOs: ninguno
+<!-- SYNC IMPACT REPORT
+Version change: 1.0.0 → 1.1.0
+Modified principles: principios previos I, II, IV y V (títulos originales no disponibles) → I. Arquitectura cliente-servidor y MVC; II. Código y documentación en español; III. Pruebas antes de implementación; IV. Calidad, regresión y rendimiento; V. Diseño trazable con UML.
+Added sections: Restricciones del sistema; Flujo de desarrollo y calidad.
+Removed sections: Ninguna.
+Follow-up TODOs: Ninguno. La fecha original de ratificación se recuperó de 001-app-movil-lsec/plan.md.
 -->
-
-# App_MIC_LSEC_con_SDD Constitution
+# LSECInterpret Constitution
 
 ## Core Principles
 
-### I. Reproducibilidad determinista (NON-NEGOTIABLE)
+### I. Arquitectura cliente-servidor y MVC
+LSECInterpret MUST mantener una arquitectura cliente-servidor: la aplicación móvil captura el video y se comunica con el backend en la nube mediante contratos documentados. El cliente móvil MUST organizar la interfaz, la lógica de interacción y el acceso a datos conforme a MVC. El backend MUST separar la recepción de datos, el pipeline de procesamiento, la inferencia y la respuesta. Esta separación permite evolucionar y verificar cada componente mediante límites claros.
 
-Todo entrenamiento y evaluación MUST ser reproducible: semilla fija registrada en la configuración,
-`split.json` persistido y dependencias con versiones fijadas. Dos ejecuciones con la misma
-configuración y semilla MUST producir métricas comparables (variación de macro-F1 menor al 1 %).
-Los artefactos MUST incluir `run_config.json` con el commit, la semilla y los hiperparámetros usados.
+### II. Código y documentación en español
+El código nuevo MUST usar español en nombres de variables, funciones, clases, módulos y comentarios escritos por el equipo. Toda funcionalidad, API, decisión técnica y configuración relevante MUST contar con documentación en español suficiente para instalarla, operarla y mantenerla. Se permiten términos impuestos por lenguajes, frameworks, bibliotecas y protocolos cuando sean necesarios para interoperar con ellos.
 
-**Rationale**: sin reproducibilidad no se puede auditar una mejora ni comparar arquitecturas.
+### III. Pruebas antes de implementación
+Antes de implementar cada funcionalidad, el equipo MUST definir sus pruebas y criterios de aceptación. Las pruebas MUST cubrir el comportamiento funcional y dar énfasis explícito a usabilidad y rendimiento. La implementación MUST demostrar que satisface los criterios establecidos antes de considerarse terminada. Este orden hace visibles los resultados esperados antes de comprometer el diseño en código.
 
-### II. Integridad del dataset y splits sin fuga
+### IV. Calidad, regresión y rendimiento
+Cada funcionalidad agregada MUST tener pruebas de regresión que comprueben que los flujos existentes siguen funcionando. El código MUST compilar antes de integrar o dar por terminada una funcionalidad; si no compila, el equipo MUST corregir el error y repetir las pruebas de regresión antes de continuar. Las mediciones de rendimiento MUST incluir latencia y tasa de procesamiento del pipeline y de la inferencia, con condiciones de evaluación documentadas. La aplicación MUST comunicar los errores recuperables de forma comprensible para las personas usuarias.
 
-Los datos de entrenamiento MUST provenir de `dataset_out/` generado por el pipeline 004, sin
-reprocesar video ni reaplicar filtros. Todas las variantes de un mismo `sample_id` MUST permanecer
-en el mismo split. Los splits MUST ser estratificados por clase y agrupados por muestra, y su
-composición MUST quedar registrada en `split.json`.
+### V. Diseño trazable con UML
+El diseño del sistema MUST incluir diagramas UML vigentes que describan, como mínimo, componentes y despliegue, además de los flujos o interacciones relevantes para cada funcionalidad. Las especificaciones, diagramas, pruebas y cambios de código MUST poder relacionarse entre sí mediante referencias verificables. Las decisiones arquitectónicas importantes MUST quedar documentadas con su motivo.
 
-**Rationale**: una fuga entre train/val/test infla las métricas y hace inválida la evaluación.
+## Restricciones del sistema
 
-### III. Contratos versionados y trazabilidad de artefactos
+El flujo de interpretación MUST documentar y preservar las etapas de captura de video, preprocesamiento con MediaPipe, preparación de datos, inferencia mediante red neuronal recurrente y respuesta al cliente. El módulo de glosario MUST acumular palabras o conceptos interpretados y aplicar las reglas documentadas de conexión con la sintaxis del español. Los contratos entre aplicación y backend MUST definir formatos, errores y límites relevantes para el rendimiento.
 
-Toda salida (glosario, métricas, configuración de corrida) MUST declarar `schema_version` y validarse
-contra un esquema JSON. El glosario MUST contener exactamente una entrada por clase, con `name` y
-`value` finitos. Cada corrida MUST producir un directorio identificable con modelo, historial,
-métricas, matriz de confusión y glosario.
+El procesamiento de video y los datos derivados MUST manejarse con controles que protejan la privacidad. Credenciales, videos identificables y datos personales MUST quedar fuera del control de versiones, salvo que exista una base autorizada y documentada para su inclusión. Las pruebas y demostraciones MUST preferir datos sintéticos o muestras autorizadas.
 
-**Rationale**: los artefactos son consumidos por otras fases (app móvil, interpretador) y deben ser
-estables y verificables.
+## Flujo de desarrollo y calidad
 
-### IV. Evaluación multicriterio
+Cada cambio MUST corresponder a una unidad lógica revisable y trazable a su especificación, pruebas y documentación. Los mensajes de commit MUST usar el formato `tipo(alcance): descripción` en imperativo y un tipo coherente con el cambio, por ejemplo `feat`, `fix`, `docs`, `refactor` o `test`. Los commits MUST excluir secretos, credenciales y datos personales.
 
-La evaluación MUST reportar, como mínimo: accuracy, precisión, recall, macro-F1, top-3 y **BLEU**
-(BLEU-1 a BLEU-4 con suavizado) calculado sobre las muestras de prueba, comparando la interpretación
-predicha con la referencia real. BLEU MUST reportarse por muestra y a nivel de corpus. Las métricas
-MUST desglosarse por clase y acompañarse de matriz de confusión.
-
-**Rationale**: la precisión por clase no captura qué tan cercana es la interpretación a la referencia
-contextual; BLEU aporta esa medida de similitud secuencial.
-
-### V. Reutilización y operación offline
-
-El paquete MUST ser una CLI Python offline, ejecutable en CPU, que consuma el dataset existente y no
-dependa de servicios externos ni de la app Android en esta fase. Se MUST reutilizar el contrato de
-`keypoints.json`/`metadata.json` del 004 y evitar duplicar lógica de captura o filtrado.
-
-**Rationale**: el objetivo es obtener un modelo entrenable y evaluable sin ampliar el alcance a
-infraestructura móvil.
-
-## Restricciones Adicionales
-
-- **Stack**: Python 3.11/3.12, TensorFlow/Keras, NumPy, OpenCV, Pydantic 2, scikit-learn, pytest.
-- **Datos**: variante `uniform` de `dataset_out/`, subsets `lexical_level` y `fruits_subset`.
-- **Modelo**: `ConvLSTM2D → CNN refinadora → softmax`.
-- **Salidas**: `best_model.keras`, `history.csv`, `metrics.json`, `confusion_matrix.png`,
-  `glosario.json`, `split.json`, `run_config.json`.
-- **Sin exportación móvil** en la versión 1; se evaluará TFLite/ONNX en una fase posterior.
-- **Privacidad**: no se usan embeddings biométricos ni identificación de personas.
-
-## Flujo de Desarrollo y Control
-
-El desarrollo sigue Spec-Driven Development con Spec Kit 1.2.0 y la extensión `metricas`.
-El orden obligatorio es: constitución → especificación → aclaración → plan → tareas → análisis →
-implementación. Cada fase MUST registrar su sesión de métricas y los commits MUST usar el ámbito
-`(005)` con trailer `Causa:` cuando se elimine o reescriba código. Una fase no MUST comenzar si la
-anterior no está aprobada.
+Antes de integrar un cambio, una revisión MUST comprobar el cumplimiento de esta constitución, la compilación y las pruebas definidas para la funcionalidad, incluidas las de regresión. Toda desviación MUST quedar justificada y aprobada en la revisión correspondiente. Los criterios de usabilidad y rendimiento, los dispositivos o entornos de evaluación y los resultados obtenidos MUST quedar registrados para que puedan repetirse.
 
 ## Governance
 
-Esta constitución prevalece sobre prácticas locales. Las enmiendas requieren documentación del
-cambio, justificación y actualización de la versión según semver (MAJOR: eliminación o
-redefinición de principios; MINOR: nuevo principio o guía sustancial; PATCH: aclaraciones).
-Toda revisión MUST verificar el cumplimiento de los cinco principios. La complejidad añadida
-MUST justificarse en `plan.md`; si un principio no puede cumplirse, se documenta la excepción y se
-aprueba antes de implementar.
+Esta constitución prevalece sobre prácticas de desarrollo que entren en conflicto con sus principios. Cualquier integrante del proyecto puede proponer una enmienda mediante un cambio documentado que incluya motivo, impacto, principios afectados y, cuando corresponda, plan de migración. La enmienda requiere revisión y aprobación de las personas responsables del proyecto antes de integrarse.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+La versión seguirá SemVer: MAJOR para cambios incompatibles en principios o reglas; MINOR para nuevos principios o ampliaciones materiales; PATCH para aclaraciones y correcciones sin cambio de obligaciones. Cada modificación aprobada MUST actualizar la versión, la fecha de última enmienda y este documento. El bloque temporal Sync Impact Report MUST retirarse antes de confirmar la constitución en un commit.
+
+Las revisiones de especificaciones, planes, cambios de código y documentación MUST comprobar el cumplimiento de esta constitución. La revisión MUST registrar incumplimientos y su resolución o justificación. Las pruebas MUST definirse antes de la implementación y su evidencia de ejecución MUST acompañar el cambio revisado.
+
+**Version**: 1.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-14

@@ -19,7 +19,9 @@
     "mode": "center",
     "aspect": "1:1",
     "output_size": [640, 640],
-    "letterbox": true
+    "letterbox": true,
+    "adaptive_margin": 0.15,
+    "adaptive_smoothing": 0.25
   },
   "mask": {
     "provider": "pose_bbox",

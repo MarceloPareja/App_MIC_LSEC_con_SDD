@@ -40,6 +40,8 @@ class CropConfig(BaseModel):
     aspect: str | None = None
     output_size: tuple[int, int] = (640, 640)
     letterbox: bool = True
+    adaptive_margin: float = 0.15
+    adaptive_smoothing: float = 0.25
 
     @model_validator(mode="after")
     def _validate_crop(self) -> CropConfig:
@@ -52,6 +54,10 @@ class CropConfig(BaseModel):
             _, _, w, h = self.rect
             if w <= 0 or h <= 0:
                 raise ValueError("crop.rect debe tener ancho y alto > 0")
+        if not 0.0 <= self.adaptive_margin <= 1.0:
+            raise ValueError("crop.adaptive_margin debe estar en [0, 1]")
+        if not 0.0 < self.adaptive_smoothing <= 1.0:
+            raise ValueError("crop.adaptive_smoothing debe estar en (0, 1]")
         return self
 
 
