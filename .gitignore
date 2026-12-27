@@ -196,6 +196,7 @@ http-client.private.env.json
 # Salidas de procesamiento y dataset generado
 dataset_out/
 dataset_out_*/
+/*dataset_out*/
 dataset_augmented/
 dataset_augmented_*/
 vision_pipeline/out/
