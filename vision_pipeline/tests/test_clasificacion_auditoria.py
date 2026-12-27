@@ -371,6 +371,43 @@ def test_uniform_ausente_o_invalido_excluye_antes_de_particionar(tmp_path: Path)
     assert resultado["clases"]["badea"]["motivos_exclusion"]["uniform_invalido"] == 1
 
 
+def test_variante_base_configurable_acepta_motion(tmp_path: Path):
+    esc = Escenario(tmp_path)
+    esc.crear_caso(
+        "solo_motion",
+        subset="fruits_subset",
+        class_label="Badea",
+        variantes=("motion",),
+    )
+    config = copy.deepcopy(CONFIG)
+    config["particiones"]["variante_base"] = "motion"
+
+    resultado = esc.auditar(config=config)
+
+    muestra = _por_clave(resultado)[("fruits_subset", "solo_motion")]
+    assert muestra["estado"] == "elegible"
+    assert "motion_ausente" not in muestra["motivos"]
+    assert "uniform_ausente" not in muestra["motivos"]
+
+
+def test_variante_base_ausente_informa_la_variante_configurada(tmp_path: Path):
+    esc = Escenario(tmp_path)
+    esc.crear_caso(
+        "solo_motion",
+        subset="fruits_subset",
+        class_label="Badea",
+        variantes=("motion",),
+    )
+    config = copy.deepcopy(CONFIG)
+    config["particiones"]["variante_base"] = "quality"
+
+    resultado = esc.auditar(config=config)
+
+    motivos = _motivos(resultado, "fruits_subset", "solo_motion")
+    assert "quality_ausente" in motivos
+    assert "uniform_ausente" not in motivos
+
+
 def test_colision_entre_subconjuntos_requiere_equivalencia_revisada(tmp_path: Path):
     esc = Escenario(tmp_path)
     esc.crear_caso(

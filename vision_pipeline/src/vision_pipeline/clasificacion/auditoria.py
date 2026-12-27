@@ -128,22 +128,29 @@ def _leer_manifiestos(
     return registros, duplicados, errores
 
 
-def _validar_uniforme(
+def _validar_variante(
     filas: list[dict[str, Any]],
     raiz_salidas: Path,
+    variante_base: str,
 ) -> tuple[bool, str | None]:
-    """Comprueba que exista uniform y sea estructuralmente válido."""
+    """Comprueba que exista la variante base y sea estructuralmente válida."""
 
-    candidatas = [f for f in filas if f.get("variant") == "uniform"]
+    candidatas = [f for f in filas if f.get("variant") == variante_base]
     if not candidatas:
-        return False, "uniform_ausente"
+        return False, f"{variante_base}_ausente"
     fila = candidatas[0]
     try:
         ruta_kp = resolver_ruta_segura(
-            fila["keypoints_path"], raiz_salidas, debe_existir=True, descripcion="keypoints uniform"
+            fila["keypoints_path"],
+            raiz_salidas,
+            debe_existir=True,
+            descripcion=f"keypoints {variante_base}",
         )
         ruta_meta = resolver_ruta_segura(
-            fila["metadata_path"], raiz_salidas, debe_existir=True, descripcion="metadata uniform"
+            fila["metadata_path"],
+            raiz_salidas,
+            debe_existir=True,
+            descripcion=f"metadata {variante_base}",
         )
         cargar_metadatos(ruta_meta, raiz_salidas)
         secuencia = cargar_keypoints(
@@ -151,13 +158,22 @@ def _validar_uniforme(
             raiz_salidas,
             sample_id=str(fila["sample_id"]),
             subset=str(fila["subset"]),
-            variante="uniform",
+            variante=variante_base,
         )
         if not 10 <= len(secuencia.cuadros) <= 15:
-            return False, "uniform_invalido"
+            return False, f"{variante_base}_invalido"
         return True, None
     except Exception:
-        return False, "uniform_invalido"
+        return False, f"{variante_base}_invalido"
+
+
+def _validar_uniforme(
+    filas: list[dict[str, Any]],
+    raiz_salidas: Path,
+) -> tuple[bool, str | None]:
+    """Compatibilidad para consumidores que mantienen la política 006."""
+
+    return _validar_variante(filas, raiz_salidas, "uniform")
 
 
 class _UnionFind:
@@ -264,13 +280,14 @@ def auditar_dataset(
     filas = cargar_indice(raiz, ruta_indice=ruta_indice, validar_existencia=False)
     if max_muestras is not None:
         filas = filas[: max(0, int(max_muestras))]
-    # Pre-scan de uniform por (subset, sample_id).
+    variante_base = str(datos_config.get("particiones", {}).get("variante_base", "uniform"))
+    # Pre-scan de la variante base por (subset, sample_id).
     filas_por_muestra: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for fila in filas:
         filas_por_muestra[(str(fila.get("subset")), str(fila.get("sample_id")))].append(fila)
-    uniforme_cache: dict[tuple[str, str], tuple[bool, str | None]] = {}
+    variante_base_cache: dict[tuple[str, str], tuple[bool, str | None]] = {}
     for clave, grupo_filas in filas_por_muestra.items():
-        uniforme_cache[clave] = _validar_uniforme(grupo_filas, raiz)
+        variante_base_cache[clave] = _validar_variante(grupo_filas, raiz, variante_base)
 
     muestras: list[Muestra] = []
     for fila in filas:
@@ -392,10 +409,12 @@ def auditar_dataset(
                     and slugificar(muestra.class_label) != muestra.label_clean
                 ):
                     motivos.append("etiqueta_inconsistente")
-        # Verificar uniform.
-        uniforme_ok, uniforme_motivo = uniforme_cache.get((subset, sample_id), (False, "uniform_ausente"))
-        if not uniforme_ok and uniforme_motivo and uniforme_motivo not in motivos:
-            motivos.append(uniforme_motivo)
+        # Verificar la variante base declarada por la configuración.
+        variante_ok, variante_motivo = variante_base_cache.get(
+            (subset, sample_id), (False, f"{variante_base}_ausente")
+        )
+        if not variante_ok and variante_motivo and variante_motivo not in motivos:
+            motivos.append(variante_motivo)
         # Verificar video original y hash.
         if metadata is not None and metadata.get("video_path"):
             try:
