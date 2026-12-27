@@ -79,6 +79,25 @@ python -m vision_pipeline run --config config/app_holistic.json --source input.m
 `build-dataset` procesa solo videos etiquetados a nivel de glosa (`lexical_level` y
 `LSecFruits_subset`), analiza landmarks 3D y genera cuatro variantes de muestreo por muestra.
 
+## Flujos de entrenamiento y procesamiento
+
+La guía de configuración, instalación y ejecución del clasificador está en
+[CONFIG_ENTRENAMIENTO.md](../CONFIG_ENTRENAMIENTO.md). Los informes generados quedan bajo
+`ejecuciones-modelo/` y usan [una plantilla versionada](../ejecuciones-modelo/PLANTILLA_INFORME.md).
+
+Desde `vision_pipeline/`, valida y ejecuta el entrenamiento:
+
+```powershell
+python -m vision_pipeline flujo-entrenamiento --config config/flujo_entrenamiento.json
+```
+
+Para procesar un video con un paquete entrenado:
+
+```powershell
+python -m vision_pipeline flujo-procesamiento --config config/flujo_procesamiento.json `
+  --paquete out/glosas/paquete --video test_videos/ejemplo.mp4
+```
+
 ```powershell
 # Validar la configuración del dataset
 python -m vision_pipeline validate-config --config config/dataset.json

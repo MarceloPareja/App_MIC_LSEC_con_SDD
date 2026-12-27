@@ -6,7 +6,7 @@
     "salida": "../out/entrenamiento/007/dataset",
     "subconjuntos": ["lexical_level", "fruits_subset"]
   },
-  "muestreo": {"estrategia": "uniform"},
+  "muestreo": {"estrategia": "motion"},
   "aumentacion": {
     "tecnicas": ["espejado_horizontal", "rotacion_ligera"],
     "parametros": {
@@ -25,8 +25,8 @@
     "minimo_videos": 2,
     "semilla": 42,
     "regla": "proporciones",
-    "proporciones": {"entrenamiento": 0.7, "validacion": 0.15, "prueba": 0.15},
-    "variante_base": "uniform"
+    "proporciones": {"entrenamiento": 0.8, "validacion": 0.05, "prueba": 0.15},
+    "variante_base": "motion"
   },
   "salida": {
     "directorio": "../out/entrenamiento/007",

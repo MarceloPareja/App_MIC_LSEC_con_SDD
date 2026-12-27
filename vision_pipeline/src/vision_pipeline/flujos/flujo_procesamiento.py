@@ -25,6 +25,7 @@ from ..clasificacion.datos import (
 )
 from .comun import (
     ESQUEMA_FLUJO_ENTRENAMIENTO,
+    VERSION_NORMALIZACION,
     ErrorConfiguracion,
     ErrorProcesamiento,
     construir_filtros,
@@ -148,6 +149,12 @@ def validar_paquete_procesamiento(ruta_paquete: str | Path) -> dict[str, Any]:
     if not isinstance(normalizacion, dict):
         raise ErrorProcesamiento(
             "El bloque flujo_entrenamiento no declara normalizacion válida"
+        )
+    version_normalizacion = normalizacion.get("version_normalizacion")
+    if version_normalizacion != VERSION_NORMALIZACION:
+        raise ErrorProcesamiento(
+            "version_normalizacion incompatible: "
+            f"{version_normalizacion!r}; se espera {VERSION_NORMALIZACION!r}"
         )
 
     # Reconstruir la configuración de dataset exactamente como se registró.
@@ -703,12 +710,17 @@ def procesar_stream(
     contexto = validar_paquete_procesamiento(ruta_paquete)
     solicitud = solicitud_id or nuevo_solicitud_id("stream")
     ventana_s = float(config_proc.stream.ventana_s)
-    trabajo = _directorio_trabajo(contexto, config_proc, base_dir=base, solicitud_id=solicitud)
     maximo = None if max_ventanas is None else max(0, int(max_ventanas))
     if maximo == 0:
-        shutil.rmtree(trabajo, ignore_errors=True)
         return []
     captura = _abrir_stream(fuente)
+    try:
+        trabajo = _directorio_trabajo(
+            contexto, config_proc, base_dir=base, solicitud_id=solicitud
+        )
+    except BaseException:
+        captura.release()
+        raise
     try:
         fps = float(captura.get(cv2.CAP_PROP_FPS) or 0.0)
         if not math.isfinite(fps) or fps <= 0:
