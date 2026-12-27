@@ -9,12 +9,6 @@ import sys
 from pathlib import Path
 
 from .config import load_config
-from .dataset.builder import DatasetBuilder
-from .dataset.config import load_dataset_config
-from .dataset.inspect import inspect_dataset
-from .filters import available_filters, create_filter
-from .pipeline import VideoPipeline
-from .render import load_skeleton_config
 
 logger = logging.getLogger("vision_pipeline")
 
@@ -46,6 +40,8 @@ def _add_common_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _run_pipeline(args: argparse.Namespace) -> int:
+    from .pipeline import VideoPipeline
+
     config = load_config(args.config)
     if getattr(args, "debug_skeleton", False):
         if getattr(args, "no_video", False):
@@ -109,6 +105,9 @@ def _validate(args: argparse.Namespace) -> int:
             payload = {}
         if isinstance(payload, dict) and "dataset" in payload:
             return _validate_dataset(args)
+    from .filters import available_filters, create_filter
+    from .render import load_skeleton_config
+
     config = load_config(args.config)
     for filter_config in config.filters:
         if filter_config.enabled:
@@ -135,6 +134,9 @@ EXPECTED_FILTER_ORDER = ["gaussian", "saturation", "grayscale", "focus"]
 
 
 def _validate_dataset(args: argparse.Namespace) -> int:
+    from .dataset.config import load_dataset_config
+    from .filters import create_filter
+
     config = load_dataset_config(args.config)
     for filter_config in config.filters:
         if filter_config.enabled:
@@ -160,6 +162,9 @@ def _csv_list(value: str | None) -> list[str] | None:
 
 
 def _build_dataset(args: argparse.Namespace) -> int:
+    from .dataset.builder import DatasetBuilder
+    from .dataset.config import load_dataset_config
+
     config = load_dataset_config(args.config)
     builder = DatasetBuilder(config)
     result = builder.build(
@@ -187,6 +192,8 @@ def _build_dataset(args: argparse.Namespace) -> int:
 
 
 def _inspect_dataset(args: argparse.Namespace) -> int:
+    from .dataset.inspect import inspect_dataset
+
     result = inspect_dataset(args.root, schema_dir=args.schema_dir)
     payload = {
         "ok": result.ok,
@@ -277,6 +284,45 @@ def _flujo_procesamiento(args: argparse.Namespace) -> int:
         destino.write_text("\n".join(lineas) + ("\n" if lineas else ""), encoding="utf-8")
     for linea in lineas:
         print(linea)
+    return 0
+
+
+def _etapa(args: argparse.Namespace) -> int:
+    from .etapas.configuracion import cargar_config_etapas
+
+    config = cargar_config_etapas(args.config)
+    base_dir = args.base_dir
+    comando = args.etapa
+    if comando == "extraer":
+        from .etapas.preprocesamiento import ejecutar_preprocesamiento
+
+        resultado = ejecutar_preprocesamiento(
+            config, base_dir=base_dir, config_path=args.config
+        )
+    elif comando == "aumentar":
+        from .etapas.aumentacion import ejecutar_aumentacion
+
+        resultado = ejecutar_aumentacion(
+            config, base_dir=base_dir, config_path=args.config
+        )
+    elif comando == "entrenar":
+        from .etapas.entrenamiento import ejecutar_entrenamiento
+
+        resultado = ejecutar_entrenamiento(
+            config, base_dir=base_dir, config_path=args.config
+        )
+    elif comando == "inferir":
+        from .etapas.inferencia import ejecutar_inferencia
+
+        resultado = ejecutar_inferencia(
+            config,
+            base_dir=base_dir,
+            config_path=args.config,
+            videos=[args.video] if args.video else None,
+        )
+    else:  # pragma: no cover - argparse restringe las opciones
+        raise ValueError(f"Etapa desconocida: {comando!r}")
+    print(json.dumps(resultado, ensure_ascii=False, indent=2, default=str))
     return 0
 
 
@@ -383,6 +429,34 @@ def build_parser() -> argparse.ArgumentParser:
         "--salida", default=None, help="Archivo JSON/JSONL o directorio de salida"
     )
     flujo_procesamiento_parser.set_defaults(handler=_flujo_procesamiento)
+
+    etapa_parser = subparsers.add_parser(
+        "etapa",
+        help="Ejecuta una de las cuatro etapas del pipeline local (008)",
+    )
+    etapa_parser.add_argument("--config", default="config/etapas.json")
+    etapa_parser.add_argument(
+        "--base-dir",
+        default=None,
+        help="Directorio base para resolver rutas relativas (por defecto cwd)",
+    )
+    etapa_subparsers = etapa_parser.add_subparsers(dest="etapa", required=True)
+    for nombre, ayuda in (
+        ("extraer", "Preprocesa videos y extrae frames/keypoints en dataset_out"),
+        ("aumentar", "Aumenta y particiona dataset_out en dataset_augmented"),
+        ("entrenar", "Entrena y exporta el clasificador en out/entrenamiento"),
+        ("inferir", "Ejecuta inferencia local en out/inferencia"),
+    ):
+        sub = etapa_subparsers.add_parser(nombre, help=ayuda)
+        sub.add_argument("--config", default=argparse.SUPPRESS)
+        sub.add_argument("--base-dir", default=argparse.SUPPRESS)
+        if nombre == "inferir":
+            sub.add_argument(
+                "--video",
+                default=None,
+                help="Video externo a inferir",
+            )
+    etapa_parser.set_defaults(handler=_etapa)
     return parser
 
 

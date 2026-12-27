@@ -255,15 +255,44 @@ class InterpreteTFLite:
     """Envoltorio mínimo del intérprete local de TensorFlow Lite."""
 
     def __init__(self, ruta_modelo: str | Path) -> None:
-        try:
-            import tensorflow as tf
-        except ImportError as error:  # pragma: no cover - depende del entorno
+        self._runtime: str = ""
+        interprete = None
+        errores: list[str] = []
+        # Primero el runtime TFLite ligero (entorno de inferencia sin
+        # TensorFlow); se conserva ``tensorflow.lite`` como último recurso
+        # para entornos de desarrollo que solo tengan TensorFlow instalado.
+        for modulo, nombre in (
+            ("ai_edge_litert.interpreter", "ai-edge-litert"),
+            ("tflite_runtime.interpreter", "tflite-runtime"),
+            ("tensorflow.lite", "tensorflow"),
+        ):
+            try:
+                import importlib
+
+                cargado = importlib.import_module(modulo)
+                clase = getattr(cargado, "Interpreter", None)
+                if clase is None:
+                    errores.append(f"{nombre}: sin Interpreter")
+                    continue
+                interprete = clase(model_path=str(ruta_modelo))
+                self._runtime = nombre
+                break
+            except Exception as error:  # noqa: BLE001 - se prueban alternativas
+                errores.append(f"{nombre}: {error}")
+        if interprete is None:
             raise ErrorPaquete(
-                "TensorFlow no está instalado para cargar el intérprete TFLite local"
-            ) from error
-        self._tf = tf
-        self._interprete = tf.lite.Interpreter(model_path=str(ruta_modelo))
+                "No hay un intérprete TFLite disponible; instala el runtime "
+                "ligero con 'pip install -e \".[inferencia]\"' (ai-edge-litert). "
+                "Detalle: " + "; ".join(errores)
+            )
+        self._interprete = interprete
         self._interprete.allocate_tensors()
+
+    @property
+    def runtime(self) -> str:
+        """Nombre del runtime TFLite efectivamente usado."""
+
+        return self._runtime
 
     def get_input_details(self) -> list[dict[str, Any]]:
         return list(self._interprete.get_input_details())

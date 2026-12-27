@@ -1,0 +1,7 @@
+# Etapa 4: inferencia con runtime TFLite ligero y captura de video.
+# Generar lock con: pip-compile --generate-hashes requirements/inferencia.in
+numpy>=1.26,<3.0
+pydantic>=2.6,<3.0
+opencv-contrib-python>=4.9,<5.0
+mediapipe>=0.10.14,<2.0
+ai-edge-litert>=1.2

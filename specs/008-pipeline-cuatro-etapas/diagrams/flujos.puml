@@ -1,0 +1,64 @@
+@startuml FlujoPipelineCuatroEtapas
+skinparam defaultFontName SansSerif
+actor Operador
+participant "CLI" as CLI
+participant "Manifiestos" as Man
+participant "Bloqueo por salida" as Lock
+participant "Preprocesamiento" as Pre
+participant "Aumentación/particionado" as Aug
+participant "Entrenamiento" as Ent
+participant "Inferencia" as Inf
+database "dataset_out" as DOut
+database "dataset_augmented" as DAug
+database "out/entrenamiento" as OEnt
+database "out/inferencia" as OInf
+
+Operador -> CLI : etapa extraer
+CLI -> Pre : validar configuración y ruta autorizada
+Pre -> Lock : adquirir <salida>.lock atómicamente
+alt lock ocupado
+  Pre --> Operador : error salida_en_uso sin modificar salida
+else lock adquirido
+  Pre -> DOut : escribir pasada nueva en temporal
+  alt pasada válida
+    Pre -> DOut : sustituir dataset_out al final
+    Pre -> Pre : medir latencia y tasa
+    Pre -> Man : manifest completado con rendimiento
+  else fallo o interrupción
+    Pre -> DOut : conservar pasada anterior
+    Pre -> Man : manifest fallido o incompleto
+  end
+  Pre -> Lock : liberar bloqueo
+end
+
+Operador -> CLI : etapa aumentar
+CLI -> Aug : validar manifest de dataset_out
+Aug -> DOut : leer muestras y origin_id
+Aug -> Aug : particionar por grupos de origen
+Aug -> DAug : original en todos los splits
+Aug -> DAug : variantes aumentadas solo en entrenamiento
+Aug -> Man : manifest con splits, hashes y gráficos
+
+Operador -> CLI : etapa entrenar
+CLI -> Ent : validar manifest y perfil CPU/GPU
+Ent -> DAug : consumir split de entrenamiento y validación
+Ent -> Ent : validar perfil, plataforma y GPU visible
+Ent -> OEnt : entrenar y exportar modelo, informe y gráficas
+Ent -> Man : manifest con perfil y versiones efectivas
+alt exportación fallida
+  Ent -> Man : fallido sin paquete parcial
+end
+
+Operador -> CLI : etapa inferir --video externo
+CLI -> Inf : validar manifest y contrato de modelo
+Inf -> Lock : adquirir <salida>.lock atómicamente
+alt lock ocupado
+  Inf --> Operador : error salida_en_uso sin modificar salida
+else lock adquirido
+  Inf -> OEnt : verificar hash y cargar paquete TFLite compatible
+  Inf -> OInf : inferir video externo con runtime TFLite ligero
+  Inf -> Inf : medir latencia y tasa
+  Inf -> Man : manifest con modelo, video, resultado y rendimiento
+  Inf -> Lock : liberar bloqueo
+end
+@enduml

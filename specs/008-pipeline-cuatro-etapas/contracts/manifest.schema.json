@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsec.local/contracts/pipeline/manifest-1.0.schema.json",
+  "title": "Manifest de etapa del pipeline",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "stage",
+    "status",
+    "started_at",
+    "inputs",
+    "outputs",
+    "configuration",
+    "dependencies"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "stage": {
+      "enum": ["preprocesamiento", "aumentacion", "entrenamiento", "inferencia"]
+    },
+    "status": {
+      "enum": ["en_progreso", "completado", "fallido", "incompleto"]
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entradaSalida" }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entradaSalida" }
+    },
+    "configuration": { "type": "object" },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "error": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "rendimiento": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "unidad",
+        "latencia_ms_media",
+        "latencia_ms_p95",
+        "tasa_unidad_s",
+        "condiciones"
+      ],
+      "properties": {
+        "unidad": { "enum": ["muestra", "video", "frame"] },
+        "latencia_ms_media": { "type": "number", "minimum": 0 },
+        "latencia_ms_p95": { "type": "number", "minimum": 0 },
+        "tasa_unidad_s": { "type": "number", "exclusiveMinimum": 0 },
+        "condiciones": {
+          "type": "object",
+          "required": ["equipo", "sistema_operativo", "descripcion_carga"],
+          "properties": {
+            "equipo": { "type": "string", "minLength": 1 },
+            "sistema_operativo": { "type": "string", "minLength": 1 },
+            "descripcion_carga": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["status"],
+        "properties": { "status": { "const": "en_progreso" } }
+      },
+      "then": {
+        "required": ["finished_at", "error"],
+        "properties": {
+          "finished_at": { "type": "null" },
+          "error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["status"],
+        "properties": { "status": { "const": "completado" } }
+      },
+      "then": {
+        "required": ["finished_at", "error"],
+        "properties": {
+          "finished_at": { "type": "string", "format": "date-time" },
+          "error": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["status"],
+        "properties": { "status": { "enum": ["fallido", "incompleto"] } }
+      },
+      "then": {
+        "required": ["finished_at", "error"],
+        "properties": {
+          "finished_at": { "type": "string", "format": "date-time" },
+          "error": { "type": "object" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["stage", "status"],
+        "properties": {
+          "stage": { "enum": ["preprocesamiento", "inferencia"] },
+          "status": { "const": "completado" }
+        }
+      },
+      "then": {
+        "required": ["rendimiento"],
+        "properties": {
+          "rendimiento": { "type": "object" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "entradaSalida": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![A-Za-z]:)(?!.*:)(?![/\\\\])(?!.*\\\\)(?!.*//)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*/$).+$"
+        },
+        "kind": {
+          "enum": ["archivo", "directorio", "video", "dataset", "paquete", "manifest"]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "rutas": {
+    "base": "..",
+    "preprocesamiento": {
+      "entrada": "../dataset",
+      "salida": "../dataset_out"
+    },
+    "aumentacion": {
+      "entrada": "../dataset_out",
+      "salida": "../dataset_augmented"
+    },
+    "entrenamiento": {
+      "entrada": "../dataset_augmented",
+      "salida": "../out/entrenamiento"
+    },
+    "inferencia": {
+      "entrada": "../out/entrenamiento",
+      "salida": "../out/inferencia"
+    }
+  },
+  "preprocesamiento": {
+    "dataset_config": "config/dataset.json",
+    "estrategia": "motion",
+    "subconjuntos": ["lexical_level", "fruits_subset"],
+    "max_videos": null
+  },
+  "aumentacion": {
+    "tecnicas": ["espejado_horizontal", "rotacion_ligera"],
+    "parametros": {
+      "rotacion_ligera": {"angulo_max_grados": 14.0}
+    },
+    "semilla": 42,
+    "graficos": true,
+    "particiones": {
+      "minimo_videos": 2,
+      "semilla": 42,
+      "regla": "proporciones",
+      "proporciones": {
+        "entrenamiento": 0.8,
+        "validacion": 0.05,
+        "prueba": 0.15
+      },
+      "variante_base": "motion"
+    }
+  },
+  "entrenamiento": {
+    "perfil": "cpu",
+    "config_clasificacion": "config/clasificacion.json",
+    "epocas": 20,
+    "lote": 8,
+    "tasa_aprendizaje": 0.001,
+    "modo": "puntos",
+    "version_modelo": "glosas-1",
+    "semilla": 42,
+    "graficos": true
+  },
+  "inferencia": {
+    "estrategia": "motion",
+    "videos": []
+  }
+}

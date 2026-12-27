@@ -196,6 +196,8 @@ http-client.private.env.json
 # Salidas de procesamiento y dataset generado
 dataset_out/
 dataset_out_*/
+dataset_augmented/
+dataset_augmented_*/
 vision_pipeline/out/
 
 # Videos externos de prueba (solo se versiona la carpeta)
@@ -212,6 +214,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv-*/
 venv/
 .pytest_cache/
 .ruff_cache/

@@ -1,0 +1,6 @@
+# Etapa 3 (perfil CPU): entrenamiento y exportación TFLite.
+# Generar lock con: pip-compile --generate-hashes requirements/entrenamiento-cpu.in
+numpy>=1.26,<2.2
+pydantic>=2.6,<3.0
+tensorflow>=2.22,<2.23
+keras>=3.11,<4

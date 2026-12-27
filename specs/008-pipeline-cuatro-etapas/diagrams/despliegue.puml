@@ -1,0 +1,31 @@
+@startuml DesplieguePipelineCuatroEtapas
+skinparam defaultFontName SansSerif
+
+node "Máquina local" {
+  node "Entorno preprocesamiento\nPython 3.11–3.13" as EnvPre {
+    component "Extra preprocesamiento\nMediaPipe + OpenCV" as ExtraPre
+  }
+  node "Entorno aumentación\nPython 3.11–3.13" as EnvAug {
+    component "Extra aumentacion\nNumPy + Matplotlib" as ExtraAug
+  }
+  node "Entorno entrenamiento CPU\nWindows / Linux" as EnvCpu {
+    component "Extra entrenamiento-cpu\nTensorFlow CPU 2.22.x + Keras" as ExtraCpu
+  }
+  node "Entorno entrenamiento GPU\nSolo Linux + CUDA 13" as EnvGpu {
+    component "Extra entrenamiento-gpu\nTensorFlow CUDA 13 2.22.x + Keras" as ExtraGpu
+  }
+  node "Entorno inferencia\nPython 3.11–3.13" as EnvInf {
+    component "Extra inferencia\nRuntime TFLite ligero" as ExtraInf
+  }
+  database "Salidas locales ignoradas por Git\ndataset_out/ · dataset_augmented/ · out/" as Salidas
+}
+
+note bottom of EnvCpu : Perfil por defecto
+note bottom of EnvGpu : Requiere GPU visible;\nno hace fallback silencioso
+note bottom of ExtraCpu : `clasificacion` queda como\nlegado y no se usa en 008
+EnvPre --> Salidas
+EnvAug --> Salidas
+EnvCpu --> Salidas
+EnvGpu --> Salidas
+EnvInf --> Salidas
+@enduml

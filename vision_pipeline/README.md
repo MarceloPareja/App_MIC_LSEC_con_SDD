@@ -18,6 +18,65 @@ Por defecto apunta a **≥15 FPS** (se recomienda ≥20 para tener margen).
 - GPU opcional. El pipeline incluye ruta CPU.
 - En Windows se recomienda ejecutar desde PowerShell con el entorno virtual activado.
 
+## Flujo manual en cuatro entornos aislados
+
+La funcionalidad 008 permite ejecutar las etapas por separado. Cada entorno se crea desde
+`vision_pipeline/` y se instala con un solo perfil. Los archivos `.lock` fijan las versiones y
+hashes para instalaciones reproducibles:
+
+| Etapa | Perfil | Salida |
+|---|---|---|
+| Preprocesar y extraer una sola estrategia | `preprocesamiento` | `../dataset_out/` |
+| Aumentar, graficar y particionar | `aumentacion` | `../dataset_augmented/` |
+| Entrenar y exportar | `entrenamiento-cpu` o `entrenamiento-gpu` | `../out/entrenamiento/` |
+| Inferir videos externos | `inferencia` | `../out/inferencia/` |
+
+Ejemplo para crear los cuatro entornos en Windows:
+
+```powershell
+py -3.11 -m venv .venv-preprocesamiento
+py -3.11 -m venv .venv-aumentacion
+py -3.11 -m venv .venv-entrenamiento
+py -3.11 -m venv .venv-inferencia
+```
+
+Activar cada entorno por separado e instalar su lock (desde `vision_pipeline/`):
+
+```powershell
+.\.venv-preprocesamiento\Scripts\Activate.ps1
+python -m pip install --require-hashes -r requirements/preprocesamiento.lock
+python -m pip install --no-deps -e .
+```
+
+Repetir con `aumentacion.lock`, `entrenamiento-cpu.lock` y `inferencia.lock` en los otros
+entornos. El perfil GPU está destinado a Linux con CUDA 13 y usa `entrenamiento-gpu.lock`.
+No instalar dos perfiles de entrenamiento en un mismo entorno.
+
+Para verificar los locks y el arranque del CLI en venv temporales limpios, desde esta carpeta:
+
+```powershell
+python scripts/verificar_entornos.py
+python scripts/verificar_entornos.py --perfil inferencia
+```
+
+Cuando se seleccionan juntos `entrenamiento-cpu` e `inferencia`, el verificador también
+convierte los modelos sintéticos `puntos` y `regiones` y los carga con `ai-edge-litert`.
+
+```powershell
+python -m vision_pipeline etapa extraer --config config/etapas.json
+python -m vision_pipeline etapa aumentar --config config/etapas.json
+python -m vision_pipeline etapa entrenar --config config/etapas.json
+python -m vision_pipeline etapa inferir --config config/etapas.json --video ..\test_videos\ejemplo.mp4
+```
+
+Cada salida contiene `manifest.json` con estado, hashes, dependencias y configuración efectiva.
+La etapa de extracción reemplaza `dataset_out` al iniciar una pasada. Aumentación conserva la
+variante original, crea las variantes solicitadas, grafica landmarks y segmentos sobre ejes
+cartesianos, y mantiene cada origen en un único split. Entrenamiento registra epochs y learning
+rate en su informe. Inferencia valida el manifest y el paquete entrenado antes de procesar el
+video. Las salidas incompletas dejan un manifest de fallo/incompleto fuera de la carpeta
+publicada.
+
 ## Instalación
 
 ```powershell

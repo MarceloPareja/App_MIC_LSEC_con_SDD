@@ -1,0 +1,5 @@
+# Etapa 2: aumentación geométrica, particiones y gráficos.
+# Generar lock con: pip-compile --generate-hashes requirements/aumentacion.in
+numpy>=1.26,<3.0
+pydantic>=2.6,<3.0
+matplotlib>=3.8,<4

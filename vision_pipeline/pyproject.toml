@@ -5,17 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vision-pipeline"
 version = "0.1.0"
-description = "Pipeline de video con blur gaussiano (TensorFlow), MediaPipe y esqueleto configurable por JSON."
+description = "Pipeline de video en cuatro etapas: preprocesamiento, aumentación, entrenamiento e inferencia."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = { text = "MIT" }
 authors = [{ name = "Proyecto LSEC" }]
 dependencies = [
     "numpy>=1.26,<3.0",
-    "opencv-contrib-python>=4.9,<5.0",
     "pydantic>=2.6,<3.0",
-    "tensorflow>=2.16,<3.0",
-    "mediapipe>=0.10.14,<2.0",
 ]
 
 [project.optional-dependencies]
@@ -24,7 +21,34 @@ dev = [
     "pytest-cov==5.0.0",
     "jsonschema==4.23.0",
 ]
-# Entorno de entrenamiento Python 3.11 con versiones fijadas.
+# Etapa 1: extracción de frames y keypoints (MediaPipe/OpenCV).
+preprocesamiento = [
+    "opencv-contrib-python>=4.9,<5.0",
+    "mediapipe>=0.10.14,<2.0",
+]
+# Etapa 2: aumentación geométrica, particiones y gráficos.
+aumentacion = [
+    "numpy>=1.26,<3.0",
+    "matplotlib>=3.8,<4",
+]
+# Etapa 3: entrenamiento y exportación TFLite (perfiles excluyentes).
+entrenamiento-cpu = [
+    "tensorflow>=2.22,<2.23",
+    "keras>=3.11,<4",
+    "numpy>=1.26,<2.2",
+]
+entrenamiento-gpu = [
+    "tensorflow-cuda13[and-cuda]>=2.22.1,<2.23; sys_platform == 'linux'",
+    "keras>=3.11,<4",
+    "numpy>=1.26,<2.2",
+]
+# Etapa 4: inferencia con runtime TFLite ligero y captura de video.
+inferencia = [
+    "opencv-contrib-python>=4.9,<5.0",
+    "mediapipe>=0.10.14,<2.0",
+    "ai-edge-litert>=1.2",
+]
+# Entorno de entrenamiento legado de las funcionalidades 006/007 (no usar en 008).
 clasificacion = [
     "tensorflow==2.16.1",
     "keras==3.3.3",

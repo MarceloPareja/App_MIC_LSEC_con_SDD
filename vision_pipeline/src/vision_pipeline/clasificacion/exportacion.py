@@ -57,19 +57,39 @@ def _silenciar_salida_nativa() -> Iterator[None]:
 
 
 def convertir_a_tflite(modelo: tf.keras.Model) -> bytes:
-    """Convierte el modelo Keras a float32 usando solo operadores integrados."""
+    """Convierte el modelo Keras a float32 usando solo operadores integrados.
 
-    converter = tf.lite.TFLiteConverter.from_keras_model(modelo)
-    converter.optimizations = []
-    converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS]
-    try:
-        with _silenciar_salida_nativa():
-            return bytes(converter.convert())
-    except Exception as error:
-        raise RuntimeError(
-            "La conversión TFLite con operadores integrados falló; "
-            "no se publica un artefacto que requiera Flex: " + str(error)
-        ) from error
+    En Windows con Keras 3 la conversión directa ``from_keras_model`` puede
+    abortar el proceso nativo del conversor (fallo MLIR al trazar variables).
+    Para evitarlo se exporta primero el modelo a un SavedModel temporal y se
+    convierte desde ahí con ``from_saved_model``, que congela las variables de
+    forma explícita y funciona tanto en Windows como en Linux.
+    """
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="vp-tflite-") as directorio:
+        ruta_saved_model = Path(directorio) / "modelo"
+        try:
+            with _silenciar_salida_nativa():
+                try:
+                    modelo.export(str(ruta_saved_model))
+                except Exception:  # noqa: BLE001 - se intenta la ruta directa
+                    converter = tf.lite.TFLiteConverter.from_keras_model(modelo)
+                else:
+                    converter = tf.lite.TFLiteConverter.from_saved_model(
+                        str(ruta_saved_model)
+                    )
+                converter.optimizations = []
+                converter.target_spec.supported_ops = [
+                    tf.lite.OpsSet.TFLITE_BUILTINS
+                ]
+                return bytes(converter.convert())
+        except Exception as error:
+            raise RuntimeError(
+                "La conversión TFLite con operadores integrados falló; "
+                "no se publica un artefacto que requiera Flex: " + str(error)
+            ) from error
 
 
 def _firmas_entrada(modo: str, dimension: int, tamano_region: int = 32) -> list[dict[str, Any]]:

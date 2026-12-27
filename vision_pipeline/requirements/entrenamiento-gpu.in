@@ -1,0 +1,6 @@
+# Etapa 3 (perfil GPU): solo Linux con CUDA 13 y GPU visible.
+# Generar lock con: pip-compile --generate-hashes requirements/entrenamiento-gpu.in
+numpy>=1.26,<2.2
+pydantic>=2.6,<3.0
+keras>=3.11,<4
+tensorflow-cuda13[and-cuda]>=2.22.1,<2.23; sys_platform == 'linux'

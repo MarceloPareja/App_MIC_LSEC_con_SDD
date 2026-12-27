@@ -18,6 +18,9 @@ models/*.tflite
 # Salidas del pipeline
 out/
 benchmarks/out/
+dataset_augmented/
+dataset_augmented_*/
+.venv-*/
 *.mp4
 *.jsonl
 !config/**/*.json

@@ -1,0 +1,59 @@
+@startuml ComponentesPipelineCuatroEtapas
+left to right direction
+skinparam componentStyle rectangle
+skinparam defaultFontName SansSerif
+
+actor "Persona operadora" as Operador
+component "CLI vision_pipeline" as CLI
+component "Configuración de etapas\nconfig/etapas.json" as Config
+component "Manifiestos y contratos" as Manifiestos
+component "Bloqueo exclusivo por salida" as Bloqueo
+component "Medición de rendimiento\\n(preprocesamiento e inferencia)" as Rendimiento
+component "Preprocesamiento y extracción" as Pre
+component "Aumentación y particionado" as Aug
+component "Gráficos cartesianos" as Graficos
+component "Entrenamiento y exportación" as Ent
+component "Perfiles TensorFlow\nCPU / GPU" as Perfiles
+component "Inferencia de videos externos" as Inf
+component "Runtime TFLite ligero" as TFLite
+component "Adaptadores existentes\nDatasetBuilder, flujos,\nparticiones y video_externo" as Adaptadores
+database "dataset_out" as DOut
+database "dataset_augmented" as DAug
+database "out/entrenamiento" as OEnt
+database "out/inferencia" as OInf
+
+Operador --> CLI
+CLI --> Config
+CLI --> Pre
+CLI --> Aug
+CLI --> Ent
+CLI --> Inf
+Config --> Pre
+Config --> Aug
+Config --> Ent
+Config --> Inf
+Pre --> Adaptadores
+Aug --> Adaptadores
+Ent --> Adaptadores
+Inf --> Adaptadores
+Perfiles --> Ent
+Pre --> DOut : escribe tras validar
+Aug --> DOut : consume manifest completado
+Aug --> DAug : originales y variantes\nsolo de entrenamiento
+Aug --> Graficos : imagen por muestra/variante
+Ent --> DAug : consume manifest completado
+Ent --> OEnt : modelo, informe y gráficas
+Inf --> OEnt : lee paquete compatible
+Inf --> OInf : resultados y manifest
+TFLite --> Inf
+Pre --> Bloqueo : adquiere <salida>.lock
+Aug --> Bloqueo : adquiere <salida>.lock
+Ent --> Bloqueo : adquiere <salida>.lock
+Inf --> Bloqueo : adquiere <salida>.lock
+Pre --> Rendimiento : latencia y tasa
+Inf --> Rendimiento : latencia y tasa
+Pre --> Manifiestos : escritura atómica
+Aug --> Manifiestos : escritura atómica
+Ent --> Manifiestos : escritura atómica
+Inf --> Manifiestos : escritura atómica
+@enduml
