@@ -1,0 +1,17 @@
+# <tipo>(# del feature actual): <título breve en imperativo>
+# Ejemplo: feat(003): agregar validación de token JWT
+
+# Descripción: explica el qué y el porqué (no el cómo), si es necesario.
+# Causa: requisito(Cambiar código obsoleto o implementar nuevo), refactor (Cambiar código sin alterar comportamiento), defecto (Corregir un error de implementación)
+
+
+# Pie de página: referencias a issues o cambios importantes (ej. Closes #123)
+
+# Tipos comunes:
+# feat:     Nueva funcionalidad
+# fix:      Corrección de error
+# docs:     Cambios en documentación
+# style:    Formato (espacios, punto y coma, etc.)
+# refactor: Refactorización de código
+# test:     Pruebas
+# chore:    Tareas de mantenimiento
