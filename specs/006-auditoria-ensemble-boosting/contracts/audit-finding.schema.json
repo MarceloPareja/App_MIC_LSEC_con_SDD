@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audit-finding.schema.json",
+  "title": "AuditFinding",
+  "description": "Hallazgo y criterio de conformidad de la auditoria 006.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "categoria", "criterio", "estado", "evidencia", "observacion"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^C-[0-9]{3}$" },
+    "categoria": {
+      "type": "string",
+      "enum": ["boosting", "paralelo_lstm_cnn_softmax", "correspondencia_propuesta"]
+    },
+    "criterio": { "type": "string", "minLength": 1 },
+    "estado": { "type": "string", "enum": ["cumple", "parcial", "no_cumple"] },
+    "evidencia": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["archivo", "detalle"],
+        "properties": {
+          "archivo": { "type": "string", "minLength": 1 },
+          "linea": { "type": ["integer", "null"], "minimum": 1 },
+          "detalle": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "observacion": { "type": "string", "minLength": 1 }
+  }
+}

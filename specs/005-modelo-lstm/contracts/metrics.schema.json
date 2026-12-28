@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metrics.schema.json",
+  "title": "MetricsDocument",
+  "description": "Metricas de clasificacion y BLEU de una corrida de evaluacion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "classification", "bleu", "per_class_bleu", "confusion_matrix", "run"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accuracy", "precision_macro", "recall_macro", "f1_macro", "f1_weighted", "top3_accuracy", "per_class"],
+      "properties": {
+        "accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "precision_macro": { "type": "number", "minimum": 0, "maximum": 1 },
+        "recall_macro": { "type": "number", "minimum": 0, "maximum": 1 },
+        "f1_macro": { "type": "number", "minimum": 0, "maximum": 1 },
+        "f1_weighted": { "type": "number", "minimum": 0, "maximum": 1 },
+        "top3_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "per_class": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["precision", "recall", "f1", "support"],
+            "properties": {
+              "precision": { "type": "number", "minimum": 0, "maximum": 1 },
+              "recall": { "type": "number", "minimum": 0, "maximum": 1 },
+              "f1": { "type": "number", "minimum": 0, "maximum": 1 },
+              "support": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "bleu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["smoothing", "tokenizer", "per_sample", "per_context", "corpus"],
+      "properties": {
+        "smoothing": { "const": "method4" },
+        "tokenizer": { "const": "class_label_lowercase_underscore_to_space" },
+        "per_sample": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sample_id", "reference", "hypothesis", "bleu_1", "bleu_2", "bleu_3", "bleu_4"],
+            "properties": {
+              "sample_id": { "type": "string", "minLength": 1 },
+              "reference": { "type": "string" },
+              "hypothesis": { "type": "string" },
+              "bleu_1": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_2": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_3": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_4": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "per_context": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["context_id", "context_source", "samples", "bleu_1", "bleu_2", "bleu_3", "bleu_4"],
+            "properties": {
+              "context_id": { "type": "string", "minLength": 1 },
+              "context_source": { "enum": ["contexts_json", "subset"] },
+              "samples": { "type": "integer", "minimum": 1 },
+              "bleu_1": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_2": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_3": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bleu_4": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "corpus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bleu_1", "bleu_2", "bleu_3", "bleu_4"],
+          "properties": {
+            "bleu_1": { "type": "number", "minimum": 0, "maximum": 1 },
+            "bleu_2": { "type": "number", "minimum": 0, "maximum": 1 },
+            "bleu_3": { "type": "number", "minimum": 0, "maximum": 1 },
+            "bleu_4": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "per_class_bleu": {
+      "type": "object",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    },
+    "confusion_matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["labels", "matrix", "image_path"],
+      "properties": {
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "matrix": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } },
+        "image_path": { "type": "string" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "seed", "dataset_root", "created_at"],
+      "properties": {
+        "commit": { "type": ["string", "null"] },
+        "seed": { "type": "integer", "minimum": 0 },
+        "dataset_root": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

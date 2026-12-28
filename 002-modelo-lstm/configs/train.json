@@ -1,0 +1,15 @@
+{
+  "dataset_root": "../dataset_out",
+  "variant": "uniform",
+  "subsets": ["lexical_level", "fruits_subset"],
+  "max_frames": 15,
+  "image_size": [128, 128],
+  "batch_size": 8,
+  "epochs": 30,
+  "learning_rate": 0.001,
+  "seed": 42,
+  "class_weight": true,
+  "glossary_snapshots": false,
+  "output_dir": "artifacts",
+  "run_name": "lstm_cnn"
+}
