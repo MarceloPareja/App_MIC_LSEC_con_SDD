@@ -11,11 +11,26 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .config import DatasetConfig
+from .config import ALL_VARIANTS_TOKENS, DatasetConfig
 
 GROUPS = ("pose", "face", "left_hand", "right_hand")
 VALID_SPLITS = ("train", "val", "test")
 SplitName = Literal["train", "val", "test"]
+SPLIT_ALIASES: dict[str, SplitName] = {
+    "train": "train",
+    "entrenamiento": "train",
+    "val": "val",
+    "validacion": "val",
+    "validation": "val",
+    "test": "test",
+    "prueba": "test",
+}
+
+
+def _normalize_split(value: object) -> SplitName | None:
+    if not isinstance(value, str):
+        return None
+    return SPLIT_ALIASES.get(value.strip().lower())
 
 
 class Keypoint3D(BaseModel):
@@ -43,6 +58,7 @@ class SampleRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sample_id: str
+    source_sample_id: str | None = None
     subset: str
     class_label: str
     class_slug: str
@@ -99,7 +115,18 @@ def _resolve_image(dataset_root: Path, variant_dir: Path, frame: dict, index: in
     image = frame.get("image")
     if image:
         candidate = Path(str(image))
-        return candidate if candidate.is_absolute() else dataset_root / candidate
+        if candidate.is_absolute():
+            return candidate
+        resolved = dataset_root / candidate
+        if resolved.is_file():
+            return resolved
+        local_candidate = variant_dir / candidate
+        if local_candidate.is_file():
+            return local_candidate
+        by_name = variant_dir / "frames" / candidate.name
+        if by_name.is_file():
+            return by_name
+        return resolved
     frame_index = int(frame.get("frame_index", index))
     return variant_dir / "frames" / f"frm_{frame_index:06d}.jpg"
 
@@ -111,106 +138,175 @@ def _read_json(path: Path) -> dict:
     return payload
 
 
+def _discover_split_roots(root: Path) -> list[tuple[SplitName | None, Path]]:
+    split_roots: list[tuple[SplitName | None, Path]] = []
+    for child in sorted(p for p in root.iterdir() if p.is_dir()):
+        normalized = _normalize_split(child.name)
+        if normalized is not None:
+            split_roots.append((normalized, child))
+    return split_roots if split_roots else [(None, root)]
+
+
+def _discover_sample_variants(
+    sample_dir: Path, selected_variants: list[str] | None
+) -> list[tuple[str, Path, Path]]:
+    entries: list[tuple[str, Path, Path]] = []
+    if selected_variants is None:
+        for child in sorted(p for p in sample_dir.iterdir() if p.is_dir()):
+            keypoints_path = child / "keypoints.json"
+            if keypoints_path.is_file():
+                entries.append((child.name, child, keypoints_path))
+        if not entries and (sample_dir / "keypoints.json").is_file():
+            entries.append(("default", sample_dir, sample_dir / "keypoints.json"))
+        return entries
+
+    for variant_name in selected_variants:
+        variant_dir = sample_dir / variant_name
+        keypoints_path = variant_dir / "keypoints.json"
+        if keypoints_path.is_file():
+            entries.append((variant_name, variant_dir, keypoints_path))
+        elif len(selected_variants) == 1 and (sample_dir / "keypoints.json").is_file():
+            entries.append((variant_name, sample_dir, sample_dir / "keypoints.json"))
+    return entries
+
+
 def discover_samples(config: DatasetConfig) -> DiscoveryResult:
-    """Recorre ``dataset_out/<subset>/<class>/<sample>/<variant>`` y valida lo mínimo."""
+    """Recorre ``dataset_out`` o ``dataset_augmented`` y valida lo mínimo."""
 
     root = Path(config.dataset_root).expanduser()
     if not root.exists():
         raise FileNotFoundError(f"No existe dataset_root: {root}")
     contexts = _load_contexts(config.contexts_path)
+    selected_variants = config.selected_variants()
+    split_roots = _discover_split_roots(root)
 
     samples: list[SampleRecord] = []
     errors: list[DiscoveryError] = []
 
-    for subset in config.subsets:
-        subset_root = root / subset
-        if not subset_root.is_dir():
-            errors.append(DiscoveryError(path=str(subset_root), reason="subset_not_found"))
-            continue
-        for class_dir in sorted(p for p in subset_root.iterdir() if p.is_dir()):
-            for sample_dir in sorted(p for p in class_dir.iterdir() if p.is_dir()):
-                variant_dir = sample_dir / config.variant
-                keypoints_path = variant_dir / "keypoints.json"
-                if not keypoints_path.is_file():
-                    keypoints_path = sample_dir / "keypoints.json"
-                if not keypoints_path.is_file():
-                    errors.append(DiscoveryError(path=str(sample_dir), reason="keypoints_not_found"))
-                    continue
-                try:
-                    document = _read_json(keypoints_path)
-                except (OSError, ValueError) as exc:
-                    errors.append(DiscoveryError(path=str(keypoints_path), reason=str(exc)))
-                    continue
-
-                metadata: dict = {}
-                metadata_path = variant_dir / "metadata.json"
-                if not metadata_path.is_file():
-                    metadata_path = sample_dir / "metadata.json"
-                if metadata_path.is_file():
-                    try:
-                        metadata = _read_json(metadata_path)
-                    except (OSError, ValueError) as exc:
-                        errors.append(DiscoveryError(path=str(metadata_path), reason=str(exc)))
-
-                status = str(metadata.get("status", "ok"))
-                if status == "failed":
-                    errors.append(DiscoveryError(path=str(sample_dir), reason="status_failed"))
-                    continue
-
-                class_label = str(
-                    document.get("class_label")
-                    or metadata.get("class_label")
-                    or class_dir.name
-                ).strip()
-                if not class_label:
-                    errors.append(DiscoveryError(path=str(sample_dir), reason="unlabeled"))
-                    continue
-
-                frames: list[FrameRecord] = []
-                for index, frame in enumerate(document.get("frames", [])):
-                    if not isinstance(frame, dict):
-                        errors.append(DiscoveryError(path=str(keypoints_path), reason="frame_invalid"))
-                        continue
-                    groups_in = frame.get("groups", {})
-                    groups = {
-                        group: [
-                            Keypoint3D.model_validate(point)
-                            for point in groups_in.get(group, [])
-                        ]
-                        for group in GROUPS
-                    }
-                    frames.append(
-                        FrameRecord(
-                            frame_index=int(frame.get("frame_index", index)),
-                            timestamp_ms=float(frame.get("timestamp_ms", 0.0)),
-                            image_path=_resolve_image(root, variant_dir, frame, index),
-                            groups=groups,
+    for dir_split, split_root in split_roots:
+        for subset in config.subsets:
+            subset_root = split_root / subset
+            if not subset_root.is_dir():
+                errors.append(DiscoveryError(path=str(subset_root), reason="subset_not_found"))
+                continue
+            for class_dir in sorted(p for p in subset_root.iterdir() if p.is_dir()):
+                for sample_dir in sorted(p for p in class_dir.iterdir() if p.is_dir()):
+                    variant_entries = _discover_sample_variants(sample_dir, selected_variants)
+                    if not variant_entries:
+                        errors.append(
+                            DiscoveryError(path=str(sample_dir), reason="keypoints_not_found")
                         )
-                    )
-                if not frames:
-                    errors.append(DiscoveryError(path=str(keypoints_path), reason="no_frames"))
-                    continue
+                        continue
+                    multi_variant = len(variant_entries) > 1
+                    for variant_name, variant_dir, keypoints_path in variant_entries:
+                        try:
+                            document = _read_json(keypoints_path)
+                        except (OSError, ValueError) as exc:
+                            errors.append(DiscoveryError(path=str(keypoints_path), reason=str(exc)))
+                            continue
 
-                sample_id = str(
-                    document.get("sample_id") or metadata.get("sample_id") or sample_dir.name
-                )
-                metadata_split = metadata.get("split")
-                split_value = metadata_split if metadata_split in VALID_SPLITS else None
-                samples.append(
-                    SampleRecord(
-                        sample_id=sample_id,
-                        subset=str(document.get("subset") or subset),
-                        class_label=class_label,
-                        class_slug=class_dir.name,
-                        variant=config.variant,
-                        split=split_value,
-                        frames=frames,
-                        keypoints_path=keypoints_path,
-                        frames_dir=frames[0].image_path.parent,
-                        status=status,
-                        context_id=contexts.get(sample_id),
-                    )
-                )
+                        metadata: dict = {}
+                        metadata_path = variant_dir / "metadata.json"
+                        if not metadata_path.is_file():
+                            metadata_path = sample_dir / "metadata.json"
+                        if metadata_path.is_file():
+                            try:
+                                metadata = _read_json(metadata_path)
+                            except (OSError, ValueError) as exc:
+                                errors.append(
+                                    DiscoveryError(path=str(metadata_path), reason=str(exc))
+                                )
+
+                        status = str(metadata.get("status", "ok"))
+                        if status == "failed":
+                            errors.append(
+                                DiscoveryError(path=str(variant_dir), reason="status_failed")
+                            )
+                            continue
+
+                        class_label = str(
+                            document.get("class_label")
+                            or metadata.get("class_label")
+                            or class_dir.name
+                        ).strip()
+                        if not class_label:
+                            errors.append(
+                                DiscoveryError(path=str(variant_dir), reason="unlabeled")
+                            )
+                            continue
+
+                        frames: list[FrameRecord] = []
+                        for index, frame in enumerate(document.get("frames", [])):
+                            if not isinstance(frame, dict):
+                                errors.append(
+                                    DiscoveryError(path=str(keypoints_path), reason="frame_invalid")
+                                )
+                                continue
+                            groups_in = frame.get("groups", {})
+                            groups = {
+                                group: [
+                                    Keypoint3D.model_validate(point)
+                                    for point in groups_in.get(group, [])
+                                ]
+                                for group in GROUPS
+                            }
+                            frames.append(
+                                FrameRecord(
+                                    frame_index=int(frame.get("frame_index", index)),
+                                    timestamp_ms=float(frame.get("timestamp_ms", 0.0)),
+                                    image_path=_resolve_image(root, variant_dir, frame, index),
+                                    groups=groups,
+                                )
+                            )
+                        if not frames:
+                            errors.append(
+                                DiscoveryError(path=str(keypoints_path), reason="no_frames")
+                            )
+                            continue
+
+                        base_sample_id = str(
+                            document.get("sample_id")
+                            or metadata.get("sample_id")
+                            or sample_dir.name
+                        )
+                        actual_variant = str(
+                            document.get("variant")
+                            or metadata.get("variant")
+                            or variant_name
+                        )
+                        record_sample_id = (
+                            f"{base_sample_id}__{actual_variant}"
+                            if multi_variant
+                            else base_sample_id
+                        )
+                        split_value = _normalize_split(metadata.get("split")) or dir_split
+                        samples.append(
+                            SampleRecord(
+                                sample_id=record_sample_id,
+                                source_sample_id=base_sample_id,
+                                subset=str(document.get("subset") or subset),
+                                class_label=class_label,
+                                class_slug=class_dir.name,
+                                variant=actual_variant,
+                                split=split_value,
+                                frames=frames,
+                                keypoints_path=keypoints_path,
+                                frames_dir=frames[0].image_path.parent,
+                                status=status,
+                                context_id=contexts.get(record_sample_id)
+                                or contexts.get(base_sample_id),
+                            )
+                        )
+
+    # Desambiguar sample_id si coincidiera entre registros de distintas variantes/subsets.
+    id_counts: dict[str, int] = defaultdict(int)
+    for sample in samples:
+        id_counts[sample.sample_id] += 1
+    if any(count > 1 for count in id_counts.values()):
+        for sample in samples:
+            if id_counts[sample.sample_id] > 1:
+                base_id = sample.source_sample_id or sample.sample_id
+                sample.sample_id = f"{base_id}__{sample.variant}"
 
     return DiscoveryResult(dataset_root=str(root), samples=samples, errors=errors)
 
@@ -249,23 +345,26 @@ def assign_splits(samples: list[SampleRecord], config: DatasetConfig) -> SplitDo
 
     if has_metadata:
         mapping = {sample.sample_id: sample.split for sample in samples}  # type: ignore[misc]
-    else:
-        by_class: dict[str, list[str]] = defaultdict(list)
         for sample in samples:
-            by_class[sample.class_label].append(sample.sample_id)
-        for label, ids in by_class.items():
-            ordered = sorted(ids)
+            sample.split = mapping[sample.sample_id]
+    else:
+        by_class: dict[str, set[str]] = defaultdict(set)
+        for sample in samples:
+            group_id = sample.source_sample_id or sample.sample_id
+            by_class[sample.class_label].add(group_id)
+        for label, group_ids in by_class.items():
+            ordered = sorted(group_ids)
             random.Random(f"{config.seed}:{label}").shuffle(ordered)
             n_train, n_val, n_test = _allocate(len(ordered), config.split_ratios)
-            for sample_id in ordered[:n_train]:
-                mapping[sample_id] = "train"
-            for sample_id in ordered[n_train : n_train + n_val]:
-                mapping[sample_id] = "val"
-            for sample_id in ordered[n_train + n_val : n_train + n_val + n_test]:
-                mapping[sample_id] = "test"
-
-    for sample in samples:
-        sample.split = mapping[sample.sample_id]
+            for group_id in ordered[:n_train]:
+                mapping[group_id] = "train"
+            for group_id in ordered[n_train : n_train + n_val]:
+                mapping[group_id] = "val"
+            for group_id in ordered[n_train + n_val : n_train + n_val + n_test]:
+                mapping[group_id] = "test"
+        for sample in samples:
+            group_id = sample.source_sample_id or sample.sample_id
+            sample.split = mapping[group_id]
 
     split_samples = [
         SplitSample(
@@ -307,18 +406,58 @@ def save_split(path: Path, document: SplitDocument) -> None:
     temporary.replace(path)
 
 
+def _infer_dataset_root(sample_dir: Path, document: dict) -> Path:
+    frames = document.get("frames", [])
+    if frames and isinstance(frames[0], dict) and frames[0].get("image"):
+        rel = Path(str(frames[0]["image"]))
+        if not rel.is_absolute():
+            for parent in sample_dir.parents:
+                if (parent / rel).is_file():
+                    return parent
+    return sample_dir.parents[3] if len(sample_dir.parents) >= 4 else sample_dir.parent
+
+
 def load_sample(
     sample_path: Path | str,
-    variant: str = "uniform",
+    variant: str = "all",
     dataset_root: Path | None = None,
 ) -> SampleRecord:
     """Carga una muestra individual para ``predict``."""
 
     path = Path(sample_path)
+    resolved_variant = variant
     if path.is_file():
         keypoints_path = path
-        sample_dir = path.parent.parent
         variant_dir = path.parent
+        sample_dir = path.parent.parent
+        resolved_variant = variant_dir.name
+    elif str(variant).strip().lower() in ALL_VARIANTS_TOKENS:
+        if (path / "keypoints.json").is_file():
+            variant_dir = path
+            sample_dir = path.parent
+            keypoints_path = path / "keypoints.json"
+            resolved_variant = path.name
+        else:
+            sample_dir = path
+            keypoints_path = path / "keypoints.json"
+            variant_dir = path
+            preferred = ("original", "uniform")
+            for candidate_name in preferred:
+                candidate = path / candidate_name / "keypoints.json"
+                if candidate.is_file():
+                    variant_dir = candidate.parent
+                    keypoints_path = candidate
+                    resolved_variant = candidate_name
+                    break
+            else:
+                if path.is_dir():
+                    for child in sorted(p for p in path.iterdir() if p.is_dir()):
+                        candidate = child / "keypoints.json"
+                        if candidate.is_file():
+                            variant_dir = child
+                            keypoints_path = candidate
+                            resolved_variant = child.name
+                            break
     else:
         sample_dir = path
         variant_dir = path / variant
@@ -338,7 +477,7 @@ def load_sample(
         metadata = _read_json(metadata_path)
 
     if dataset_root is None:
-        dataset_root = sample_dir.parents[3] if len(sample_dir.parents) >= 4 else sample_dir.parent
+        dataset_root = _infer_dataset_root(sample_dir, document)
 
     class_label = str(
         document.get("class_label") or metadata.get("class_label") or sample_dir.parent.name
@@ -365,12 +504,18 @@ def load_sample(
     if not frames:
         raise ValueError(f"La muestra {sample_path} no tiene frames")
 
+    sample_id = str(document.get("sample_id") or metadata.get("sample_id") or sample_dir.name)
+    actual_variant = str(
+        document.get("variant") or metadata.get("variant") or resolved_variant
+    )
     return SampleRecord(
-        sample_id=str(document.get("sample_id") or metadata.get("sample_id") or sample_dir.name),
+        sample_id=sample_id,
+        source_sample_id=sample_id,
         subset=str(document.get("subset") or sample_dir.parents[1].name),
         class_label=class_label,
         class_slug=sample_dir.parent.name,
-        variant=variant,
+        variant=actual_variant,
+        split=_normalize_split(metadata.get("split")),
         frames=frames,
         keypoints_path=keypoints_path,
         frames_dir=frames[0].image_path.parent,

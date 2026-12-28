@@ -92,3 +92,132 @@ def test_load_sample_missing(synthetic_dataset: Path) -> None:
         pass
     else:  # pragma: no cover
         raise AssertionError("se esperaba FileNotFoundError")
+
+
+def _write_variant(
+    root: Path,
+    variant_dir: Path,
+    *,
+    sample_id: str,
+    subset: str,
+    class_label: str,
+    variant: str,
+    split: str | None = None,
+) -> None:
+    import json
+    import cv2
+    import numpy as np
+
+    frames_dir = variant_dir / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    frame_docs = []
+    for idx in range(10):
+        image_path = frames_dir / f"frm_{idx:06d}.jpg"
+        cv2.imwrite(str(image_path), np.full((64, 64), 100, dtype=np.uint8))
+        frame_docs.append(
+            {
+                "frame_index": idx,
+                "timestamp_ms": idx * 33.3,
+                "image": image_path.relative_to(root).as_posix(),
+                "groups": {"pose": [], "face": [], "left_hand": [], "right_hand": []},
+            }
+        )
+    (variant_dir / "keypoints.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "sample_id": sample_id,
+                "subset": subset,
+                "class_label": class_label,
+                "variant": variant,
+                "frames": frame_docs,
+            }
+        ),
+        encoding="utf-8",
+    )
+    metadata = {"sample_id": sample_id, "status": "ok", "class_label": class_label, "variant": variant}
+    if split is not None:
+        metadata["split"] = split
+    (variant_dir / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+
+
+def test_discover_augmented_dataset_with_spanish_splits_and_variants(tmp_path: Path) -> None:
+    root = tmp_path / "dataset_augmented"
+    for variant in ("original", "espejado_horizontal", "rotacion_ligera"):
+        _write_variant(
+            root,
+            root / "entrenamiento" / "fruits_subset" / "badea" / "badea_1" / variant,
+            sample_id="badea_1",
+            subset="fruits_subset",
+            class_label="BADEA",
+            variant=variant,
+            split="entrenamiento",
+        )
+    _write_variant(
+        root,
+        root / "validacion" / "fruits_subset" / "badea" / "badea_2" / "original",
+        sample_id="badea_2",
+        subset="fruits_subset",
+        class_label="BADEA",
+        variant="original",
+        split="validacion",
+    )
+    _write_variant(
+        root,
+        root / "prueba" / "fruits_subset" / "badea" / "badea_3" / "original",
+        sample_id="badea_3",
+        subset="fruits_subset",
+        class_label="BADEA",
+        variant="original",
+        split="prueba",
+    )
+
+    config = DatasetConfig(dataset_root=root, variant="all", subsets=["fruits_subset"], image_size=(64, 64), max_frames=10)
+    result = discover_samples(config)
+    assert result.errors == []
+    assert len(result.samples) == 5
+
+    split_doc = assign_splits(result.samples, config)
+    assert split_doc.source == "metadata"
+    assert split_doc.counts["train"] == 3
+    assert split_doc.counts["val"] == 1
+    assert split_doc.counts["test"] == 1
+
+    # load_sample debe resolver imágenes sin necesidad de pasar dataset_root
+    loaded = load_sample(root / "entrenamiento" / "fruits_subset" / "badea" / "badea_1")
+    assert loaded.variant == "original"
+    assert loaded.frames[0].image_path.is_file()
+
+
+def test_discover_flat_dataset_multiple_variants_grouped_without_leakage(tmp_path: Path) -> None:
+    root = tmp_path / "dataset_out"
+    for idx in range(3):
+        sample_id = f"vb_{idx:03d}"
+        for variant in ("motion", "quality"):
+            _write_variant(
+                root,
+                root / "lexical_level" / "hola" / sample_id / variant,
+                sample_id=sample_id,
+                subset="lexical_level",
+                class_label="hola",
+                variant=variant,
+            )
+
+    config = DatasetConfig(
+        dataset_root=root,
+        variant="motion,quality",
+        subsets=["lexical_level"],
+        image_size=(64, 64),
+        max_frames=10,
+    )
+    result = discover_samples(config)
+    assert len(result.samples) == 6
+    split_doc = assign_splits(result.samples, config)
+    assert split_doc.source == "generated"
+    # Todas las variantes de un mismo source_sample_id deben compartir el mismo split.
+    by_source: dict[str, set[str]] = {}
+    for sample in result.samples:
+        by_source.setdefault(sample.source_sample_id or sample.sample_id, set()).add(
+            str(sample.split)
+        )
+    assert all(len(splits) == 1 for splits in by_source.values())

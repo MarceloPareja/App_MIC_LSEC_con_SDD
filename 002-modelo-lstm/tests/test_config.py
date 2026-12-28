@@ -12,10 +12,30 @@ from modelo_lstm.config import DatasetConfig, TrainConfig
 
 def test_dataset_config_defaults() -> None:
     config = DatasetConfig()
-    assert config.variant == "uniform"
+    assert config.dataset_root == Path("../dataset_augmented")
+    assert config.variant == "all"
+    assert config.selected_variants() is None
     assert config.max_frames == 15
     assert config.image_size == (128, 128)
     assert set(config.split_ratios) == {"train", "val", "test"}
+
+
+def test_dataset_config_accepts_any_variant() -> None:
+    assert DatasetConfig(variant="motion").selected_variants() == ["motion"]
+    assert DatasetConfig(variant="uniform, motion , quality").selected_variants() == [
+        "uniform",
+        "motion",
+        "quality",
+    ]
+    assert DatasetConfig(variant="*").variant == "all"
+    assert DatasetConfig(variant="espejado_horizontal+rotacion_ligera").selected_variants() == [
+        "espejado_horizontal+rotacion_ligera"
+    ]
+
+
+def test_blank_variant_rejected() -> None:
+    with pytest.raises(ValidationError):
+        DatasetConfig(variant="   ")
 
 
 def test_invalid_max_frames() -> None:

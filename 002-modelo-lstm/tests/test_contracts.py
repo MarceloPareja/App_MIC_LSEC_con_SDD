@@ -58,7 +58,9 @@ def test_run_config_matches_schema() -> None:
         "tensorflow_version": "2.16.0",
         "numpy_version": "1.26.0",
     }
-    jsonschema.validate(payload, _load_schema("run-config.schema.json"))
+    for variant in ("uniform", "all", "motion", "espejado_horizontal"):
+        payload["variant"] = variant
+        jsonschema.validate(payload, _load_schema("run-config.schema.json"))
 
 
 def test_metrics_document_matches_schema() -> None:

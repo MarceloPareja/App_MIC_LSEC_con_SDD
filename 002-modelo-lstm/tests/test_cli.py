@@ -35,6 +35,15 @@ def test_train_dry_run(tmp_path: Path, capsys) -> None:
     assert payload["classes"] == 3
 
 
+def test_train_dry_run_accepts_arbitrary_variant_flag(tmp_path: Path, capsys) -> None:
+    root = create_synthetic_dataset(tmp_path / "dataset_out")
+    config_path = _write_config(tmp_path, root)
+    code = main(["train", "--config", str(config_path), "--variant", "all", "--dry-run"])
+    assert code == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["samples"] == 6
+
+
 def test_train_missing_dataset(tmp_path: Path, capsys) -> None:
     config_path = _write_config(tmp_path, tmp_path / "missing")
     code = main(["train", "--config", str(config_path), "--dry-run"])

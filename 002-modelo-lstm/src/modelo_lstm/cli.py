@@ -58,7 +58,10 @@ def _build_parser() -> argparse.ArgumentParser:
     train = subparsers.add_parser("train", help="Entrena el modelo y genera el glosario.")
     train.add_argument("--config", default="configs/train.json")
     train.add_argument("--dataset-root", dest="dataset_root")
-    train.add_argument("--variant", choices=["uniform"])
+    train.add_argument(
+        "--variant",
+        help="Variante de extracción/aumentación ('all' para todas, o nombre/lista separada por comas).",
+    )
     train.add_argument("--subsets")
     train.add_argument("--seed", type=int)
     train.add_argument("--epochs", type=int)
@@ -75,6 +78,10 @@ def _build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--model", required=True)
     evaluate.add_argument("--run-dir", dest="run_dir", required=True)
     evaluate.add_argument("--dataset-root", dest="dataset_root")
+    evaluate.add_argument(
+        "--variant",
+        help="Variante de extracción/aumentación ('all' para todas, o nombre/lista separada por comas).",
+    )
     evaluate.add_argument("--config", default="configs/train.json")
     evaluate.add_argument("--split", choices=["val", "test"], default="test")
     evaluate.add_argument("--contexts")
@@ -86,7 +93,11 @@ def _build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--sample", required=True)
     predict.add_argument("--dataset-root", dest="dataset_root")
     predict.add_argument("--config", default="configs/train.json")
-    predict.add_argument("--variant", choices=["uniform"], default="uniform")
+    predict.add_argument(
+        "--variant",
+        default="all",
+        help="Variante a cargar ('all' para detectar automáticamente o nombre explícito).",
+    )
 
     validate = subparsers.add_parser(
         "validate-glossary", help="Valida el glosario contra las clases del modelo."

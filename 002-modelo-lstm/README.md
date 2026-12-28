@@ -5,7 +5,7 @@ filtrado por `vision_pipeline` (feature 004).
 
 ## Qué hace
 
-- Consume `dataset_out/` (variante `uniform`, subsets `lexical_level` y `fruits_subset`).
+- Consume `dataset_augmented/` (splits `entrenamiento`/`validacion`/`prueba` con cualquier variante de extracción o aumentación) o `dataset_out/`, manteniendo su ejecución independiente de `vision_pipeline`.
 - Entrena una red recurrente convolucional con dos ramas, una CNN refinadora y salida softmax.
 - Mantiene `glosario.json` con `index`, `name` y `value` aprendido durante el entrenamiento.
 - Evalúa con accuracy, precisión, recall, macro-F1, top-3, matriz de confusión y
@@ -78,6 +78,6 @@ máxima en los valores del glosario de `5.8e-11` (redondeo de punto flotante).
 
 ## Limitaciones
 
-- v1 solo usa la variante `uniform` y no exporta a TFLite/ONNX.
+- No exporta a TFLite/ONNX en v1.
 - BLEU-1 es el criterio principal con etiquetas de una palabra; BLEU-2..4 cobran sentido con el
   interpretador a oración.

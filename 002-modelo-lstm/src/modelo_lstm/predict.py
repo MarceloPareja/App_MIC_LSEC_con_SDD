@@ -18,7 +18,7 @@ def predict_sample(
     glossary_path: Path,
     sample_path: Path | str,
     config: TrainConfig,
-    variant: str = "uniform",
+    variant: str = "all",
     dataset_root: Path | None = None,
 ) -> dict:
     import keras

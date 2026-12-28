@@ -1,6 +1,6 @@
 {
-  "dataset_root": "../dataset_out",
-  "variant": "uniform",
+  "dataset_root": "../dataset_augmented",
+  "variant": "all",
   "subsets": ["lexical_level", "fruits_subset"],
   "max_frames": 15,
   "image_size": [128, 128],
