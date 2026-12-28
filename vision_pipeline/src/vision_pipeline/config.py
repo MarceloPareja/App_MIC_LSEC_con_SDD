@@ -123,13 +123,6 @@ class LandmarksConfig(BaseModel):
         return self
 
 
-class SkeletonRefConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    enabled: bool = True
-    path: str = "config/skeleton/pose_default.json"
-
-
 class FilterConfig(BaseModel):
     """Configuración genérica de un filtro.
 
@@ -147,73 +140,3 @@ class FilterConfig(BaseModel):
     def params(self) -> dict[str, Any]:
         return dict(self.model_extra or {})
 
-
-class OutputConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    video: str | None = "out/processed.mp4"
-    jsonl: str | None = "out/frames.jsonl"
-    metrics: str | None = "out/metrics.json"
-    frames: Literal["none", "all", "keyframes"] = "keyframes"
-    frame_dir: str = "out/frames"
-    every_n: int = 30
-    frame_format: Literal["jpg", "png"] = "jpg"
-    jpeg_quality: int = 90
-    fps: float | None = None
-    fourcc: str = "mp4v"
-    description: str = ""
-
-    @model_validator(mode="after")
-    def _validate_output(self) -> OutputConfig:
-        if self.every_n < 1:
-            raise ValueError("output.every_n debe ser >= 1")
-        if not 0 <= self.jpeg_quality <= 100:
-            raise ValueError("output.jpeg_quality debe estar en [0, 100]")
-        if self.fps is not None and self.fps <= 0:
-            raise ValueError("output.fps debe ser > 0")
-        if len(self.fourcc) != 4:
-            raise ValueError("output.fourcc debe tener 4 caracteres (p.ej. mp4v, avc1)")
-        return self
-
-
-class RuntimeConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    queue_size: int = 4
-    drop_policy: Literal["oldest", "block"] = "oldest"
-    tf_device: str = "auto"
-    warmup_frames: int = 30
-    min_fps: float = 15.0
-    show: bool = False
-
-    @model_validator(mode="after")
-    def _validate_runtime(self) -> RuntimeConfig:
-        if self.queue_size < 1:
-            raise ValueError("runtime.queue_size debe ser >= 1")
-        if self.warmup_frames < 0:
-            raise ValueError("runtime.warmup_frames debe ser >= 0")
-        if self.min_fps <= 0:
-            raise ValueError("runtime.min_fps debe ser > 0")
-        return self
-
-
-class AppConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    source: SourceConfig
-    crop: CropConfig = Field(default_factory=CropConfig)
-    mask: MaskConfig = Field(default_factory=MaskConfig)
-    landmarks: LandmarksConfig = Field(default_factory=LandmarksConfig)
-    skeleton: SkeletonRefConfig = Field(default_factory=SkeletonRefConfig)
-    filters: list[FilterConfig] = Field(default_factory=list)
-    output: OutputConfig = Field(default_factory=OutputConfig)
-    runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
-
-
-def load_config(path: str | Path) -> AppConfig:
-    """Carga y valida ``app.json``."""
-
-    config_path = Path(path)
-    if not config_path.is_file():
-        raise FileNotFoundError(f"No existe el archivo de configuración: {config_path}")
-    return AppConfig.model_validate_json(config_path.read_text(encoding="utf-8"))

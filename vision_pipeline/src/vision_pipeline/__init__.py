@@ -1,23 +1,38 @@
-"""Pipeline de video con blur gaussiano, MediaPipe y esqueleto configurable."""
+"""Pipeline de visión LSEC: extracción de keypoints, dataset, entrenamiento e inferencia."""
 
 from __future__ import annotations
 
 __version__ = "0.1.0"
 
-from .config import AppConfig, load_config
-
-__all__ = ["AppConfig", "PipelineResult", "VideoPipeline", "__version__", "load_config"]
+__all__ = [
+    "EjecutorMediapipeTester",
+    "ResultadoPruebaMediapipe",
+    "SolicitudPruebaMediapipe",
+    "__version__",
+    "ejecutar_mediapipe_tester",
+]
 
 
 def __getattr__(nombre: str):
-    """Carga el pipeline de video solo cuando se solicita su API pública.
+    """Carga Mediapipe tester bajo demanda para no acoplar OpenCV/MediaPipe a otras etapas."""
 
-    Las etapas de aumentación y entrenamiento no instalan OpenCV; importar el
-    paquete para iniciar su CLI no debe cargar dependencias de captura de video.
-    """
+    if nombre in {
+        "EjecutorMediapipeTester",
+        "ResultadoPruebaMediapipe",
+        "SolicitudPruebaMediapipe",
+        "ejecutar_mediapipe_tester",
+    }:
+        from .mediapipe_tester import (
+            EjecutorMediapipeTester,
+            ResultadoPruebaMediapipe,
+            SolicitudPruebaMediapipe,
+            ejecutar_mediapipe_tester,
+        )
 
-    if nombre in {"PipelineResult", "VideoPipeline"}:
-        from .pipeline import PipelineResult, VideoPipeline
-
-        return {"PipelineResult": PipelineResult, "VideoPipeline": VideoPipeline}[nombre]
+        return {
+            "EjecutorMediapipeTester": EjecutorMediapipeTester,
+            "ResultadoPruebaMediapipe": ResultadoPruebaMediapipe,
+            "SolicitudPruebaMediapipe": SolicitudPruebaMediapipe,
+            "ejecutar_mediapipe_tester": ejecutar_mediapipe_tester,
+        }[nombre]
     raise AttributeError(f"module {__name__!r} has no attribute {nombre!r}")

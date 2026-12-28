@@ -5,23 +5,18 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from vision_pipeline.config import FilterConfig, SourceConfig, load_config
+from vision_pipeline.config import FilterConfig, SourceConfig
+from vision_pipeline.dataset.config import load_dataset_config
 from vision_pipeline.render import load_skeleton_config
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_load_app_config() -> None:
-    config = load_config(PROJECT_ROOT / "config" / "app.json")
+def test_load_dataset_config_compartida() -> None:
+    config = load_dataset_config(PROJECT_ROOT / "config" / "dataset.json")
     assert config.crop.output_size == (640, 640)
-    assert config.filters[0].name == "gaussian"
-    assert config.runtime.min_fps == 15.0
-
-
-def test_load_holistic_config() -> None:
-    config = load_config(PROJECT_ROOT / "config" / "app_holistic.json")
     assert config.landmarks.model == "holistic"
-    assert config.skeleton.path.endswith("hands_lsec.json")
+    assert config.filters[0].name == "gaussian"
 
 
 def test_filter_extra_params() -> None:

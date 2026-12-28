@@ -171,7 +171,7 @@ def test_cli_stream_escribe_un_objeto_json_por_ventana(monkeypatch, capsys, tmp_
     assert llamadas[0]["max_ventanas"] == 2
 
 
-def test_comandos_heredados_siguen_disponibles():
+def test_comandos_vigentes_siguen_disponibles_sin_run_ni_benchmark():
     resultado = subprocess.run(
         [sys.executable, "-m", "vision_pipeline", "--help"],
         cwd=PROJECT_ROOT,
@@ -180,8 +180,19 @@ def test_comandos_heredados_siguen_disponibles():
         timeout=60,
     )
     assert resultado.returncode == 0
-    for comando in ["run", "benchmark", "validate-config", "build-dataset", "inspect-dataset"]:
+    for comando in [
+        "mediapipe-tester",
+        "validate-config",
+        "build-dataset",
+        "inspect-dataset",
+        "flujo-entrenamiento",
+        "flujo-procesamiento",
+        "etapa",
+    ]:
         assert comando in resultado.stdout
+    for retirado in ["run", "benchmark"]:
+        assert f" {retirado} " not in resultado.stdout
+        assert f",{retirado}," not in resultado.stdout
 
 
 @pytest.mark.parametrize(

@@ -96,42 +96,32 @@ Los modelos de MediaPipe se descargan automáticamente la primera vez:
 Si no hay red, coloca los archivos manualmente en `models/` o activa
 `auto_download: false` y usa `mask.provider: "ellipse"`.
 
-## Uso rápido
+## Mediapipe tester (inspección visual de extracción Holistic)
 
-Coloca tu video como `input.mp4` en la raíz del proyecto y ejecuta:
+El submódulo `vision_pipeline.mediapipe_tester` (CLI `mediapipe-tester`) permite inspeccionar la extracción de keypoints Holistic en **video grabado** o **cámara en vivo**, consumiendo directamente la configuración principal del dataset de entrenamiento (`config/dataset.json`: `landmarks`, `crop`, `mask`, `mirror` y `filters`) sin ejecutar muestreo de keyframes ni aumentación de datos.
 
-```powershell
-python -m vision_pipeline validate-config --config config/app.json
-python -m vision_pipeline run --config config/app.json --source input.mp4
-```
+### Entorno virtual recomendado (sin `.venv` propio)
 
-Salidas por defecto:
+`mediapipe-tester` **no requiere un `.venv` dedicado**: usa exactamente las dependencias del perfil `preprocesamiento` (`numpy`, `pydantic`, `opencv-contrib-python`, `mediapipe`).
 
-```
-out/processed.mp4
-out/frames.jsonl
-out/metrics.json
-out/frames/frm_000000.jpg ...
-```
+- **Opción A (recomendada — paridad con entrenamiento)**: ejecutar desde `.venv-preprocesamiento` (instalado con `requirements/preprocesamiento.lock` + `pip install --no-deps -e .`).
+- **Opción B (entorno general de desarrollo)**: instalar `pip install -e ".[preprocesamiento,dev]"` en `.venv`, sin mezclar `entrenamiento-cpu`, `entrenamiento-gpu` ni `clasificacion` en el mismo entorno.
 
-Opciones útiles:
+### Uso rápido
 
 ```powershell
-# Descripción para todos los frames
-python -m vision_pipeline run --config config/app.json --source input.mp4 --description "seña 1"
+# Validar configuración principal del dataset y esqueleto Holistic
+python -m vision_pipeline validate-config --config config/dataset.json
 
-# Guardar todos los frames como imagen
-python -m vision_pipeline run --config config/app.json --source input.mp4 --frames all
+# Modo video grabado (aplica filtros habilitados de config/dataset.json + esqueleto Holistic)
+# Guarda por defecto en out/mediapipe_tester/<nombre>_procesado.mp4 (ignorado por Git)
+python -m vision_pipeline mediapipe-tester --video ../test_videos/muestra.mp4
 
-# Solo métricas, sin escribir video
-python -m vision_pipeline run --config config/app.json --source input.mp4 --no-video --frames none
-
-# Benchmark de 300 frames (sin codificar video)
-python -m vision_pipeline benchmark --config config/app.json --source input.mp4 --max-frames 300
-
-# Esqueleto con manos/rostro (holistic)
-python -m vision_pipeline run --config config/app_holistic.json --source input.mp4
+# Modo cámara en vivo (aplica encuadre/espejado de config/dataset.json sin filtros ni archivo de salida)
+python -m vision_pipeline mediapipe-tester --camara 0
 ```
+
+*(Los comandos heredados `run` y `benchmark` y las configuraciones aisladas `config/app.json` y `config/app_holistic.json` fueron retirados para mantener `config/dataset.json` como única fuente de configuración de extracción.)*
 
 ## Construcción del dataset (10–15 frames clave)
 

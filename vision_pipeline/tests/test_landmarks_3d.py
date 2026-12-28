@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from vision_pipeline.dataset.analyzer import VideoAnalyzer
 from vision_pipeline.landmarks.mediapipe_source import MediaPipeLandmarker
 from vision_pipeline.landmarks.schema import Landmark
 from vision_pipeline.models import FACE_LANDMARK_COUNT, FACE_LANDMARK_NAMES
-from vision_pipeline.pipeline import VideoPipeline
 
 
 def test_face_landmark_count_is_468() -> None:
@@ -36,7 +36,7 @@ def test_convert_without_world_keeps_none() -> None:
     assert converted[0].presence is None
 
 
-def test_landmark_records_preserve_world_and_presence() -> None:
+def test_dataset_keypoints_preserve_world_and_presence() -> None:
     landmarks = {
         "pose": [
             Landmark(
@@ -50,8 +50,8 @@ def test_landmark_records_preserve_world_and_presence() -> None:
             )
         ]
     }
-    records = VideoPipeline._landmark_records(landmarks)
-    record = records["pose"][0]
+    groups = VideoAnalyzer._to_keypoints(landmarks)
+    record = groups["pose"][0]
     assert record.z == -0.3
     assert record.presence == 0.7
     assert record.world is not None

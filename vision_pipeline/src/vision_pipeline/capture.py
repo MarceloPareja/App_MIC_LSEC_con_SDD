@@ -165,6 +165,13 @@ class FrameSource:
                 self._capture.release()
 
     def _put_sentinel(self) -> None:
+        if self._drop_policy == "block":
+            while not self._stop_event.is_set():
+                try:
+                    self._queue.put(None, timeout=0.1)
+                    return
+                except queue.Full:
+                    continue
         while True:
             try:
                 self._queue.put_nowait(None)

@@ -22,8 +22,8 @@
 
 **Propósito**: Crear el esqueleto del paquete `mediapipe_tester` y preparar la reutilización de geometría compartida sin duplicar código.
 
-- [ ] T001 Crear la estructura inicial del paquete y exportaciones en español en `vision_pipeline/src/vision_pipeline/mediapipe_tester/__init__.py`
-- [ ] T002 [P] Exponer `AcondicionadorGeometria` (helper reutilizable de encuadre sin filtros: orientación con `normalize_orientation`, `mirror` y transformación `crop` adaptativa/estática) en `vision_pipeline/src/vision_pipeline/dataset/conditioning.py`
+- [X] T001 Crear la estructura inicial del paquete y exportaciones en español en `vision_pipeline/src/vision_pipeline/mediapipe_tester/__init__.py`
+- [X] T002 [P] Exponer `AcondicionadorGeometria` (helper reutilizable de encuadre sin filtros: orientación con `normalize_orientation`, `mirror` y transformación `crop` adaptativa/estática) en `vision_pipeline/src/vision_pipeline/dataset/conditioning.py`
 
 ---
 
@@ -33,9 +33,9 @@
 
 **⚠️ CRÍTICO**: Ninguna historia de usuario debe implementarse antes de completar esta fase.
 
-- [ ] T003 [P] Implementar el modelo `ResultadoPruebaMediapipe` (`modo`, `configuracion`, `esqueleto`, `entrada`, `video_salida`, `filtros_aplicados`, `fotogramas_procesados`, `fotogramas_con_deteccion`, `fotogramas_sin_deteccion`, `duracion_s`, `fps_medio`, `latencia_p95_ms`, `interrumpido`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/resultados.py`
-- [ ] T004 [P] Implementar `ConfiguracionExtraccionTester` (validando `ruta_origen`, `landmarks` con `enabled=True`, `model="holistic"`, `analysis_size` positivo, umbrales en `[0, 1]` y `smoothing` en `[0, 1)`; `crop` con `output_size` positivo, `rect` > 0 si `mode="rect"`, `adaptive_margin` en `[0, 1]` y `adaptive_smoothing` en `(0, 1]`; `mask` con `every_n >= 1`, `feather >= 0` y `expand` en `[0, 2]`; `mirror`; `filters`; ignorando deliberadamente `dataset`, `sampling`, `face` y `debug`) y `SolicitudPruebaMediapipe` (`modo: Literal["camara", "video"]`, `indice_camara >= 0`, `ruta_video`, `ruta_config` por defecto `config/dataset.json`, `ruta_esqueleto` por defecto `config/skeleton/holistic_lsec.json` compatible con `holistic`, `ruta_salida` con defecto `out/mediapipe_tester/<stem>_procesado.mp4` prohibiendo coincidir con `ruta_video` o residir en `dataset`/`dataset_out`/`dataset_augmented`, `max_fotogramas > 0`, `mostrar_ventana`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/configuracion.py`
-- [ ] T005 Implementar la estructura base de `EjecutorMediapipeTester`, verificación temprana de dependencias del perfil `preprocesamiento` (`cv2`, `mediapipe`) con error recuperable en español (indicando activar `.venv-preprocesamiento` o instalar `pip install -e ".[preprocesamiento,dev]"`), y liberación garantizada de recursos en `finally` en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
+- [X] T003 [P] Implementar el modelo `ResultadoPruebaMediapipe` (`modo`, `configuracion`, `esqueleto`, `entrada`, `video_salida`, `filtros_aplicados`, `fotogramas_procesados`, `fotogramas_con_deteccion`, `fotogramas_sin_deteccion`, `duracion_s`, `fps_medio`, `latencia_p95_ms`, `interrumpido`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/resultados.py`
+- [X] T004 [P] Implementar `ConfiguracionExtraccionTester` (validando `ruta_origen`, `landmarks` con `enabled=True`, `model="holistic"`, `analysis_size` positivo, umbrales en `[0, 1]` y `smoothing` en `[0, 1)`; `crop` con `output_size` positivo, `rect` > 0 si `mode="rect"`, `adaptive_margin` en `[0, 1]` y `adaptive_smoothing` en `(0, 1]`; `mask` con `every_n >= 1`, `feather >= 0` y `expand` en `[0, 2]`; `mirror`; `filters`; ignorando deliberadamente `dataset`, `sampling`, `face` y `debug`) y `SolicitudPruebaMediapipe` (`modo: Literal["camara", "video"]`, `indice_camara >= 0`, `ruta_video`, `ruta_config` por defecto `config/dataset.json`, `ruta_esqueleto` por defecto `config/skeleton/holistic_lsec.json` compatible con `holistic`, `ruta_salida` con defecto `out/mediapipe_tester/<stem>_procesado.mp4` prohibiendo coincidir con `ruta_video` o residir en `dataset`/`dataset_out`/`dataset_augmented`, `max_fotogramas > 0`, `mostrar_ventana`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/configuracion.py`
+- [X] T005 Implementar la estructura base de `EjecutorMediapipeTester`, verificación temprana de dependencias del perfil `preprocesamiento` (`cv2`, `mediapipe`) con error recuperable en español (indicando activar `.venv-preprocesamiento` o instalar `pip install -e ".[preprocesamiento,dev]"`), y liberación garantizada de recursos en `finally` en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
 
 **Checkpoint**: Base lista; las historias US1, US2 y US3 pueden avanzar de forma incremental o paralela.
 
@@ -51,12 +51,12 @@
 
 > **NOTA: Escribir estas pruebas PRIMERO y comprobar que FALLAN antes de implementar T007–T008.**
 
-- [ ] T006 [P] [US1] Escribir pruebas unitarias y de integración del modo video grabado (filtros `gaussian`/`saturation`/`grayscale`/`focus` aplicados antes de proyectar esqueleto, extracción sobre geometría sin difuminar, conservación del 100 % de fotogramas sin keyframes ni aumentación, tolerancia a fotogramas sin detecciones parciales o totales, directorios `dataset/` y `dataset_out/` intactos, y métricas de `ResultadoPruebaMediapipe`) en `vision_pipeline/tests/test_mediapipe_tester_video.py`
+- [X] T006 [P] [US1] Escribir pruebas unitarias y de integración del modo video grabado (filtros `gaussian`/`saturation`/`grayscale`/`focus` aplicados antes de proyectar esqueleto, extracción sobre geometría sin difuminar, conservación del 100 % de fotogramas sin keyframes ni aumentación, tolerancia a fotogramas sin detecciones parciales o totales, directorios `dataset/` y `dataset_out/` intactos, y métricas de `ResultadoPruebaMediapipe`) en `vision_pipeline/tests/test_mediapipe_tester_video.py`
 
 ### Implementación para User Story 1
 
-- [ ] T007 [US1] Implementar el flujo de video grabado en `EjecutorMediapipeTester` (lectura con `FrameSource` en `drop_policy="block"`, rotación con `read_rotation` + `mirror` + encuadre sin filtros, extracción con `MediaPipeLandmarker` + `LandmarkSmoother`, máscara con `create_mask_provider` + filtros habilitados con `build_filter_chain`, proyección con `SkeletonRenderer`, escritura con `VideoFrameWriter` sin ventana por defecto, y métricas con `RunMetrics`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
-- [ ] T008 [US1] Integrar el subcomando CLI `mediapipe-tester` para modo video (`--video`, `--config`, `--esqueleto`, `--salida`, `--max-fotogramas`, salida JSON de `ResultadoPruebaMediapipe` + línea resumen en español, códigos de salida `0`/`2`/`130`) en `vision_pipeline/src/vision_pipeline/cli.py` y actualizar exportaciones en `vision_pipeline/src/vision_pipeline/mediapipe_tester/__init__.py`
+- [X] T007 [US1] Implementar el flujo de video grabado en `EjecutorMediapipeTester` (lectura con `FrameSource` en `drop_policy="block"`, rotación con `read_rotation` + `mirror` + encuadre sin filtros, extracción con `MediaPipeLandmarker` + `LandmarkSmoother`, máscara con `create_mask_provider` + filtros habilitados con `build_filter_chain`, proyección con `SkeletonRenderer`, escritura con `VideoFrameWriter` sin ventana por defecto, y métricas con `RunMetrics`) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
+- [X] T008 [US1] Integrar el subcomando CLI `mediapipe-tester` para modo video (`--video`, `--config`, `--esqueleto`, `--salida`, `--max-fotogramas`, salida JSON de `ResultadoPruebaMediapipe` + línea resumen en español, códigos de salida `0`/`2`/`130`) en `vision_pipeline/src/vision_pipeline/cli.py` y actualizar exportaciones en `vision_pipeline/src/vision_pipeline/mediapipe_tester/__init__.py`
 
 **Checkpoint**: User Story 1 (MVP) completamente funcional y verificable de forma independiente.
 
@@ -72,12 +72,12 @@
 
 > **NOTA: Escribir estas pruebas PRIMERO y comprobar que FALLAN antes de implementar T010–T011.**
 
-- [ ] T009 [P] [US2] Escribir pruebas unitarias y de integración del modo cámara en vivo (encuadre/letterbox/mirror del dataset sin filtros de aclaración, sin generación de archivo de salida, proyección de esqueleto Holistic, cierre limpio con tecla `q`, tolerancia a fotogramas sin persona, error claro ante cámara no disponible, manejo de desconexión repentina y reporte de FPS/latencia) en `vision_pipeline/tests/test_mediapipe_tester_camara.py`
+- [X] T009 [P] [US2] Escribir pruebas unitarias y de integración del modo cámara en vivo (encuadre/letterbox/mirror del dataset sin filtros de aclaración, sin generación de archivo de salida, proyección de esqueleto Holistic, cierre limpio con tecla `q`, tolerancia a fotogramas sin persona, error claro ante cámara no disponible, manejo de desconexión repentina y reporte de FPS/latencia) en `vision_pipeline/tests/test_mediapipe_tester_camara.py`
 
 ### Implementación para User Story 2
 
-- [ ] T010 [US2] Implementar el flujo de cámara en vivo en `EjecutorMediapipeTester` (captura con `FrameSource` en `drop_policy="oldest"`, encuadre/letterbox/mirror sin filtros de aclaración, extracción con `MediaPipeLandmarker` + `LandmarkSmoother`, proyección con `SkeletonRenderer` sobre `fotograma_base`, ventana `cv2.imshow` con cierre por tecla `q` o cierre de ventana, detección de pérdida de flujo y liberación ordenada de recursos) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
-- [ ] T011 [US2] Agregar el argumento excluyente `--camara [indice]` (`nargs="?"`, `const=0`) y la validación que rechaza combinar `--salida` con `--camara` en `vision_pipeline/src/vision_pipeline/cli.py`
+- [X] T010 [US2] Implementar el flujo de cámara en vivo en `EjecutorMediapipeTester` (captura con `FrameSource` en `drop_policy="oldest"`, encuadre/letterbox/mirror sin filtros de aclaración, extracción con `MediaPipeLandmarker` + `LandmarkSmoother`, proyección con `SkeletonRenderer` sobre `fotograma_base`, ventana `cv2.imshow` con cierre por tecla `q` o cierre de ventana, detección de pérdida de flujo y liberación ordenada de recursos) en `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
+- [X] T011 [US2] Agregar el argumento excluyente `--camara [indice]` (`nargs="?"`, `const=0`) y la validación que rechaza combinar `--salida` con `--camara` en `vision_pipeline/src/vision_pipeline/cli.py`
 
 **Checkpoint**: User Story 1 y User Story 2 completamente funcionales y verificables de forma independiente.
 
@@ -93,13 +93,13 @@
 
 > **NOTA: Escribir estas pruebas PRIMERO y comprobar que FALLAN antes de implementar T014–T015.**
 
-- [ ] T012 [P] [US3] Escribir pruebas de configuración compartida y validaciones de seguridad (propagación automática de cambios en `config/dataset.json`, ejecución sin que exista `../dataset` en disco, exclusión de `sampling`/`face`/`debug`, rechazo de `landmarks.enabled=false` o `model!="holistic"`, rechazo de sobrescritura `ruta_salida == ruta_video`, rechazo de salidas dentro de `dataset/`/`dataset_out/`/`dataset_augmented/`, rechazo de esqueleto incompatible y error accionable ante ausencia de `mediapipe`/`cv2`) en `vision_pipeline/tests/test_mediapipe_tester_config.py`
-- [ ] T013 [P] [US3] Escribir pruebas de contrato CLI (códigos de salida `0`/`2`/`130`, exclusividad `--video`/`--camara`, formato JSON de salida, mensajes claros en español con tiempo de respuesta `< 3 s` en escenarios de error conforme a `SC-004`, y `validate-config` con defecto `config/dataset.json`) en `vision_pipeline/tests/test_mediapipe_tester_cli.py`
+- [X] T012 [P] [US3] Escribir pruebas de configuración compartida y validaciones de seguridad (propagación automática de cambios en `config/dataset.json`, ejecución sin que exista `../dataset` en disco, exclusión de `sampling`/`face`/`debug`, rechazo de `landmarks.enabled=false` o `model!="holistic"`, rechazo de sobrescritura `ruta_salida == ruta_video`, rechazo de salidas dentro de `dataset/`/`dataset_out/`/`dataset_augmented/`, rechazo de esqueleto incompatible y error accionable ante ausencia de `mediapipe`/`cv2`) en `vision_pipeline/tests/test_mediapipe_tester_config.py`
+- [X] T013 [P] [US3] Escribir pruebas de contrato CLI (códigos de salida `0`/`2`/`130`, exclusividad `--video`/`--camara`, formato JSON de salida, mensajes claros en español con tiempo de respuesta `< 3 s` en escenarios de error conforme a `SC-004`, y `validate-config` con defecto `config/dataset.json`) en `vision_pipeline/tests/test_mediapipe_tester_cli.py`
 
 ### Implementación para User Story 3
 
-- [ ] T014 [US3] Reforzar validaciones de integridad, mensajes de error recuperables en español y limpieza de archivos de salida incompletos ante fallos iniciales en `vision_pipeline/src/vision_pipeline/mediapipe_tester/configuracion.py` y `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
-- [ ] T015 [US3] Actualizar el subcomando `validate-config` para tomar `config/dataset.json` por defecto y validar `DatasetConfig` junto con el esqueleto Holistic en `vision_pipeline/src/vision_pipeline/cli.py`
+- [X] T014 [US3] Reforzar validaciones de integridad, mensajes de error recuperables en español y limpieza de archivos de salida incompletos ante fallos iniciales en `vision_pipeline/src/vision_pipeline/mediapipe_tester/configuracion.py` y `vision_pipeline/src/vision_pipeline/mediapipe_tester/ejecutor.py`
+- [X] T015 [US3] Actualizar el subcomando `validate-config` para tomar `config/dataset.json` por defecto y validar `DatasetConfig` junto con el esqueleto Holistic en `vision_pipeline/src/vision_pipeline/cli.py`
 
 **Checkpoint**: Todas las historias de usuario (US1, US2, US3) cumplen sus criterios de aceptación de forma independiente.
 
@@ -109,11 +109,11 @@
 
 **Propósito**: Eliminar artefactos heredados aislados del flujo de entrenamiento, actualizar pruebas de regresión, documentar la estrategia de `.venv` y ejecutar verificación integral.
 
-- [ ] T016 Retirar los subcomandos `run` y `benchmark` de `vision_pipeline/src/vision_pipeline/cli.py` y eliminar los archivos aislados del flujo de entrenamiento: `vision_pipeline/config/app.json`, `vision_pipeline/config/app_holistic.json`, `vision_pipeline/src/vision_pipeline/pipeline.py`, `vision_pipeline/src/vision_pipeline/io/jsonl_writer.py` y `vision_pipeline/benchmarks/benchmark_pipeline.py` (conservando `vision_pipeline/src/vision_pipeline/records.py` y `vision_pipeline/tests/test_records.py` por su uso de `WorldPoint` en `dataset/analyzer.py`)
-- [ ] T017 [P] Retirar `AppConfig`, `OutputConfig`, `RuntimeConfig`, `SkeletonRefConfig` y `load_config` de `vision_pipeline/src/vision_pipeline/config.py` (conservando `SourceConfig`, `CropConfig`, `MaskConfig`, `LandmarksConfig` y `FilterConfig`), y actualizar exportaciones en `vision_pipeline/src/vision_pipeline/__init__.py` y `vision_pipeline/src/vision_pipeline/io/__init__.py`
-- [ ] T018 [P] Actualizar pruebas existentes afectadas por la eliminación de artefactos aislados y verificar la ausencia de los subcomandos `run`/`benchmark` tras `T016` en `vision_pipeline/tests/test_mediapipe_tester_cli.py`, `vision_pipeline/tests/test_config.py`, `vision_pipeline/tests/test_flujos_cli.py`, `vision_pipeline/tests/test_landmarks_3d.py` y `vision_pipeline/tests/test_clasificacion_rendimiento.py`
-- [ ] T019 [P] Documentar el uso de `mediapipe-tester`, la eliminación de `run`/`benchmark`/`app.json` y la estrategia de entornos virtuales (`.venv-preprocesamiento` recomendado y `.venv` con `pip install -e ".[preprocesamiento,dev]"`, sin `.venv` dedicado) en `vision_pipeline/README.md`
-- [ ] T020 Ejecutar validación final desde `vision_pipeline/`: compilación (`python -m compileall -q src tests`), suite completa `pytest`, escenarios de `specs/009-mediapipe-tester/quickstart.md` en `.venv-preprocesamiento` y verificación de aislamiento de entornos con `python scripts/verificar_entornos.py --perfil preprocesamiento`
+- [X] T016 Retirar los subcomandos `run` y `benchmark` de `vision_pipeline/src/vision_pipeline/cli.py` y eliminar los archivos aislados del flujo de entrenamiento: `vision_pipeline/config/app.json`, `vision_pipeline/config/app_holistic.json`, `vision_pipeline/src/vision_pipeline/pipeline.py`, `vision_pipeline/src/vision_pipeline/io/jsonl_writer.py` y `vision_pipeline/benchmarks/benchmark_pipeline.py` (conservando `vision_pipeline/src/vision_pipeline/records.py` y `vision_pipeline/tests/test_records.py` por su uso de `WorldPoint` en `dataset/analyzer.py`)
+- [X] T017 [P] Retirar `AppConfig`, `OutputConfig`, `RuntimeConfig`, `SkeletonRefConfig` y `load_config` de `vision_pipeline/src/vision_pipeline/config.py` (conservando `SourceConfig`, `CropConfig`, `MaskConfig`, `LandmarksConfig` y `FilterConfig`), y actualizar exportaciones en `vision_pipeline/src/vision_pipeline/__init__.py` y `vision_pipeline/src/vision_pipeline/io/__init__.py`
+- [X] T018 [P] Actualizar pruebas existentes afectadas por la eliminación de artefactos aislados y verificar la ausencia de los subcomandos `run`/`benchmark` tras `T016` en `vision_pipeline/tests/test_mediapipe_tester_cli.py`, `vision_pipeline/tests/test_config.py`, `vision_pipeline/tests/test_flujos_cli.py`, `vision_pipeline/tests/test_landmarks_3d.py` y `vision_pipeline/tests/test_clasificacion_rendimiento.py`
+- [X] T019 [P] Documentar el uso de `mediapipe-tester`, la eliminación de `run`/`benchmark`/`app.json` y la estrategia de entornos virtuales (`.venv-preprocesamiento` recomendado y `.venv` con `pip install -e ".[preprocesamiento,dev]"`, sin `.venv` dedicado) en `vision_pipeline/README.md`
+- [X] T020 Ejecutar validación final desde `vision_pipeline/`: compilación (`python -m compileall -q src tests`), suite completa `pytest`, escenarios de `specs/009-mediapipe-tester/quickstart.md` en `.venv-preprocesamiento` y verificación de aislamiento de entornos con `python scripts/verificar_entornos.py --perfil preprocesamiento`
 
 ---
 

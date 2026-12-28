@@ -5,6 +5,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from ..config import CropConfig
 from ..filters import FilterContext, build_filter_chain
 from ..filters.base import VideoFilter
 from ..filters.person_mask import MaskProvider, create_mask_provider
@@ -69,32 +70,32 @@ def read_rotation(capture: cv2.VideoCapture) -> int:
     return normalizada
 
 
-class VideoConditioner:
-    """Cadena idéntica para el análisis y la exportación de ``processed.mp4``."""
+class AcondicionadorGeometria:
+    """Encuadre reproducible sin filtros (orientación, espejado y crop)."""
 
     def __init__(
         self,
-        config: DatasetConfig,
+        crop_config: CropConfig,
         source_size: tuple[int, int],
         *,
         rotation: int = 0,
-        mirror: bool | None = None,
+        mirror: bool = False,
     ) -> None:
-        self.config = config
+        self.crop_config = crop_config
         self.rotation = rotation
-        self.mirror = config.mirror if mirror is None else mirror
+        self.mirror = mirror
         self.source_size = source_size
         self.visible_size = dimensiones_visibles(
             source_size[0], source_size[1], rotation
         )
-        if config.crop.mode == "rect":
+        if crop_config.mode == "rect":
             self.proporcion = "otra"
         else:
             self.proporcion = clasificar_proporcion(*self.visible_size)
         self.adaptativo = self.proporcion in PROPORCIONES_OBJETIVO
         if self.adaptativo:
             self.transform: Transform = full_frame_transform(
-                self.visible_size, config.crop
+                self.visible_size, crop_config
             )
             self.mode = "full_frame_fallback"
             self._crop_center = (
@@ -103,13 +104,9 @@ class VideoConditioner:
             )
             self._crop_side = float(min(self.visible_size))
         else:
-            self.transform = build_transform(self.visible_size, config.crop)
+            self.transform = build_transform(self.visible_size, crop_config)
             self.mode = "legacy_center"
         self.source_landmarks_frame: int | None = None
-        self.filters: list[VideoFilter] = build_filter_chain(config.filters)
-        self.mask_provider: MaskProvider = create_mask_provider(config.mask)
-        self._mask: np.ndarray | None = None
-        self._mask_index = -1
         self._landmarks: dict = {}
         self._landmarks_frame: int | None = None
         self._fixed_record: tuple[
@@ -135,7 +132,7 @@ class VideoConditioner:
         self._fixed_record = (crop_rect, mode, source_landmarks_frame)
 
     def _reset_full_frame(self) -> None:
-        self.transform = full_frame_transform(self.visible_size, self.config.crop)
+        self.transform = full_frame_transform(self.visible_size, self.crop_config)
         self.mode = "full_frame_fallback"
         self.source_landmarks_frame = None
         self._crop_center = (
@@ -152,8 +149,8 @@ class VideoConditioner:
             self.visible_size,
             self._landmarks,
             self.transform,
-            tamano_salida=self.config.crop.output_size,
-            margen=self.config.crop.adaptive_margin,
+            tamano_salida=self.crop_config.output_size,
+            margen=self.crop_config.adaptive_margin,
         )
         if rect is None:
             self._reset_full_frame()
@@ -162,7 +159,7 @@ class VideoConditioner:
         centro_x = x + width / 2.0
         centro_y = y + height / 2.0
         lado = float(max(width, height))
-        alpha = self.config.crop.adaptive_smoothing
+        alpha = self.crop_config.adaptive_smoothing
         nuevo_cx = self._crop_center[0] + alpha * (centro_x - self._crop_center[0])
         nuevo_cy = self._crop_center[1] + alpha * (centro_y - self._crop_center[1])
         nuevo_lado = self._crop_side + alpha * (lado - self._crop_side)
@@ -191,10 +188,63 @@ class VideoConditioner:
         )
         self._crop_side = float(suavizado[2])
         self.transform = transform_from_crop(
-            self.visible_size, suavizado, self.config.crop
+            self.visible_size, suavizado, self.crop_config
         )
         self.mode = "adaptive_signer"
         self.source_landmarks_frame = self._landmarks_frame
+
+    def encuadrar(self, frame: np.ndarray) -> np.ndarray:
+        """Aplica orientación, espejado y crop sin filtros visuales."""
+
+        frame = normalize_orientation(frame, self.rotation, mirror=self.mirror)
+        if self._fixed_record is not None:
+            crop_rect, mode, source_frame = self._fixed_record
+            self.transform = transform_from_crop(
+                self.visible_size, crop_rect, self.crop_config
+            )
+            self.mode = mode
+            self.source_landmarks_frame = source_frame
+        elif self.adaptativo:
+            self._update_adaptive_transform()
+        return self.transform.apply(frame)
+
+    def to_record(self, frame_index: int, timestamp_ms: float) -> dict[str, object]:
+        """Registro de la transformación aplicada al cuadro indicado."""
+
+        return {
+            "frame_index": int(frame_index),
+            "timestamp_ms": round(float(timestamp_ms), 3),
+            "crop_rect": [int(value) for value in self.transform.crop],
+            "output_size": [int(value) for value in self.transform.output_size],
+            "scale": round(float(self.transform.scale), 6),
+            "pad": [int(value) for value in self.transform.pad],
+            "source_landmarks_frame": self.source_landmarks_frame,
+            "mode": self.mode,
+        }
+
+
+class VideoConditioner(AcondicionadorGeometria):
+    """Cadena idéntica para el análisis y la exportación de ``processed.mp4``."""
+
+    def __init__(
+        self,
+        config: DatasetConfig,
+        source_size: tuple[int, int],
+        *,
+        rotation: int = 0,
+        mirror: bool | None = None,
+    ) -> None:
+        self.config = config
+        super().__init__(
+            config.crop,
+            source_size,
+            rotation=rotation,
+            mirror=config.mirror if mirror is None else mirror,
+        )
+        self.filters: list[VideoFilter] = build_filter_chain(config.filters)
+        self.mask_provider: MaskProvider = create_mask_provider(config.mask)
+        self._mask: np.ndarray | None = None
+        self._mask_index = -1
 
     def setup(self) -> None:
         context = FilterContext(
@@ -232,32 +282,8 @@ class VideoConditioner:
         return conditioned
 
     def apply(self, frame: np.ndarray, index: int, timestamp_ms: float) -> np.ndarray:
-        frame = normalize_orientation(frame, self.rotation, mirror=self.mirror)
-        if self._fixed_record is not None:
-            crop_rect, mode, source_frame = self._fixed_record
-            self.transform = transform_from_crop(
-                self.visible_size, crop_rect, self.config.crop
-            )
-            self.mode = mode
-            self.source_landmarks_frame = source_frame
-        elif self.adaptativo:
-            self._update_adaptive_transform()
-        conditioned = self.transform.apply(frame)
+        conditioned = self.encuadrar(frame)
         return self._apply_filters(conditioned, index, timestamp_ms)
-
-    def to_record(self, frame_index: int, timestamp_ms: float) -> dict[str, object]:
-        """Registro de la transformación aplicada al cuadro indicado."""
-
-        return {
-            "frame_index": int(frame_index),
-            "timestamp_ms": round(float(timestamp_ms), 3),
-            "crop_rect": [int(value) for value in self.transform.crop],
-            "output_size": [int(value) for value in self.transform.output_size],
-            "scale": round(float(self.transform.scale), 6),
-            "pad": [int(value) for value in self.transform.pad],
-            "source_landmarks_frame": self.source_landmarks_frame,
-            "mode": self.mode,
-        }
 
     def close(self) -> None:
         self.mask_provider.close()
