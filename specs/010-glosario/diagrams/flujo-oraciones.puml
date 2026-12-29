@@ -1,0 +1,44 @@
+@startuml
+title Diagrama de Secuencia - Flujo de Generación de Oraciones (RQF 3)
+
+actor "Pipeline / CLI" as Caller
+participant "adaptadores.py" as Adapt
+participant "VentanaOracion" as Ventana
+participant "GeneradorOraciones" as Motor
+participant "DiccionarioGlosas" as Dict
+participant "PlanificadorSintactico\n+ Morfologia" as Sint
+participant "RefinadorOracion" as Ref
+participant "formato_salida.py" as Fmt
+
+Caller -> Adapt : adaptar_entrada(json_modelo)
+Adapt --> Caller : list[GlosaDetectada] (ordenadas)
+
+loop Por cada GlosaDetectada
+  Caller -> Ventana : agregar(glosa)
+  alt Salto temporal > umbral o cambio_contexto
+    Ventana -> Motor : generar_desde_glosas(buffer_previo)
+    Motor --> Ventana : OracionGenerada (previa)
+    Ventana -> Ventana : reiniciar buffer con nueva glosa
+  else Duplicado consecutivo idéntico
+    Ventana -> Ventana : colapsar y registrar advertencia
+  else Buffer alcanza max_glosas_ventana (4)
+    Ventana -> Motor : generar_desde_glosas(buffer_4)
+    Motor -> Dict : resolver(glosa_canonica)
+    Dict --> Motor : EntradaDiccionario (324 glosas)
+    Motor -> Sint : componer(entradas, contexto)
+    Sint --> Motor : oracion_base + reglas_aplicadas
+    Motor -> Ref : refinar(oracion_base, contexto)
+    alt Error recuperable en refinador
+      Motor -> Ref : reintentar (hasta max_reintentos)
+      alt Persiste fallo
+        Motor -> Motor : respaldo determinista + advertencia
+      end
+    end
+    Motor --> Ventana : OracionGenerada
+    Ventana -> Ventana : reiniciar buffer
+  end
+end
+
+Caller -> Fmt : serializar (canonico | movil)
+Fmt --> Caller : JSON validado
+@enduml

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "entrada-modelo.schema.json",
+  "title": "EntradaModeloLSEC",
+  "description": "Formatos JSON de respuesta del modelo entrenado aceptados por los adaptadores de generador_oraciones.",
+  "oneOf": [
+    { "$ref": "#/$defs/prediccion_lstm_002" },
+    { "$ref": "#/$defs/resultado_vision_pipeline" },
+    { "$ref": "#/$defs/lote_vision_pipeline" },
+    { "$ref": "#/$defs/glosa_canonica" },
+    {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/prediccion_lstm_002" },
+          { "$ref": "#/$defs/resultado_vision_pipeline" },
+          { "$ref": "#/$defs/glosa_canonica" }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "prediccion_lstm_002": {
+      "type": "object",
+      "required": ["predicted", "probability"],
+      "properties": {
+        "schema_version": { "type": "string" },
+        "sample_id": { "type": "string" },
+        "timestamp_ms": { "type": "number" },
+        "predicted": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "index": { "type": "integer", "minimum": 0 },
+            "name": { "type": "string", "minLength": 1 },
+            "value": { "type": "number" }
+          }
+        },
+        "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "top3": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "probability"],
+            "properties": {
+              "index": { "type": "integer", "minimum": 0 },
+              "name": { "type": "string", "minLength": 1 },
+              "probability": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "model": { "type": "string" },
+        "glossary": { "type": "string" }
+      }
+    },
+    "resultado_vision_pipeline": {
+      "type": "object",
+      "required": ["estado"],
+      "properties": {
+        "solicitud_id": { "type": "string" },
+        "secuencia_id": { "type": "string" },
+        "estado": {
+          "type": "string",
+          "enum": ["reconocido", "indeterminado", "invalido", "omitida", "error"]
+        },
+        "glosa": { "type": ["string", "null"] },
+        "confianza": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "probabilidades": {
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "cobertura": { "type": ["number", "null"] },
+        "motivo": { "type": ["string", "null"] },
+        "version_modelo": { "type": ["string", "null"] },
+        "indice_ventana": { "type": ["integer", "null"] },
+        "inicio_s": { "type": ["number", "null"] },
+        "fin_s": { "type": ["number", "null"] }
+      }
+    },
+    "lote_vision_pipeline": {
+      "type": "object",
+      "required": ["resultados"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "resultados": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["inferencia"],
+            "properties": {
+              "sample_id": { "type": "string" },
+              "video": { "type": "string" },
+              "inferencia": { "$ref": "#/$defs/resultado_vision_pipeline" }
+            }
+          }
+        }
+      }
+    },
+    "glosa_canonica": {
+      "type": "object",
+      "required": ["glosa"],
+      "properties": {
+        "glosa": { "type": "string", "minLength": 1 },
+        "confianza": { "type": "number", "minimum": 0, "maximum": 1 },
+        "timestamp_ms": { "type": "number" },
+        "cambio_contexto": { "type": "boolean" }
+      }
+    }
+  }
+}

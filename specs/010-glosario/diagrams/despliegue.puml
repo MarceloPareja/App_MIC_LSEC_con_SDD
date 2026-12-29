@@ -1,0 +1,26 @@
+@startuml
+title Diagrama de Despliegue - Generador de Oraciones LSEC (010-glosario)
+
+node "Dispositivo Móvil Android\n(TraductorLSEC)" {
+  artifact "Cliente HTTP / UI Chat + TTS" as ClienteMovil
+}
+
+node "Servidor / Estación Local Python 3.11-3.13" {
+  node "Pipeline de Visión e Inferencia" {
+    artifact "vision_pipeline / 002-modelo-lstm" as Modelo
+  }
+  node "Módulo de Glosario y Oraciones (Offline)" {
+    artifact "generador_oraciones\n(Paquete Python + CLI)" as Paquete
+    artifact "diccionario_glosas.json\n(324 glosas versionadas)" as Diccionario
+  }
+  node "Refinador Opcional Futuro" <<optional>> {
+    artifact "Proveedor LLM Local / API\n(Implementación de RefinadorOracion)" as LLM
+  }
+}
+
+ClienteMovil --> Modelo : Video / Stream de señas
+Modelo --> Paquete : Respuestas JSON / JSONL\n(glosas + confianza + tiempo)
+Paquete --> Diccionario : Lectura local en memoria
+Paquete ..> LLM : Refinamiento opcional\n(con reintento y respaldo offline)
+Paquete --> ClienteMovil : Respuesta JSON coherente\n(RQF 3 / inference-api.md)
+@enduml
