@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import cv2
@@ -15,6 +16,19 @@ from vision_pipeline.render.skeleton import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HOLISTIC_LSEC = REPO_ROOT / "config" / "skeleton" / "holistic_lsec.json"
+CLASIFICACION = REPO_ROOT / "config" / "clasificacion.json"
+
+# Topología canónica de manos de MediaPipe (HAND_CONNECTIONS).
+CANONICAL_HAND_CONNECTIONS = frozenset(
+    {
+        (0, 1), (1, 2), (2, 3), (3, 4),
+        (0, 5), (5, 6), (6, 7), (7, 8),
+        (5, 9), (9, 10), (10, 11), (11, 12),
+        (9, 13), (13, 14), (14, 15), (15, 16),
+        (13, 17), (17, 18), (18, 19), (19, 20),
+        (0, 17),
+    }
+)
 
 # Topología canónica de labios de MediaPipe FaceMesh (índices 0..467).
 CANONICAL_LIP_INDICES = frozenset(
@@ -127,3 +141,39 @@ def test_holistic_lsec_mouth_ring_renders_connected() -> None:
         connection for connection in result.connections_drawn if connection[0] in set(mouth)
     ]
     assert len(mouth_connections) >= 8
+
+
+def test_holistic_lsec_points_match_clasificacion() -> None:
+    """El esqueleto debe dibujar exactamente los puntos usados por el clasificador."""
+
+    config = load_skeleton_config(HOLISTIC_LSEC)
+    clasificacion = json.loads(CLASIFICACION.read_text(encoding="utf-8"))
+    orden = clasificacion["orden_puntos"]
+    esperados = set(orden["manos_brazos"]) | set(orden["cara_torso"])
+
+    dibujados = {name for grupo in config.points.values() for name in grupo}
+    assert dibujados == esperados
+
+
+def test_holistic_lsec_manos_siguen_topologia_mediapipe() -> None:
+    """Cada mano debe incluir las 21 conexiones canónicas de MediaPipe."""
+
+    config = load_skeleton_config(HOLISTIC_LSEC)
+    conexiones = {frozenset(par) for par in config.connections}
+
+    for lado in ("left_hand", "right_hand"):
+        configuradas = set(config.points[lado])
+        assert len(configuradas) == 21
+        esperadas = {
+            frozenset((f"{lado}_{a}", f"{lado}_{b}"))
+            for a, b in CANONICAL_HAND_CONNECTIONS
+        }
+        assert esperadas <= conexiones
+
+        # No debe haber conexiones de mano fuera de la topología canónica.
+        de_mano = {
+            par
+            for par in conexiones
+            if par <= {f"{lado}_{i}" for i in range(21)}
+        }
+        assert de_mano == esperadas
