@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import gc
 import json
 import logging
 import os
@@ -204,7 +205,7 @@ def make_dataset(
                 yield secuencia.tensor, np.int64(class_to_index[sample.class_label])
 
     dataset = tf.data.Dataset.from_generator(_generador, output_signature=signature)
-    return dataset.batch(config.batch_size).prefetch(tf.data.AUTOTUNE)
+    return dataset.batch(config.batch_size).prefetch(1)
 
 
 def _write_history(path: Path, history: object) -> None:
@@ -247,18 +248,17 @@ def _write_run_config(path: Path, config: TrainConfig, run_id: str) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def _preparar_lotes_validacion(
+def _iterar_lotes_validacion(
     val_samples: list[SampleRecord],
     config: TrainConfig,
     class_to_index: dict[str, int],
     cache: CacheMuestrasBase,
-) -> tuple[list[SampleRecord], list[tuple[np.ndarray, np.ndarray]]]:
-    """Construye los lotes de validación deterministas desde la caché base."""
+):
+    """Genera lotes de validación bajo demanda desde la caché base (sin retener float32)."""
 
-    evaluadas: list[SampleRecord] = []
-    lotes: list[tuple[np.ndarray, np.ndarray]] = []
     buffer_x: list[np.ndarray] = []
     buffer_y: list[int] = []
+    buffer_samples: list[SampleRecord] = []
 
     for sample in val_samples:
         entrada = cache.obtener(sample)
@@ -270,22 +270,32 @@ def _preparar_lotes_validacion(
             max_frames=config.max_frames,
             image_size=config.image_size,
         )
-        evaluadas.append(sample)
         buffer_x.append(secuencia.tensor)
         buffer_y.append(class_to_index[sample.class_label])
+        buffer_samples.append(sample)
         if len(buffer_x) == config.batch_size:
-            lotes.append((np.stack(buffer_x, axis=0), np.asarray(buffer_y, dtype=np.int64)))
+            yield (
+                buffer_samples,
+                np.stack(buffer_x, axis=0),
+                np.asarray(buffer_y, dtype=np.int64),
+            )
             buffer_x = []
             buffer_y = []
+            buffer_samples = []
 
     if buffer_x:
-        lotes.append((np.stack(buffer_x, axis=0), np.asarray(buffer_y, dtype=np.int64)))
-
-    return evaluadas, lotes
+        yield (
+            buffer_samples,
+            np.stack(buffer_x, axis=0),
+            np.asarray(buffer_y, dtype=np.int64),
+        )
 
 
 def _crear_callback_validacion_unica(
-    lotes_val: list[tuple[np.ndarray, np.ndarray]],
+    val_samples: list[SampleRecord],
+    config: TrainConfig,
+    class_to_index: dict[str, int],
+    cache: CacheMuestrasBase,
     glossary,
     model_path: Path,
     glossary_path: Path,
@@ -309,6 +319,7 @@ def _crear_callback_validacion_unica(
             self.mejor_top3: float = 0.0
             self.mejores_probabilidades: np.ndarray | None = None
             self.y_true_val: np.ndarray | None = None
+            self.evaluadas_val: list[SampleRecord] = []
             self.duracion_epocas_seg: list[float] = []
             self.pasadas_por_epoca: list[int] = []
             self._inicio_epoca: float = 0.0
@@ -320,10 +331,14 @@ def _crear_callback_validacion_unica(
         def on_epoch_end(self, epoch: int, logs: dict | None = None) -> None:
             y_true_parts: list[np.ndarray] = []
             prob_parts: list[np.ndarray] = []
-            for features, labels in lotes_val:
+            evaluadas: list[SampleRecord] = []
+            for batch_samples, features, labels in _iterar_lotes_validacion(
+                val_samples, config, class_to_index, cache
+            ):
                 probs = self.model(features, training=False).numpy()
                 y_true_parts.append(labels)
                 prob_parts.append(probs)
+                evaluadas.extend(batch_samples)
 
             self.pasadas_por_epoca.append(1)
             duracion = round(float(time.perf_counter() - self._inicio_epoca), 4)
@@ -366,6 +381,7 @@ def _crear_callback_validacion_unica(
                 self.mejor_top3 = val_top3
                 self.mejores_probabilidades = probs_all
                 self.y_true_val = y_true
+                self.evaluadas_val = evaluadas
                 self.saved = True
                 self.model.save(model_path)
                 save_glossary(
@@ -612,9 +628,6 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
         )
 
         omitidas_antes = len(cache.muestras_omitidas)
-        evaluadas_val, lotes_val = _preparar_lotes_validacion(
-            val_samples, config, class_to_index, cache
-        )
         train_dataset = make_dataset(
             train_samples,
             config,
@@ -634,7 +647,10 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
         weights = _class_weights(train_samples, class_to_index) if config.class_weight else None
 
         val_callback = _crear_callback_validacion_unica(
-            lotes_val,
+            val_samples,
+            config,
+            class_to_index,
+            cache,
             glossary,
             model_path,
             glossary_path,
@@ -671,6 +687,7 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
 
         probs_fold = val_callback.mejores_probabilidades
         y_true_fold = val_callback.y_true_val
+        evaluadas_val = val_callback.evaluadas_val
         if probs_fold is not None and y_true_fold is not None:
             metricas_fold = _metricas_desde_predicciones(
                 evaluadas_val, y_true_fold, probs_fold, labels
@@ -764,6 +781,9 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
             dict(frecuencia_global),
             pliegue_final=None,
         )
+        del model
+        tf.keras.backend.clear_session()
+        gc.collect()
 
     # Seleccionar modelo final (mejor pliegue por macro-F1; desempate por menor índice)
     completados = [r for r in resumenes if r["estado"] == "completado"]

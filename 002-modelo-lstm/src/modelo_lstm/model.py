@@ -21,6 +21,7 @@ def build_model(
 
     height, width = int(image_size[0]), int(image_size[1])
     inputs = layers.Input(shape=(max_frames, height, width, 4), name="frames")
+    usar_unroll = not bool(tf.config.list_physical_devices("GPU"))
 
     def conv_lstm_branch(filters_a: int, filters_b: int, name: str):
         x = layers.ConvLSTM2D(
@@ -30,7 +31,7 @@ def build_model(
             return_sequences=True,
             activation="relu",
             recurrent_activation="sigmoid",
-            unroll=True,
+            unroll=usar_unroll,
             name=f"{name}_convlstm_1",
         )(inputs)
         x = layers.TimeDistributed(layers.BatchNormalization(), name=f"{name}_bn_1")(x)
@@ -42,7 +43,7 @@ def build_model(
             return_sequences=False,
             activation="relu",
             recurrent_activation="sigmoid",
-            unroll=True,
+            unroll=usar_unroll,
             name=f"{name}_convlstm_2",
         )(x)
         return layers.BatchNormalization(name=f"{name}_bn_2")(x)

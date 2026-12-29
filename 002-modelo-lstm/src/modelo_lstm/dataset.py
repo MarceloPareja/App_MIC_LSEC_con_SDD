@@ -14,7 +14,44 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .config import ALL_VARIANTS_TOKENS, DatasetConfig
 
-GROUPS = ("pose", "face", "left_hand", "right_hand")
+GROUPS = ("pose", "left_hand", "right_hand")
+PUNTOS_POSE_LSEC: frozenset[str] = frozenset(
+    {
+        "nose",
+        "left_eye_inner",
+        "left_eye",
+        "left_eye_outer",
+        "right_eye_inner",
+        "right_eye",
+        "right_eye_outer",
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_wrist",
+        "right_wrist",
+        "left_hip",
+        "right_hip",
+    }
+)
+
+
+def _parsear_grupos(groups_in: dict) -> dict[str, list[Keypoint3D]]:
+    """Extrae únicamente los grupos activos (pose LSEC + manos), omitiendo ``face``."""
+
+    resultado: dict[str, list[Keypoint3D]] = {}
+    for group in GROUPS:
+        puntos_brutos = groups_in.get(group, [])
+        if group == "pose":
+            puntos = [
+                Keypoint3D.model_validate(point)
+                for point in puntos_brutos
+                if not point.get("name") or str(point.get("name")) in PUNTOS_POSE_LSEC
+            ]
+        else:
+            puntos = [Keypoint3D.model_validate(point) for point in puntos_brutos]
+        resultado[group] = puntos
+    return resultado
 VALID_SPLITS = ("train", "val", "test")
 SplitName = Literal["train", "val", "test"]
 SPLIT_ALIASES: dict[str, SplitName] = {
@@ -271,14 +308,7 @@ def _discover_from_index_csv(
             if not isinstance(frame, dict):
                 errors.append(DiscoveryError(path=str(keypoints_path), reason="frame_invalid"))
                 continue
-            groups_in = frame.get("groups", {})
-            groups = {
-                group: [
-                    Keypoint3D.model_validate(point)
-                    for point in groups_in.get(group, [])
-                ]
-                for group in GROUPS
-            }
+            groups = _parsear_grupos(frame.get("groups", {}))
             frames.append(
                 FrameRecord(
                     frame_index=int(frame.get("frame_index", index)),
@@ -407,14 +437,7 @@ def discover_samples(config: DatasetConfig) -> DiscoveryResult:
                                         )
                                     )
                                     continue
-                                groups_in = frame.get("groups", {})
-                                groups = {
-                                    group: [
-                                        Keypoint3D.model_validate(point)
-                                        for point in groups_in.get(group, [])
-                                    ]
-                                    for group in GROUPS
-                                }
+                                groups = _parsear_grupos(frame.get("groups", {}))
                                 frames.append(
                                     FrameRecord(
                                         frame_index=int(frame.get("frame_index", index)),
@@ -771,13 +794,7 @@ def load_sample(
                 frame_index=int(frame.get("frame_index", index)),
                 timestamp_ms=float(frame.get("timestamp_ms", 0.0)),
                 image_path=_resolve_image(Path(dataset_root), variant_dir, frame, index),
-                groups={
-                    group: [
-                        Keypoint3D.model_validate(point)
-                        for point in groups_in.get(group, [])
-                    ]
-                    for group in GROUPS
-                },
+                groups=_parsear_grupos(frame.get("groups", {})),
             )
         )
     if not frames:

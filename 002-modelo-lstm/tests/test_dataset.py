@@ -257,3 +257,66 @@ def test_discover_dataset_out_index_csv_multivariant_preserves_source_id(tmp_pat
     fuentes = {s.source_sample_id for s in result.samples}
     assert len(fuentes) == 4
     assert len({s.sample_id for s in result.samples}) == 8
+
+
+def test_discover_filtra_face_y_pose_fuera_de_lsec(tmp_path: Path) -> None:
+    import json
+
+    import cv2
+    import numpy as np
+
+    root = tmp_path / "dataset_out"
+    variant_dir = root / "lexical_level" / "hola" / "vid_001" / "motion"
+    frames_dir = variant_dir / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    img_path = frames_dir / "frm_000000.jpg"
+    cv2.imwrite(str(img_path), np.full((64, 64), 100, dtype=np.uint8))
+
+    (variant_dir / "keypoints.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "sample_id": "vid_001",
+                "subset": "lexical_level",
+                "class_label": "hola",
+                "variant": "motion",
+                "frames": [
+                    {
+                        "frame_index": 0,
+                        "timestamp_ms": 0.0,
+                        "image": img_path.relative_to(root).as_posix(),
+                        "groups": {
+                            "pose": [
+                                {"name": "nose", "x": 0.5, "y": 0.3, "visibility": 0.9},
+                                {"name": "left_shoulder", "x": 0.4, "y": 0.5, "visibility": 0.9},
+                                {"name": "left_ankle", "x": 0.4, "y": 0.95, "visibility": 0.9},
+                            ],
+                            "face": [
+                                {"name": f"face_{i}", "x": 0.5, "y": 0.3, "visibility": 1.0}
+                                for i in range(478)
+                            ],
+                            "left_hand": [
+                                {"name": "left_hand_0", "x": 0.3, "y": 0.6, "visibility": 0.9}
+                            ],
+                            "right_hand": [],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (variant_dir / "metadata.json").write_text(
+        json.dumps({"sample_id": "vid_001", "status": "ok", "class_label": "hola"}),
+        encoding="utf-8",
+    )
+
+    config = DatasetConfig(
+        dataset_root=root, subsets=["lexical_level"], image_size=(64, 64), max_frames=10
+    )
+    result = discover_samples(config)
+    assert len(result.samples) == 1
+    grupos = result.samples[0].frames[0].groups
+    assert "face" not in grupos
+    assert [p.name for p in grupos["pose"]] == ["nose", "left_shoulder"]
+    assert len(grupos["left_hand"]) == 1
