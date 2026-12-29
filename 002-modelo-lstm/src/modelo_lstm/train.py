@@ -6,6 +6,7 @@ import csv
 import gc
 import json
 import logging
+import math
 import os
 import random
 import shutil
@@ -205,7 +206,10 @@ def make_dataset(
                 yield secuencia.tensor, np.int64(class_to_index[sample.class_label])
 
     dataset = tf.data.Dataset.from_generator(_generador, output_signature=signature)
-    return dataset.batch(config.batch_size).prefetch(1)
+    dataset = dataset.batch(config.batch_size)
+    if entrenamiento:
+        dataset = dataset.repeat()
+    return dataset.prefetch(1)
 
 
 def _write_history(path: Path, history: object) -> None:
@@ -667,9 +671,11 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
             ),
         ]
 
+        steps_per_epoch = max(1, math.ceil(len(plan_ref) / config.batch_size))
         history = model.fit(
             train_dataset,
             epochs=config.epochs,
+            steps_per_epoch=steps_per_epoch,
             class_weight=weights,
             callbacks=callbacks,
             shuffle=False,
