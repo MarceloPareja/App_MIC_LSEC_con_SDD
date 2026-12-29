@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "oracion-salida.schema.json",
+  "title": "OracionGenerada",
+  "description": "Contrato JSON de salida del generador de oraciones coherentes en español desde glosas LSEC.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "solicitud_id",
+    "estado",
+    "oracion",
+    "confianza",
+    "idioma_origen",
+    "idioma_destino",
+    "glosas_usadas",
+    "glosas_descartadas",
+    "reglas_aplicadas",
+    "refinador_usado",
+    "reintentos_realizados",
+    "motivo",
+    "advertencias",
+    "latencia_ms"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "solicitud_id": { "type": "string", "minLength": 1 },
+    "estado": {
+      "type": "string",
+      "enum": ["ok", "low_confidence", "indeterminado"]
+    },
+    "oracion": { "type": "string" },
+    "confianza": { "type": "number", "minimum": 0, "maximum": 1 },
+    "idioma_origen": { "const": "ecs" },
+    "idioma_destino": { "const": "es" },
+    "glosas_usadas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "glosa_canonica",
+          "forma_espanol",
+          "categoria_gramatical",
+          "confianza",
+          "orden",
+          "en_diccionario"
+        ],
+        "properties": {
+          "glosa_canonica": { "type": "string", "minLength": 1 },
+          "glosa_original": { "type": ["string", "null"] },
+          "forma_espanol": { "type": "string", "minLength": 1 },
+          "categoria_gramatical": { "type": "string", "minLength": 1 },
+          "confianza": { "type": "number", "minimum": 0, "maximum": 1 },
+          "orden": { "type": "integer", "minimum": 0 },
+          "timestamp_ms": { "type": ["number", "null"] },
+          "en_diccionario": { "type": "boolean" }
+        }
+      }
+    },
+    "glosas_descartadas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["glosa_original", "motivo", "orden"],
+        "properties": {
+          "glosa_original": { "type": ["string", "null"] },
+          "confianza": { "type": ["number", "null"] },
+          "motivo": { "type": "string", "minLength": 1 },
+          "orden": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "reglas_aplicadas": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "refinador_usado": { "type": "string", "minLength": 1 },
+    "reintentos_realizados": { "type": "integer", "minimum": 0 },
+    "motivo": { "type": ["string", "null"] },
+    "advertencias": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "latencia_ms": { "type": "number", "minimum": 0 }
+  }
+}

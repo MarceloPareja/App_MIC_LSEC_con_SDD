@@ -1,0 +1,5631 @@
+{
+  "schema_version": "1.0",
+  "fuente_dataset": "dataset_podado.rar (lsec_lexical_level_1.0.0: 309 glosas + LSecFruits_subset: 16 glosas; solapamiento: limon)",
+  "total_glosas": 324,
+  "glosas": [
+    {
+      "id": "abajo",
+      "etiqueta_dataset": "ABAJO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "abajo",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "direccion",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "ABAJO"
+      ]
+    },
+    {
+      "id": "abandonar",
+      "etiqueta_dataset": "ABANDONAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "abandonar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ABANDONAR"
+      ]
+    },
+    {
+      "id": "abrigo",
+      "etiqueta_dataset": "ABRIGO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "abrigo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "ropa",
+      "plural_irregular": null,
+      "aliases": [
+        "ABRIGO"
+      ]
+    },
+    {
+      "id": "aburrir",
+      "etiqueta_dataset": "ABURRIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aburrir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "ABURRIR"
+      ]
+    },
+    {
+      "id": "accidente",
+      "etiqueta_dataset": "ACCIDENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "accidente",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "ACCIDENTE"
+      ]
+    },
+    {
+      "id": "acomodar",
+      "etiqueta_dataset": "ACOMODAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "acomodar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "ACOMODAR"
+      ]
+    },
+    {
+      "id": "acostarse",
+      "etiqueta_dataset": "ACOSTARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "acostarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "ACOSTARSE"
+      ]
+    },
+    {
+      "id": "actuar_agente",
+      "etiqueta_dataset": "ACTUAR+AGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "actor",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": "actores",
+      "aliases": [
+        "ACTUAR+AGENTE",
+        "actor"
+      ]
+    },
+    {
+      "id": "adrede",
+      "etiqueta_dataset": "ADREDE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "adrede",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "modo",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "ADREDE"
+      ]
+    },
+    {
+      "id": "afortunado",
+      "etiqueta_dataset": "AFORTUNADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "afortunado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "AFORTUNADO"
+      ]
+    },
+    {
+      "id": "afuera",
+      "etiqueta_dataset": "AFUERA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "afuera",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "direccion",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "AFUERA"
+      ]
+    },
+    {
+      "id": "agarrar",
+      "etiqueta_dataset": "AGARRAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "agarrar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "AGARRAR"
+      ]
+    },
+    {
+      "id": "agente",
+      "etiqueta_dataset": "AGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "agente",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "AGENTE"
+      ]
+    },
+    {
+      "id": "agresion",
+      "etiqueta_dataset": "AGRESIÓN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "agresión",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "emergencias",
+      "plural_irregular": "agresiones",
+      "aliases": [
+        "AGRESIÓN",
+        "agresión"
+      ]
+    },
+    {
+      "id": "ah_claro",
+      "etiqueta_dataset": "AH,CLARO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "¡Ah, claro!",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "exclamacion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "AH,CLARO",
+        "¡Ah, claro!"
+      ]
+    },
+    {
+      "id": "ahorrar",
+      "etiqueta_dataset": "AHORRAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "ahorrar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "AHORRAR"
+      ]
+    },
+    {
+      "id": "alguien_uno",
+      "etiqueta_dataset": "ALGUIEN+UNO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "alguien",
+      "categoria_gramatical": "pronombre",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "ALGUIEN+UNO",
+        "alguien"
+      ]
+    },
+    {
+      "id": "alguno",
+      "etiqueta_dataset": "ALGUNO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "alguno",
+      "categoria_gramatical": "cuantificador",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "indefinido",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "ALGUNO"
+      ]
+    },
+    {
+      "id": "alrededor",
+      "etiqueta_dataset": "ALREDEDOR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "alrededor",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "direccion",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "ALREDEDOR"
+      ]
+    },
+    {
+      "id": "alto",
+      "etiqueta_dataset": "ALTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "alto",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "ALTO"
+      ]
+    },
+    {
+      "id": "amable",
+      "etiqueta_dataset": "AMABLE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "amable",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "AMABLE"
+      ]
+    },
+    {
+      "id": "ambiente",
+      "etiqueta_dataset": "AMBIENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "ambiente",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "AMBIENTE"
+      ]
+    },
+    {
+      "id": "analizar",
+      "etiqueta_dataset": "ANALIZAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "analizar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ANALIZAR"
+      ]
+    },
+    {
+      "id": "aplicar",
+      "etiqueta_dataset": "APLICAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aplicar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "APLICAR"
+      ]
+    },
+    {
+      "id": "aprobar",
+      "etiqueta_dataset": "APROBAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aprobar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "APROBAR"
+      ]
+    },
+    {
+      "id": "apurarse",
+      "etiqueta_dataset": "APURARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "apurarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "APURARSE"
+      ]
+    },
+    {
+      "id": "aqui",
+      "etiqueta_dataset": "AQUÍ",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aquí",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "lugar",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "AQUÍ",
+        "aquí"
+      ]
+    },
+    {
+      "id": "argumentar",
+      "etiqueta_dataset": "ARGUMENTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "argumentar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ARGUMENTAR"
+      ]
+    },
+    {
+      "id": "arrestado",
+      "etiqueta_dataset": "ARRESTADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "arrestado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "ARRESTADO"
+      ]
+    },
+    {
+      "id": "arriba",
+      "etiqueta_dataset": "ARRIBA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "arriba",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "direccion",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "ARRIBA"
+      ]
+    },
+    {
+      "id": "articulo",
+      "etiqueta_dataset": "ARTÍCULO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "artículo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ARTÍCULO",
+        "artículo"
+      ]
+    },
+    {
+      "id": "atestado",
+      "etiqueta_dataset": "ATESTADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "atestado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "ATESTADO"
+      ]
+    },
+    {
+      "id": "audicion_persona",
+      "etiqueta_dataset": "AUDICIÓN+PERSONA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "persona oyente",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": "personas oyentes",
+      "aliases": [
+        "AUDICIÓN+PERSONA",
+        "persona oyente",
+        "persona_oyente"
+      ]
+    },
+    {
+      "id": "audiencia",
+      "etiqueta_dataset": "AUDIENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "audiencia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "AUDIENCIA"
+      ]
+    },
+    {
+      "id": "audiologia_agente",
+      "etiqueta_dataset": "AUDIOLOGÍA+AGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "audiólogo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "AUDIOLOGÍA+AGENTE",
+        "audiólogo",
+        "audiologo"
+      ]
+    },
+    {
+      "id": "aumentar",
+      "etiqueta_dataset": "AUMENTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aumentar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "AUMENTAR"
+      ]
+    },
+    {
+      "id": "auto_agente",
+      "etiqueta_dataset": "AUTO+AGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "conductor",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "transporte",
+      "plural_irregular": "conductores",
+      "aliases": [
+        "AUTO+AGENTE",
+        "conductor"
+      ]
+    },
+    {
+      "id": "automatico",
+      "etiqueta_dataset": "AUTOMÁTICO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "automático",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "AUTOMÁTICO",
+        "automático"
+      ]
+    },
+    {
+      "id": "avergonzar",
+      "etiqueta_dataset": "AVERGONZAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "avergonzar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "AVERGONZAR"
+      ]
+    },
+    {
+      "id": "aviso",
+      "etiqueta_dataset": "AVISO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "aviso",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "AVISO"
+      ]
+    },
+    {
+      "id": "badea",
+      "etiqueta_dataset": "BADEA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "badea",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "BADEA"
+      ]
+    },
+    {
+      "id": "baloncesto",
+      "etiqueta_dataset": "BALONCESTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "baloncesto",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "deporte",
+      "campo_semantico": "deportes",
+      "plural_irregular": null,
+      "aliases": [
+        "BALONCESTO"
+      ]
+    },
+    {
+      "id": "barato",
+      "etiqueta_dataset": "BARATO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "barato",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "BARATO"
+      ]
+    },
+    {
+      "id": "barato_1h_mas",
+      "etiqueta_dataset": "BARATO+(1h)MÁS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "más barato",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "comparativo",
+      "campo_semantico": "compras",
+      "plural_irregular": "más baratos",
+      "aliases": [
+        "BARATO+(1h)MÁS",
+        "más barato",
+        "mas_barato"
+      ]
+    },
+    {
+      "id": "baya",
+      "etiqueta_dataset": "BAYA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "baya",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "BAYA"
+      ]
+    },
+    {
+      "id": "beisbol",
+      "etiqueta_dataset": "BÉISBOL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "béisbol",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "deporte",
+      "campo_semantico": "deportes",
+      "plural_irregular": null,
+      "aliases": [
+        "BÉISBOL",
+        "béisbol"
+      ]
+    },
+    {
+      "id": "biblioteca",
+      "etiqueta_dataset": "BIBLIOTECA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "biblioteca",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "BIBLIOTECA"
+      ]
+    },
+    {
+      "id": "bien",
+      "etiqueta_dataset": "BIEN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "bien",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "modo",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "BIEN"
+      ]
+    },
+    {
+      "id": "bomba",
+      "etiqueta_dataset": "BOMBA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "bomba",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "BOMBA"
+      ]
+    },
+    {
+      "id": "borrar",
+      "etiqueta_dataset": "BORRAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "borrar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "BORRAR"
+      ]
+    },
+    {
+      "id": "bote",
+      "etiqueta_dataset": "BOTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "bote",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "transporte",
+      "plural_irregular": null,
+      "aliases": [
+        "BOTE"
+      ]
+    },
+    {
+      "id": "brillo",
+      "etiqueta_dataset": "BRILLO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "brillo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "BRILLO"
+      ]
+    },
+    {
+      "id": "caballo",
+      "etiqueta_dataset": "CABALLO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "caballo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "animal",
+      "campo_semantico": "animales",
+      "plural_irregular": null,
+      "aliases": [
+        "CABALLO"
+      ]
+    },
+    {
+      "id": "cada",
+      "etiqueta_dataset": "CADA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cada",
+      "categoria_gramatical": "cuantificador",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "distributivo",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "CADA"
+      ]
+    },
+    {
+      "id": "cada_uno_uno",
+      "etiqueta_dataset": "CADA UNO+UNO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cada uno",
+      "categoria_gramatical": "pronombre",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "CADA UNO+UNO",
+        "cada uno",
+        "cada_uno"
+      ]
+    },
+    {
+      "id": "cafeteria",
+      "etiqueta_dataset": "CAFETERÍA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cafetería",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "CAFETERÍA",
+        "cafetería"
+      ]
+    },
+    {
+      "id": "calidad",
+      "etiqueta_dataset": "CALIDAD",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "calidad",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "compras",
+      "plural_irregular": "calidades",
+      "aliases": [
+        "CALIDAD"
+      ]
+    },
+    {
+      "id": "calido",
+      "etiqueta_dataset": "CÁLIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cálido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "clima",
+      "plural_irregular": null,
+      "aliases": [
+        "CÁLIDO",
+        "cálido"
+      ]
+    },
+    {
+      "id": "caliente",
+      "etiqueta_dataset": "CALIENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "caliente",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "clima",
+      "plural_irregular": null,
+      "aliases": [
+        "CALIENTE"
+      ]
+    },
+    {
+      "id": "calle_ancha",
+      "etiqueta_dataset": "CALLE ANCHA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "calle ancha",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": "calles anchas",
+      "aliases": [
+        "CALLE ANCHA",
+        "calle ancha"
+      ]
+    },
+    {
+      "id": "calle_estrecha",
+      "etiqueta_dataset": "CALLE ESTRECHA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "calle estrecha",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": "calles estrechas",
+      "aliases": [
+        "CALLE ESTRECHA",
+        "calle estrecha"
+      ]
+    },
+    {
+      "id": "calvo",
+      "etiqueta_dataset": "CALVO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "calvo",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "CALVO"
+      ]
+    },
+    {
+      "id": "caminar",
+      "etiqueta_dataset": "CAMINAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "caminar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "movimiento",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "CAMINAR"
+      ]
+    },
+    {
+      "id": "cana",
+      "etiqueta_dataset": "CAÑA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "caña",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "CAÑA",
+        "caña"
+      ]
+    },
+    {
+      "id": "cansado",
+      "etiqueta_dataset": "CANSADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cansado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "CANSADO"
+      ]
+    },
+    {
+      "id": "capuli",
+      "etiqueta_dataset": "CAPULÍ",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "capulí",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": "capulíes",
+      "aliases": [
+        "CAPULÍ",
+        "capulí"
+      ]
+    },
+    {
+      "id": "cara_mismo",
+      "etiqueta_dataset": "CARA+MISMO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "parecido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "CARA+MISMO",
+        "parecido"
+      ]
+    },
+    {
+      "id": "carino",
+      "etiqueta_dataset": "CARIÑO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cariño",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "CARIÑO",
+        "cariño"
+      ]
+    },
+    {
+      "id": "carne",
+      "etiqueta_dataset": "CARNE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "carne",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "CARNE"
+      ]
+    },
+    {
+      "id": "caro",
+      "etiqueta_dataset": "CARO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "caro",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "CARO"
+      ]
+    },
+    {
+      "id": "casa",
+      "etiqueta_dataset": "CASA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "casa",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "CASA"
+      ]
+    },
+    {
+      "id": "cascaras",
+      "etiqueta_dataset": "CÁSCARAS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cáscaras",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "pl",
+      "subcategoria": "objeto",
+      "campo_semantico": "alimentos",
+      "plural_irregular": "cáscaras",
+      "aliases": [
+        "CÁSCARAS",
+        "cáscaras"
+      ]
+    },
+    {
+      "id": "casi",
+      "etiqueta_dataset": "CASI",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "casi",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "grado",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "CASI"
+      ]
+    },
+    {
+      "id": "causa",
+      "etiqueta_dataset": "CAUSA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "causa",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "CAUSA"
+      ]
+    },
+    {
+      "id": "centro",
+      "etiqueta_dataset": "CENTRO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "centro",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "CENTRO"
+      ]
+    },
+    {
+      "id": "cerdo",
+      "etiqueta_dataset": "CERDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cerdo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "animal",
+      "campo_semantico": "animales",
+      "plural_irregular": null,
+      "aliases": [
+        "CERDO"
+      ]
+    },
+    {
+      "id": "cesped",
+      "etiqueta_dataset": "CÉSPED",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "césped",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "entorno",
+      "plural_irregular": "céspedes",
+      "aliases": [
+        "CÉSPED",
+        "césped"
+      ]
+    },
+    {
+      "id": "chica",
+      "etiqueta_dataset": "CHICA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "chica",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "CHICA"
+      ]
+    },
+    {
+      "id": "chica_amiga",
+      "etiqueta_dataset": "CHICA+AMIGA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "amiga",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "CHICA+AMIGA",
+        "amiga"
+      ]
+    },
+    {
+      "id": "chocar",
+      "etiqueta_dataset": "CHOCAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "chocar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "CHOCAR"
+      ]
+    },
+    {
+      "id": "chocolate",
+      "etiqueta_dataset": "CHOCOLATE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "chocolate",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "CHOCOLATE"
+      ]
+    },
+    {
+      "id": "ciento",
+      "etiqueta_dataset": "CIENTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cien",
+      "categoria_gramatical": "numeral",
+      "genero": "invariable",
+      "numero": "pl",
+      "subcategoria": "cardinal",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "CIENTO",
+        "cien"
+      ]
+    },
+    {
+      "id": "cinco",
+      "etiqueta_dataset": "CINCO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cinco",
+      "categoria_gramatical": "numeral",
+      "genero": "invariable",
+      "numero": "pl",
+      "subcategoria": "cardinal",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "CINCO"
+      ]
+    },
+    {
+      "id": "ciruela",
+      "etiqueta_dataset": "CIRUELA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "ciruela",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "CIRUELA"
+      ]
+    },
+    {
+      "id": "cita",
+      "etiqueta_dataset": "CITA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cita",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "CITA"
+      ]
+    },
+    {
+      "id": "clase",
+      "etiqueta_dataset": "CLASE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "clase",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "CLASE"
+      ]
+    },
+    {
+      "id": "coco",
+      "etiqueta_dataset": "COCO",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "coco",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "COCO"
+      ]
+    },
+    {
+      "id": "colega",
+      "etiqueta_dataset": "COLEGA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "colega",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "COLEGA"
+      ]
+    },
+    {
+      "id": "companero_de_cuarto",
+      "etiqueta_dataset": "COMPAÑERO DE CUARTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "compañero de cuarto",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "hogar",
+      "plural_irregular": "compañeros de cuarto",
+      "aliases": [
+        "COMPAÑERO DE CUARTO",
+        "compañero de cuarto"
+      ]
+    },
+    {
+      "id": "competencia",
+      "etiqueta_dataset": "COMPETENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "competencia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "deportes",
+      "plural_irregular": null,
+      "aliases": [
+        "COMPETENCIA"
+      ]
+    },
+    {
+      "id": "comprar",
+      "etiqueta_dataset": "COMPRAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "comprar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "COMPRAR"
+      ]
+    },
+    {
+      "id": "computadora",
+      "etiqueta_dataset": "COMPUTADORA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "computadora",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "COMPUTADORA"
+      ]
+    },
+    {
+      "id": "con_poca_frecuencia",
+      "etiqueta_dataset": "CON POCA FRECUENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "con poca frecuencia",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "frecuencia",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "CON POCA FRECUENCIA",
+        "con poca frecuencia"
+      ]
+    },
+    {
+      "id": "confrontar",
+      "etiqueta_dataset": "CONFRONTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "confrontar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "CONFRONTAR"
+      ]
+    },
+    {
+      "id": "conocimiento_ampliamente",
+      "etiqueta_dataset": "CONOCIMIENTO AMPLIAMENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "conocimiento amplio",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "educacion",
+      "plural_irregular": "conocimientos amplios",
+      "aliases": [
+        "CONOCIMIENTO AMPLIAMENTE",
+        "conocimiento amplio",
+        "conocimiento_amplio"
+      ]
+    },
+    {
+      "id": "continuar",
+      "etiqueta_dataset": "CONTINUAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "continuar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "CONTINUAR"
+      ]
+    },
+    {
+      "id": "controlar",
+      "etiqueta_dataset": "CONTROLAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "controlar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "CONTROLAR"
+      ]
+    },
+    {
+      "id": "conversar",
+      "etiqueta_dataset": "CONVERSAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "conversar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "CONVERSAR"
+      ]
+    },
+    {
+      "id": "correcto",
+      "etiqueta_dataset": "CORRECTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "correcto",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "CORRECTO"
+      ]
+    },
+    {
+      "id": "crecer",
+      "etiqueta_dataset": "CRECER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "crecer",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "CRECER"
+      ]
+    },
+    {
+      "id": "cualquier",
+      "etiqueta_dataset": "CUALQUIER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cualquier",
+      "categoria_gramatical": "cuantificador",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "indefinido",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "CUALQUIER"
+      ]
+    },
+    {
+      "id": "cualquier_cosa",
+      "etiqueta_dataset": "CUALQUIER COSA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cualquier cosa",
+      "categoria_gramatical": "pronombre",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "CUALQUIER COSA",
+        "cualquier cosa"
+      ]
+    },
+    {
+      "id": "cuantos",
+      "etiqueta_dataset": "CUÁNTOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cuántos",
+      "categoria_gramatical": "interrogativo",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "cantidad",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "CUÁNTOS",
+        "cuántos"
+      ]
+    },
+    {
+      "id": "cuarto_en_la_lista",
+      "etiqueta_dataset": "CUARTO EN LA LISTA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cuarto en la lista",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "ordinal",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "CUARTO EN LA LISTA",
+        "cuarto en la lista"
+      ]
+    },
+    {
+      "id": "cuatro_dolares",
+      "etiqueta_dataset": "CUATRO DÓLARES",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cuatro dólares",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "precio",
+      "campo_semantico": "compras",
+      "plural_irregular": "cuatro dólares",
+      "aliases": [
+        "CUATRO DÓLARES",
+        "cuatro dólares"
+      ]
+    },
+    {
+      "id": "cuello",
+      "etiqueta_dataset": "CUELLO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cuello",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cuerpo",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "CUELLO"
+      ]
+    },
+    {
+      "id": "cuerpo",
+      "etiqueta_dataset": "CUERPO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cuerpo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cuerpo",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "CUERPO"
+      ]
+    },
+    {
+      "id": "culpa",
+      "etiqueta_dataset": "CULPA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "culpa",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "CULPA"
+      ]
+    },
+    {
+      "id": "culpable",
+      "etiqueta_dataset": "CULPABLE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "culpable",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "CULPABLE"
+      ]
+    },
+    {
+      "id": "cultura",
+      "etiqueta_dataset": "CULTURA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cultura",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "CULTURA"
+      ]
+    },
+    {
+      "id": "cumpleanos",
+      "etiqueta_dataset": "CUMPLEAÑOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "cumpleaños",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "social",
+      "plural_irregular": "cumpleaños",
+      "aliases": [
+        "CUMPLEAÑOS",
+        "cumpleaños"
+      ]
+    },
+    {
+      "id": "curioso",
+      "etiqueta_dataset": "CURIOSO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "curioso",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "CURIOSO"
+      ]
+    },
+    {
+      "id": "d",
+      "etiqueta_dataset": "D",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "D",
+      "categoria_gramatical": "letra",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "deletreo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "D"
+      ]
+    },
+    {
+      "id": "debe",
+      "etiqueta_dataset": "DEBE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "deber",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "modal",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "DEBE",
+        "deber"
+      ]
+    },
+    {
+      "id": "deberia",
+      "etiqueta_dataset": "DEBERÍA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "debería",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "modal_condicional",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "DEBERÍA",
+        "debería"
+      ]
+    },
+    {
+      "id": "decepcionar",
+      "etiqueta_dataset": "DECEPCIONAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "decepcionar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "DECEPCIONAR"
+      ]
+    },
+    {
+      "id": "decidir",
+      "etiqueta_dataset": "DECIDIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "decidir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "DECIDIR"
+      ]
+    },
+    {
+      "id": "decorar",
+      "etiqueta_dataset": "DECORAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "decorar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "DECORAR"
+      ]
+    },
+    {
+      "id": "dejar",
+      "etiqueta_dataset": "DEJAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "dejar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "DEJAR"
+      ]
+    },
+    {
+      "id": "delicioso",
+      "etiqueta_dataset": "DELICIOSO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "delicioso",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "DELICIOSO"
+      ]
+    },
+    {
+      "id": "democrata",
+      "etiqueta_dataset": "DEMÓCRATA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "demócrata",
+      "categoria_gramatical": "sustantivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "DEMÓCRATA",
+        "demócrata"
+      ]
+    },
+    {
+      "id": "deprimir",
+      "etiqueta_dataset": "DEPRIMIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "deprimir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "DEPRIMIR"
+      ]
+    },
+    {
+      "id": "derrotar",
+      "etiqueta_dataset": "DERROTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "derrotar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "deportes",
+      "plural_irregular": null,
+      "aliases": [
+        "DERROTAR"
+      ]
+    },
+    {
+      "id": "desafio",
+      "etiqueta_dataset": "DESAFÍO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "desafío",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "DESAFÍO",
+        "desafío"
+      ]
+    },
+    {
+      "id": "desaparecido",
+      "etiqueta_dataset": "DESAPARECIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "desaparecido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "DESAPARECIDO"
+      ]
+    },
+    {
+      "id": "desayuno",
+      "etiqueta_dataset": "DESAYUNO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "desayuno",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "DESAYUNO"
+      ]
+    },
+    {
+      "id": "descansar",
+      "etiqueta_dataset": "DESCANSAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "descansar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "DESCANSAR"
+      ]
+    },
+    {
+      "id": "descomponer",
+      "etiqueta_dataset": "DESCOMPONER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "descomponer",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "DESCOMPONER"
+      ]
+    },
+    {
+      "id": "desmayarse",
+      "etiqueta_dataset": "DESMAYARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "desmayarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "DESMAYARSE"
+      ]
+    },
+    {
+      "id": "desordenado",
+      "etiqueta_dataset": "DESORDENADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "desordenado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "DESORDENADO"
+      ]
+    },
+    {
+      "id": "despedido",
+      "etiqueta_dataset": "DESPEDIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "despedido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "DESPEDIDO"
+      ]
+    },
+    {
+      "id": "despedir",
+      "etiqueta_dataset": "DESPEDIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "despedir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "DESPEDIR"
+      ]
+    },
+    {
+      "id": "despues_de_la_escuela",
+      "etiqueta_dataset": "DESPUÉS DE LA ESCUELA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "después de la escuela",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "marco",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "DESPUÉS DE LA ESCUELA",
+        "después de la escuela"
+      ]
+    },
+    {
+      "id": "destruir",
+      "etiqueta_dataset": "DESTRUIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "destruir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "DESTRUIR"
+      ]
+    },
+    {
+      "id": "diadema",
+      "etiqueta_dataset": "DIADEMA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "diadema",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "ropa",
+      "plural_irregular": null,
+      "aliases": [
+        "DIADEMA"
+      ]
+    },
+    {
+      "id": "dinero",
+      "etiqueta_dataset": "DINERO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "dinero",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "incontable",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "DINERO"
+      ]
+    },
+    {
+      "id": "directo",
+      "etiqueta_dataset": "DIRECTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "directo",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "espacio",
+      "plural_irregular": null,
+      "aliases": [
+        "DIRECTO"
+      ]
+    },
+    {
+      "id": "disco_volador",
+      "etiqueta_dataset": "DISCO VOLADOR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "disco volador",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "deportes",
+      "plural_irregular": "discos voladores",
+      "aliases": [
+        "DISCO VOLADOR",
+        "disco volador"
+      ]
+    },
+    {
+      "id": "divertido",
+      "etiqueta_dataset": "DIVERTIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "divertido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "DIVERTIDO"
+      ]
+    },
+    {
+      "id": "dolor",
+      "etiqueta_dataset": "DOLOR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "dolor",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "salud",
+      "plural_irregular": "dolores",
+      "aliases": [
+        "DOLOR"
+      ]
+    },
+    {
+      "id": "dormir",
+      "etiqueta_dataset": "DORMIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "dormir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "DORMIR"
+      ]
+    },
+    {
+      "id": "dormir_demasiado",
+      "etiqueta_dataset": "DORMIR DEMASIADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "dormir demasiado",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "DORMIR DEMASIADO",
+        "dormir demasiado"
+      ]
+    },
+    {
+      "id": "doscientos",
+      "etiqueta_dataset": "DOSCIENTOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "doscientos",
+      "categoria_gramatical": "numeral",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "cardinal",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "DOSCIENTOS"
+      ]
+    },
+    {
+      "id": "drogas",
+      "etiqueta_dataset": "DROGAS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "drogas",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "pl",
+      "subcategoria": "objeto",
+      "campo_semantico": "salud",
+      "plural_irregular": "drogas",
+      "aliases": [
+        "DROGAS"
+      ]
+    },
+    {
+      "id": "duda",
+      "etiqueta_dataset": "DUDA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "duda",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "DUDA"
+      ]
+    },
+    {
+      "id": "educado",
+      "etiqueta_dataset": "EDUCADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "educado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "EDUCADO"
+      ]
+    },
+    {
+      "id": "el_ano_pasado",
+      "etiqueta_dataset": "EL AÑO PASADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "el año pasado",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "pasado",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "EL AÑO PASADO",
+        "el año pasado"
+      ]
+    },
+    {
+      "id": "elegante",
+      "etiqueta_dataset": "ELEGANTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "elegante",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "ropa",
+      "plural_irregular": null,
+      "aliases": [
+        "ELEGANTE"
+      ]
+    },
+    {
+      "id": "elegir",
+      "etiqueta_dataset": "ELEGIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "elegir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ELEGIR"
+      ]
+    },
+    {
+      "id": "elemental",
+      "etiqueta_dataset": "ELEMENTAL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "elemental",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "educacion",
+      "plural_irregular": "elementales",
+      "aliases": [
+        "ELEMENTAL"
+      ]
+    },
+    {
+      "id": "emergencia",
+      "etiqueta_dataset": "EMERGENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "emergencia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "EMERGENCIA"
+      ]
+    },
+    {
+      "id": "empezar",
+      "etiqueta_dataset": "EMPEZAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "empezar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "EMPEZAR"
+      ]
+    },
+    {
+      "id": "enamorarse",
+      "etiqueta_dataset": "ENAMORARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "enamorarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "ENAMORARSE"
+      ]
+    },
+    {
+      "id": "encendido_encendido",
+      "etiqueta_dataset": "ENCENDIDO ENCENDIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "encendido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "ENCENDIDO ENCENDIDO",
+        "encendido"
+      ]
+    },
+    {
+      "id": "engorgar",
+      "etiqueta_dataset": "ENGORGAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "engordar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "ENGORGAR",
+        "engordar"
+      ]
+    },
+    {
+      "id": "enojado",
+      "etiqueta_dataset": "ENOJADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "enojado",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "ENOJADO"
+      ]
+    },
+    {
+      "id": "entra",
+      "etiqueta_dataset": "ENTRA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "entrar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "movimiento",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ENTRA",
+        "entrar"
+      ]
+    },
+    {
+      "id": "entrevista",
+      "etiqueta_dataset": "ENTREVISTA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "entrevista",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "ENTREVISTA"
+      ]
+    },
+    {
+      "id": "eructar",
+      "etiqueta_dataset": "ERUCTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "eructar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "salud",
+      "plural_irregular": null,
+      "aliases": [
+        "ERUCTAR"
+      ]
+    },
+    {
+      "id": "escapar",
+      "etiqueta_dataset": "ESCAPAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escapar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCAPAR"
+      ]
+    },
+    {
+      "id": "escape",
+      "etiqueta_dataset": "ESCAPE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escape",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCAPE"
+      ]
+    },
+    {
+      "id": "escoger",
+      "etiqueta_dataset": "ESCOGER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escoger",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCOGER"
+      ]
+    },
+    {
+      "id": "escuchar",
+      "etiqueta_dataset": "ESCUCHAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escuchar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCUCHAR"
+      ]
+    },
+    {
+      "id": "escuchar_1h_rumble",
+      "etiqueta_dataset": "ESCUCHAR+(1h)RUMBLE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escuchar un estruendo",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCUCHAR+(1h)RUMBLE",
+        "escuchar un estruendo",
+        "escuchar_un_estruendo"
+      ]
+    },
+    {
+      "id": "escuchar_ruido",
+      "etiqueta_dataset": "ESCUCHAR+RUIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escuchar ruido",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCUCHAR+RUIDO",
+        "escuchar ruido"
+      ]
+    },
+    {
+      "id": "escuela",
+      "etiqueta_dataset": "ESCUELA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "escuela",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ESCUELA"
+      ]
+    },
+    {
+      "id": "esperar",
+      "etiqueta_dataset": "ESPERAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "esperar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "ESPERAR"
+      ]
+    },
+    {
+      "id": "esta_bien",
+      "etiqueta_dataset": "ESTÁ BIEN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Está bien.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "afirmacion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "ESTÁ BIEN",
+        "Está bien."
+      ]
+    },
+    {
+      "id": "estacionar",
+      "etiqueta_dataset": "ESTACIONAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "estacionar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "transporte",
+      "plural_irregular": null,
+      "aliases": [
+        "ESTACIONAR"
+      ]
+    },
+    {
+      "id": "estudiante_de_primer_ano",
+      "etiqueta_dataset": "ESTUDIANTE DE PRIMER AÑO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "estudiante de primer año",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "educacion",
+      "plural_irregular": "estudiantes de primer año",
+      "aliases": [
+        "ESTUDIANTE DE PRIMER AÑO",
+        "estudiante de primer año"
+      ]
+    },
+    {
+      "id": "exacto",
+      "etiqueta_dataset": "EXACTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "exacto",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "EXACTO"
+      ]
+    },
+    {
+      "id": "excelente",
+      "etiqueta_dataset": "EXCELENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "excelente",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "EXCELENTE"
+      ]
+    },
+    {
+      "id": "experimento",
+      "etiqueta_dataset": "EXPERIMENTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "experimento",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "EXPERIMENTO"
+      ]
+    },
+    {
+      "id": "experto",
+      "etiqueta_dataset": "EXPERTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "experto",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "EXPERTO"
+      ]
+    },
+    {
+      "id": "expulsion",
+      "etiqueta_dataset": "EXPULSIÓN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "expulsión",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "educacion",
+      "plural_irregular": "expulsiones",
+      "aliases": [
+        "EXPULSIÓN",
+        "expulsión"
+      ]
+    },
+    {
+      "id": "extrano",
+      "etiqueta_dataset": "EXTRAÑO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "extraño",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "EXTRAÑO",
+        "extraño"
+      ]
+    },
+    {
+      "id": "falla",
+      "etiqueta_dataset": "FALLA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "falla",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "FALLA"
+      ]
+    },
+    {
+      "id": "fallar",
+      "etiqueta_dataset": "FALLAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fallar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "FALLAR"
+      ]
+    },
+    {
+      "id": "famoso",
+      "etiqueta_dataset": "FAMOSO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "famoso",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "FAMOSO"
+      ]
+    },
+    {
+      "id": "fantasma",
+      "etiqueta_dataset": "FANTASMA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fantasma",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "FANTASMA"
+      ]
+    },
+    {
+      "id": "feliz",
+      "etiqueta_dataset": "FELIZ",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "feliz",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "emociones",
+      "plural_irregular": "felices",
+      "aliases": [
+        "FELIZ"
+      ]
+    },
+    {
+      "id": "fin",
+      "etiqueta_dataset": "FIN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fin",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "tiempo",
+      "plural_irregular": "fines",
+      "aliases": [
+        "FIN"
+      ]
+    },
+    {
+      "id": "finalmente",
+      "etiqueta_dataset": "FINALMENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "finalmente",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "tiempo",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "FINALMENTE"
+      ]
+    },
+    {
+      "id": "fosforo",
+      "etiqueta_dataset": "FÓSFORO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fósforo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "FÓSFORO",
+        "fósforo"
+      ]
+    },
+    {
+      "id": "fresco",
+      "etiqueta_dataset": "FRESCO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fresco",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "FRESCO"
+      ]
+    },
+    {
+      "id": "fuegos_artificiales",
+      "etiqueta_dataset": "FUEGOS ARTIFICIALES",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fuegos artificiales",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "evento",
+      "campo_semantico": "social",
+      "plural_irregular": "fuegos artificiales",
+      "aliases": [
+        "FUEGOS ARTIFICIALES",
+        "fuegos artificiales"
+      ]
+    },
+    {
+      "id": "futbol_americano",
+      "etiqueta_dataset": "FÚTBOL AMERICANO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "fútbol americano",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "deporte",
+      "campo_semantico": "deportes",
+      "plural_irregular": "fútbol americano",
+      "aliases": [
+        "FÚTBOL AMERICANO",
+        "fútbol americano"
+      ]
+    },
+    {
+      "id": "galleta",
+      "etiqueta_dataset": "GALLETA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "galleta",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "GALLETA"
+      ]
+    },
+    {
+      "id": "gama",
+      "etiqueta_dataset": "GAMA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gama",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "GAMA"
+      ]
+    },
+    {
+      "id": "garantizar",
+      "etiqueta_dataset": "GARANTIZAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "garantizar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "compras",
+      "plural_irregular": null,
+      "aliases": [
+        "GARANTIZAR"
+      ]
+    },
+    {
+      "id": "gato",
+      "etiqueta_dataset": "GATO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gato",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "animal",
+      "campo_semantico": "animales",
+      "plural_irregular": null,
+      "aliases": [
+        "GATO"
+      ]
+    },
+    {
+      "id": "general",
+      "etiqueta_dataset": "GENERAL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "general",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": "generales",
+      "aliases": [
+        "GENERAL"
+      ]
+    },
+    {
+      "id": "gesto",
+      "etiqueta_dataset": "GESTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gesto",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "GESTO"
+      ]
+    },
+    {
+      "id": "golpear",
+      "etiqueta_dataset": "GOLPEAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "golpear",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "GOLPEAR"
+      ]
+    },
+    {
+      "id": "gota",
+      "etiqueta_dataset": "GOTA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gota",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "GOTA"
+      ]
+    },
+    {
+      "id": "graduado",
+      "etiqueta_dataset": "GRADUADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "graduado",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "GRADUADO"
+      ]
+    },
+    {
+      "id": "grande",
+      "etiqueta_dataset": "GRANDE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "grande",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "GRANDE"
+      ]
+    },
+    {
+      "id": "granja",
+      "etiqueta_dataset": "GRANJA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "granja",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "GRANJA"
+      ]
+    },
+    {
+      "id": "gratis",
+      "etiqueta_dataset": "GRATIS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gratis",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "compras",
+      "plural_irregular": "gratis",
+      "aliases": [
+        "GRATIS"
+      ]
+    },
+    {
+      "id": "grieta",
+      "etiqueta_dataset": "GRIETA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "grieta",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "GRIETA"
+      ]
+    },
+    {
+      "id": "gritar",
+      "etiqueta_dataset": "GRITAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gritar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "GRITAR"
+      ]
+    },
+    {
+      "id": "guaba",
+      "etiqueta_dataset": "GUABA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "guaba",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "GUABA"
+      ]
+    },
+    {
+      "id": "guitarra",
+      "etiqueta_dataset": "GUITARRA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "guitarra",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "GUITARRA"
+      ]
+    },
+    {
+      "id": "habito",
+      "etiqueta_dataset": "HÁBITO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hábito",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "HÁBITO",
+        "hábito"
+      ]
+    },
+    {
+      "id": "hace_de_verdad",
+      "etiqueta_dataset": "HACE DE VERDAD",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "en verdad",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "afirmacion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "HACE DE VERDAD",
+        "en verdad",
+        "en_verdad"
+      ]
+    },
+    {
+      "id": "hace_mucho_tiempo",
+      "etiqueta_dataset": "HACE MUCHO TIEMPO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hace mucho tiempo",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "pasado",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "HACE MUCHO TIEMPO",
+        "hace mucho tiempo"
+      ]
+    },
+    {
+      "id": "hacer_clic",
+      "etiqueta_dataset": "HACER CLIC",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hacer clic",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "HACER CLIC",
+        "hacer clic"
+      ]
+    },
+    {
+      "id": "hamburguesa",
+      "etiqueta_dataset": "HAMBURGUESA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hamburguesa",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "HAMBURGUESA"
+      ]
+    },
+    {
+      "id": "helado",
+      "etiqueta_dataset": "HELADO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "helado",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "HELADO"
+      ]
+    },
+    {
+      "id": "hermano",
+      "etiqueta_dataset": "HERMANO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hermano",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "HERMANO"
+      ]
+    },
+    {
+      "id": "hija",
+      "etiqueta_dataset": "HIJA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hija",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "HIJA"
+      ]
+    },
+    {
+      "id": "historia",
+      "etiqueta_dataset": "HISTORIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "historia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "HISTORIA"
+      ]
+    },
+    {
+      "id": "hogar",
+      "etiqueta_dataset": "HOGAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hogar",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "hogar",
+      "plural_irregular": "hogares",
+      "aliases": [
+        "HOGAR"
+      ]
+    },
+    {
+      "id": "hombre",
+      "etiqueta_dataset": "HOMBRE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hombre",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "HOMBRE"
+      ]
+    },
+    {
+      "id": "honesto",
+      "etiqueta_dataset": "HONESTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "honesto",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "HONESTO"
+      ]
+    },
+    {
+      "id": "honor",
+      "etiqueta_dataset": "HONOR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "honor",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "social",
+      "plural_irregular": "honores",
+      "aliases": [
+        "HONOR"
+      ]
+    },
+    {
+      "id": "hospital",
+      "etiqueta_dataset": "HOSPITAL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "hospital",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "salud",
+      "plural_irregular": "hospitales",
+      "aliases": [
+        "HOSPITAL"
+      ]
+    },
+    {
+      "id": "identificar",
+      "etiqueta_dataset": "IDENTIFICAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "identificar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "IDENTIFICAR"
+      ]
+    },
+    {
+      "id": "idioma",
+      "etiqueta_dataset": "IDIOMA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "idioma",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "IDIOMA"
+      ]
+    },
+    {
+      "id": "iglesia",
+      "etiqueta_dataset": "IGLESIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "iglesia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": null,
+      "aliases": [
+        "IGLESIA"
+      ]
+    },
+    {
+      "id": "imaginar",
+      "etiqueta_dataset": "IMAGINAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "imaginar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "IMAGINAR"
+      ]
+    },
+    {
+      "id": "imposible",
+      "etiqueta_dataset": "IMPOSIBLE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "imposible",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "IMPOSIBLE"
+      ]
+    },
+    {
+      "id": "inclinarse",
+      "etiqueta_dataset": "INCLINARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "inclinarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "INCLINARSE"
+      ]
+    },
+    {
+      "id": "incluirinvolucrar",
+      "etiqueta_dataset": "INCLUIRINVOLUCRAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "incluir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "INCLUIRINVOLUCRAR",
+        "incluir"
+      ]
+    },
+    {
+      "id": "inteligente",
+      "etiqueta_dataset": "INTELIGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "inteligente",
+      "categoria_gramatical": "adjetivo",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "INTELIGENTE"
+      ]
+    },
+    {
+      "id": "internet",
+      "etiqueta_dataset": "INTERNET",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "internet",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "incontable",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "INTERNET"
+      ]
+    },
+    {
+      "id": "interpret_agente",
+      "etiqueta_dataset": "INTERPRET+AGENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "intérprete",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "INTERPRET+AGENTE",
+        "intérprete",
+        "interprete"
+      ]
+    },
+    {
+      "id": "interrumpir",
+      "etiqueta_dataset": "INTERRUMPIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "interrumpir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "INTERRUMPIR"
+      ]
+    },
+    {
+      "id": "jefe",
+      "etiqueta_dataset": "JEFE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "jefe",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "JEFE"
+      ]
+    },
+    {
+      "id": "la_proxima_semana",
+      "etiqueta_dataset": "LA PRÓXIMA SEMANA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "la próxima semana",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "futuro",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "LA PRÓXIMA SEMANA",
+        "la próxima semana"
+      ]
+    },
+    {
+      "id": "largo",
+      "etiqueta_dataset": "LARGO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "largo",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "LARGO"
+      ]
+    },
+    {
+      "id": "licencia",
+      "etiqueta_dataset": "LICENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "licencia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "transporte",
+      "plural_irregular": null,
+      "aliases": [
+        "LICENCIA"
+      ]
+    },
+    {
+      "id": "limon",
+      "etiqueta_dataset": "LIMÓN",
+      "subconjuntos": [
+        "fruits_subset",
+        "lexical_level"
+      ],
+      "forma_espanol": "limón",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": "limones",
+      "aliases": [
+        "LIMÓN",
+        "limón"
+      ]
+    },
+    {
+      "id": "linguistica",
+      "etiqueta_dataset": "LINGÜÍSTICA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "lingüística",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "educacion",
+      "plural_irregular": null,
+      "aliases": [
+        "LINGÜÍSTICA",
+        "lingüística"
+      ]
+    },
+    {
+      "id": "liso",
+      "etiqueta_dataset": "LISO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "liso",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "LISO"
+      ]
+    },
+    {
+      "id": "listo",
+      "etiqueta_dataset": "LISTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "listo",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "LISTO"
+      ]
+    },
+    {
+      "id": "llevar",
+      "etiqueta_dataset": "LLEVAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "llevar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "LLEVAR"
+      ]
+    },
+    {
+      "id": "llorar",
+      "etiqueta_dataset": "LLORAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "llorar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "LLORAR"
+      ]
+    },
+    {
+      "id": "lo_mismo_de_siempre",
+      "etiqueta_dataset": "LO MISMO DE SIEMPRE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Lo mismo de siempre.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "enunciado",
+      "campo_semantico": "rutina",
+      "plural_irregular": null,
+      "aliases": [
+        "LO MISMO DE SIEMPRE",
+        "Lo mismo de siempre."
+      ]
+    },
+    {
+      "id": "luchar",
+      "etiqueta_dataset": "LUCHAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "luchar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "LUCHAR"
+      ]
+    },
+    {
+      "id": "lugar",
+      "etiqueta_dataset": "LUGAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "lugar",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "lugares",
+      "plural_irregular": "lugares",
+      "aliases": [
+        "LUGAR"
+      ]
+    },
+    {
+      "id": "madre_padre",
+      "etiqueta_dataset": "MADRE+PADRE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "padres",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": "padres",
+      "aliases": [
+        "MADRE+PADRE",
+        "padres"
+      ]
+    },
+    {
+      "id": "mango",
+      "etiqueta_dataset": "MANGO",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "mango",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "MANGO"
+      ]
+    },
+    {
+      "id": "manzana",
+      "etiqueta_dataset": "MANZANA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "manzana",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "MANZANA"
+      ]
+    },
+    {
+      "id": "mayoria",
+      "etiqueta_dataset": "MAYORÍA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mayoría",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "MAYORÍA",
+        "mayoría"
+      ]
+    },
+    {
+      "id": "mejora_gradual",
+      "etiqueta_dataset": "MEJORA GRADUAL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mejora gradual",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "trabajo",
+      "plural_irregular": "mejoras graduales",
+      "aliases": [
+        "MEJORA GRADUAL",
+        "mejora gradual"
+      ]
+    },
+    {
+      "id": "meta",
+      "etiqueta_dataset": "META",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "meta",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "META"
+      ]
+    },
+    {
+      "id": "mil",
+      "etiqueta_dataset": "MIL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mil",
+      "categoria_gramatical": "numeral",
+      "genero": "invariable",
+      "numero": "pl",
+      "subcategoria": "cardinal",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "MIL"
+      ]
+    },
+    {
+      "id": "minuto",
+      "etiqueta_dataset": "MINUTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "minuto",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "tiempo",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "MINUTO"
+      ]
+    },
+    {
+      "id": "misma",
+      "etiqueta_dataset": "MISMA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "misma",
+      "categoria_gramatical": "adjetivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "MISMA"
+      ]
+    },
+    {
+      "id": "misterio",
+      "etiqueta_dataset": "MISTERIO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "misterio",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "MISTERIO"
+      ]
+    },
+    {
+      "id": "molestia",
+      "etiqueta_dataset": "MOLESTIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "molestia",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "MOLESTIA"
+      ]
+    },
+    {
+      "id": "motivar",
+      "etiqueta_dataset": "MOTIVAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "motivar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "MOTIVAR"
+      ]
+    },
+    {
+      "id": "mover",
+      "etiqueta_dataset": "MOVER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mover",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "MOVER"
+      ]
+    },
+    {
+      "id": "muchos",
+      "etiqueta_dataset": "MUCHOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "muchos",
+      "categoria_gramatical": "cuantificador",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "cantidad",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "MUCHOS"
+      ]
+    },
+    {
+      "id": "mudarse",
+      "etiqueta_dataset": "MUDARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mudarse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "hogar",
+      "plural_irregular": null,
+      "aliases": [
+        "MUDARSE"
+      ]
+    },
+    {
+      "id": "nacido",
+      "etiqueta_dataset": "NACIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "nacido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "NACIDO"
+      ]
+    },
+    {
+      "id": "nada",
+      "etiqueta_dataset": "NADA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "nada",
+      "categoria_gramatical": "negacion",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "pronombre_negativo",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "NADA"
+      ]
+    },
+    {
+      "id": "naranjilla",
+      "etiqueta_dataset": "NARANJILLA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "naranjilla",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "NARANJILLA"
+      ]
+    },
+    {
+      "id": "navegar_en_internet",
+      "etiqueta_dataset": "NAVEGAR EN INTERNET",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "navegar en internet",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "NAVEGAR EN INTERNET",
+        "navegar en internet"
+      ]
+    },
+    {
+      "id": "navidad",
+      "etiqueta_dataset": "NAVIDAD",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Navidad",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento_propio",
+      "campo_semantico": "tiempo",
+      "plural_irregular": "Navidades",
+      "aliases": [
+        "NAVIDAD",
+        "Navidad"
+      ]
+    },
+    {
+      "id": "ninguno",
+      "etiqueta_dataset": "NINGUNO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "ninguno",
+      "categoria_gramatical": "negacion",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cuantificador_negativo",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "NINGUNO"
+      ]
+    },
+    {
+      "id": "nivel_a_arriba",
+      "etiqueta_dataset": "NIVEL A-ARRIBA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "subir de nivel",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "NIVEL A-ARRIBA",
+        "subir de nivel",
+        "subir_de_nivel"
+      ]
+    },
+    {
+      "id": "no",
+      "etiqueta_dataset": "NO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "no",
+      "categoria_gramatical": "negacion",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "adverbio_negacion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "NO"
+      ]
+    },
+    {
+      "id": "no_bueno",
+      "etiqueta_dataset": "NO BUENO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "no es bueno",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "negacion_predicativa",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "NO BUENO",
+        "no es bueno",
+        "no_es_bueno"
+      ]
+    },
+    {
+      "id": "no_debe",
+      "etiqueta_dataset": "NO+DEBE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "no debe",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "modal_negativo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "NO+DEBE",
+        "no debe"
+      ]
+    },
+    {
+      "id": "no_preocuparse",
+      "etiqueta_dataset": "NO PREOCUPARSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "No te preocupes.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "imperativo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "NO PREOCUPARSE",
+        "No te preocupes.",
+        "no_te_preocupes"
+      ]
+    },
+    {
+      "id": "no_saber_nada",
+      "etiqueta_dataset": "NO SABER NADA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "No sé nada.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "enunciado",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "NO SABER NADA",
+        "No sé nada.",
+        "no_se_nada"
+      ]
+    },
+    {
+      "id": "noche",
+      "etiqueta_dataset": "NOCHE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "noche",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "momento",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "NOCHE"
+      ]
+    },
+    {
+      "id": "nueces_mantequilla",
+      "etiqueta_dataset": "NUECES+MANTEQUILLA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "mantequilla de maní",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": "mantequillas de maní",
+      "aliases": [
+        "NUECES+MANTEQUILLA",
+        "mantequilla de maní",
+        "mantequilla_de_mani"
+      ]
+    },
+    {
+      "id": "obtener_entrada",
+      "etiqueta_dataset": "OBTENER ENTRADA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "obtener entrada",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "OBTENER ENTRADA",
+        "obtener entrada"
+      ]
+    },
+    {
+      "id": "oceano",
+      "etiqueta_dataset": "OCÉANO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "océano",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "entorno",
+      "plural_irregular": null,
+      "aliases": [
+        "OCÉANO",
+        "océano"
+      ]
+    },
+    {
+      "id": "odiar",
+      "etiqueta_dataset": "ODIAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "odiar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "ODIAR"
+      ]
+    },
+    {
+      "id": "oficina",
+      "etiqueta_dataset": "OFICINA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "oficina",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "OFICINA"
+      ]
+    },
+    {
+      "id": "ojos",
+      "etiqueta_dataset": "OJOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "ojos",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "pl",
+      "subcategoria": "cuerpo",
+      "campo_semantico": "salud",
+      "plural_irregular": "ojos",
+      "aliases": [
+        "OJOS"
+      ]
+    },
+    {
+      "id": "olvidalo",
+      "etiqueta_dataset": "OLVÍDALO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Olvídalo.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "imperativo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "OLVÍDALO",
+        "Olvídalo."
+      ]
+    },
+    {
+      "id": "oportunidad",
+      "etiqueta_dataset": "OPORTUNIDAD",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "oportunidad",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "trabajo",
+      "plural_irregular": "oportunidades",
+      "aliases": [
+        "OPORTUNIDAD"
+      ]
+    },
+    {
+      "id": "opuesto",
+      "etiqueta_dataset": "OPUESTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "opuesto",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "OPUESTO"
+      ]
+    },
+    {
+      "id": "orden",
+      "etiqueta_dataset": "ORDEN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "orden",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "general",
+      "plural_irregular": "órdenes",
+      "aliases": [
+        "ORDEN"
+      ]
+    },
+    {
+      "id": "organizar",
+      "etiqueta_dataset": "ORGANIZAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "organizar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "trabajo",
+      "plural_irregular": null,
+      "aliases": [
+        "ORGANIZAR"
+      ]
+    },
+    {
+      "id": "orito",
+      "etiqueta_dataset": "ORITO",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "orito",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "ORITO"
+      ]
+    },
+    {
+      "id": "palomitas",
+      "etiqueta_dataset": "PALOMITAS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "palomitas",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "pl",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": "palomitas",
+      "aliases": [
+        "PALOMITAS"
+      ]
+    },
+    {
+      "id": "papel",
+      "etiqueta_dataset": "PAPEL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "papel",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "educacion",
+      "plural_irregular": "papeles",
+      "aliases": [
+        "PAPEL"
+      ]
+    },
+    {
+      "id": "parecer",
+      "etiqueta_dataset": "PARECER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "parecer",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "copulativo",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "PARECER"
+      ]
+    },
+    {
+      "id": "pastel",
+      "etiqueta_dataset": "PASTEL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "pastel",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": "pasteles",
+      "aliases": [
+        "PASTEL"
+      ]
+    },
+    {
+      "id": "patada_inicial",
+      "etiqueta_dataset": "PATADA INICIAL",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "patada inicial",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "deportes",
+      "plural_irregular": "patadas iniciales",
+      "aliases": [
+        "PATADA INICIAL",
+        "patada inicial"
+      ]
+    },
+    {
+      "id": "pedo",
+      "etiqueta_dataset": "PEDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "gas",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cuerpo",
+      "campo_semantico": "salud",
+      "plural_irregular": "gases",
+      "aliases": [
+        "PEDO",
+        "gas"
+      ]
+    },
+    {
+      "id": "pelea",
+      "etiqueta_dataset": "PELEA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "pelea",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "emergencias",
+      "plural_irregular": null,
+      "aliases": [
+        "PELEA"
+      ]
+    },
+    {
+      "id": "pelicula",
+      "etiqueta_dataset": "PELÍCULA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "película",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "PELÍCULA",
+        "película"
+      ]
+    },
+    {
+      "id": "perder_competencia",
+      "etiqueta_dataset": "PERDER COMPETENCIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "perder la competencia",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "deportes",
+      "plural_irregular": null,
+      "aliases": [
+        "PERDER COMPETENCIA",
+        "perder la competencia",
+        "perder_la_competencia"
+      ]
+    },
+    {
+      "id": "permiso",
+      "etiqueta_dataset": "PERMISO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "permiso",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "PERMISO"
+      ]
+    },
+    {
+      "id": "permitir",
+      "etiqueta_dataset": "PERMITIR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "permitir",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "PERMITIR"
+      ]
+    },
+    {
+      "id": "persona",
+      "etiqueta_dataset": "PERSONA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "persona",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "persona",
+      "campo_semantico": "personas",
+      "plural_irregular": null,
+      "aliases": [
+        "PERSONA"
+      ]
+    },
+    {
+      "id": "personalidad",
+      "etiqueta_dataset": "PERSONALIDAD",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "personalidad",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "personas",
+      "plural_irregular": "personalidades",
+      "aliases": [
+        "PERSONALIDAD"
+      ]
+    },
+    {
+      "id": "pina",
+      "etiqueta_dataset": "PIÑA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "piña",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "PIÑA",
+        "piña"
+      ]
+    },
+    {
+      "id": "pizza",
+      "etiqueta_dataset": "PIZZA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "pizza",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "alimento",
+      "campo_semantico": "alimentos",
+      "plural_irregular": null,
+      "aliases": [
+        "PIZZA"
+      ]
+    },
+    {
+      "id": "poner",
+      "etiqueta_dataset": "PONER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "poner",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "PONER"
+      ]
+    },
+    {
+      "id": "por_que",
+      "etiqueta_dataset": "POR QUÉ",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "por qué",
+      "categoria_gramatical": "interrogativo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "causa",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "POR QUÉ",
+        "por qué"
+      ]
+    },
+    {
+      "id": "por_supuesto",
+      "etiqueta_dataset": "POR SUPUESTO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Por supuesto.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "afirmacion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "POR SUPUESTO",
+        "Por supuesto."
+      ]
+    },
+    {
+      "id": "porque",
+      "etiqueta_dataset": "PORQUE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "porque",
+      "categoria_gramatical": "conector",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "causal",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "PORQUE"
+      ]
+    },
+    {
+      "id": "preguntar",
+      "etiqueta_dataset": "PREGUNTAR",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "preguntar",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "transitivo",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "PREGUNTAR"
+      ]
+    },
+    {
+      "id": "rapido",
+      "etiqueta_dataset": "RÁPIDO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "rápido",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "cualidad",
+      "campo_semantico": "descripcion",
+      "plural_irregular": null,
+      "aliases": [
+        "RÁPIDO",
+        "rápido"
+      ]
+    },
+    {
+      "id": "relaciones_sexuales",
+      "etiqueta_dataset": "RELACIONES SEXUALES",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "relaciones íntimas",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "pl",
+      "subcategoria": "abstracto",
+      "campo_semantico": "salud",
+      "plural_irregular": "relaciones íntimas",
+      "aliases": [
+        "RELACIONES SEXUALES",
+        "relaciones íntimas",
+        "relaciones_intimas"
+      ]
+    },
+    {
+      "id": "residencia_universitaria",
+      "etiqueta_dataset": "RESIDENCIA UNIVERSITARIA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "residencia universitaria",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "lugar",
+      "campo_semantico": "educacion",
+      "plural_irregular": "residencias universitarias",
+      "aliases": [
+        "RESIDENCIA UNIVERSITARIA",
+        "residencia universitaria"
+      ]
+    },
+    {
+      "id": "retroceso_de_mente",
+      "etiqueta_dataset": "RETROCESO DE MENTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "recuerdo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "RETROCESO DE MENTE",
+        "recuerdo"
+      ]
+    },
+    {
+      "id": "reunion",
+      "etiqueta_dataset": "REUNIÓN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "reunión",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "evento",
+      "campo_semantico": "trabajo",
+      "plural_irregular": "reuniones",
+      "aliases": [
+        "REUNIÓN",
+        "reunión"
+      ]
+    },
+    {
+      "id": "revista",
+      "etiqueta_dataset": "REVISTA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "revista",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "objeto",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "REVISTA"
+      ]
+    },
+    {
+      "id": "rie_fuerte",
+      "etiqueta_dataset": "RÍE FUERTE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "reír fuerte",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "locucion_verbal",
+      "campo_semantico": "emociones",
+      "plural_irregular": null,
+      "aliases": [
+        "RÍE FUERTE",
+        "reír fuerte",
+        "reir_fuerte"
+      ]
+    },
+    {
+      "id": "sandia",
+      "etiqueta_dataset": "SANDÍA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "sandía",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "SANDÍA",
+        "sandía"
+      ]
+    },
+    {
+      "id": "seguro",
+      "etiqueta_dataset": "SEGURO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "seguro",
+      "categoria_gramatical": "adjetivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "estado",
+      "campo_semantico": "general",
+      "plural_irregular": null,
+      "aliases": [
+        "SEGURO"
+      ]
+    },
+    {
+      "id": "siempre",
+      "etiqueta_dataset": "SIEMPRE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "siempre",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "frecuencia",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "SIEMPRE"
+      ]
+    },
+    {
+      "id": "suceder",
+      "etiqueta_dataset": "SUCEDER",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "suceder",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "intransitivo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "SUCEDER"
+      ]
+    },
+    {
+      "id": "tambien",
+      "etiqueta_dataset": "TAMBIÉN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "también",
+      "categoria_gramatical": "adverbio",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "adicion",
+      "campo_semantico": "comunicacion",
+      "plural_irregular": null,
+      "aliases": [
+        "TAMBIÉN",
+        "también"
+      ]
+    },
+    {
+      "id": "taxo",
+      "etiqueta_dataset": "TAXO",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "taxo",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "TAXO"
+      ]
+    },
+    {
+      "id": "tecnologia",
+      "etiqueta_dataset": "TECNOLOGÍA",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "tecnología",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "tecnologia",
+      "plural_irregular": null,
+      "aliases": [
+        "TECNOLOGÍA",
+        "tecnología"
+      ]
+    },
+    {
+      "id": "todos_los_anos_hs",
+      "etiqueta_dataset": "TODOS LOS AÑOS-HS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "todos los años",
+      "categoria_gramatical": "temporal",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "frecuencia",
+      "campo_semantico": "tiempo",
+      "plural_irregular": null,
+      "aliases": [
+        "TODOS LOS AÑOS-HS",
+        "todos los años",
+        "todos_los_anos"
+      ]
+    },
+    {
+      "id": "tomate_de_arbol",
+      "etiqueta_dataset": "TOMATE_DE_ÁRBOL",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "tomate de árbol",
+      "categoria_gramatical": "sustantivo",
+      "genero": "m",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": "tomates de árbol",
+      "aliases": [
+        "TOMATE_DE_ÁRBOL",
+        "tomate de árbol"
+      ]
+    },
+    {
+      "id": "toronja",
+      "etiqueta_dataset": "TORONJA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "toronja",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "TORONJA"
+      ]
+    },
+    {
+      "id": "tradicion",
+      "etiqueta_dataset": "TRADICIÓN",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "tradición",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "abstracto",
+      "campo_semantico": "social",
+      "plural_irregular": "tradiciones",
+      "aliases": [
+        "TRADICIÓN",
+        "tradición"
+      ]
+    },
+    {
+      "id": "tuna",
+      "etiqueta_dataset": "TUNA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "tuna",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "TUNA"
+      ]
+    },
+    {
+      "id": "un_poco",
+      "etiqueta_dataset": "UN POCO",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "un poco",
+      "categoria_gramatical": "cuantificador",
+      "genero": "invariable",
+      "numero": "sg",
+      "subcategoria": "parcial",
+      "campo_semantico": "cantidad",
+      "plural_irregular": null,
+      "aliases": [
+        "UN POCO",
+        "un poco"
+      ]
+    },
+    {
+      "id": "unirse",
+      "etiqueta_dataset": "UNIRSE",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "unirse",
+      "categoria_gramatical": "verbo",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "reflexivo",
+      "campo_semantico": "social",
+      "plural_irregular": null,
+      "aliases": [
+        "UNIRSE"
+      ]
+    },
+    {
+      "id": "uvilla",
+      "etiqueta_dataset": "UVILLA",
+      "subconjuntos": [
+        "fruits_subset"
+      ],
+      "forma_espanol": "uvilla",
+      "categoria_gramatical": "sustantivo",
+      "genero": "f",
+      "numero": "sg",
+      "subcategoria": "fruta",
+      "campo_semantico": "frutas",
+      "plural_irregular": null,
+      "aliases": [
+        "UVILLA"
+      ]
+    },
+    {
+      "id": "vamos",
+      "etiqueta_dataset": "VAMOS",
+      "subconjuntos": [
+        "lexical_level"
+      ],
+      "forma_espanol": "Vamos.",
+      "categoria_gramatical": "frase_hecha",
+      "genero": null,
+      "numero": null,
+      "subcategoria": "imperativo",
+      "campo_semantico": "acciones",
+      "plural_irregular": null,
+      "aliases": [
+        "VAMOS",
+        "Vamos."
+      ]
+    }
+  ]
+}

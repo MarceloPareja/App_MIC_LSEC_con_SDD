@@ -1,0 +1,45 @@
+@startuml
+title Diagrama de Componentes - Generador de Oraciones LSEC (010-glosario)
+
+package "Modelos de Inferencia LSEC" {
+  [002-modelo-lstm\n(prediction.schema.json)] as LSTM
+  [vision_pipeline\n(Resultado / resultados.json / JSONL)] as VP
+}
+
+package "generador_oraciones" {
+  [cli.py\n(Interfaz CLI)] as CLI
+  [adaptadores.py\n(Normalización multi-contrato)] as ADAPT
+  [diccionario.py\n(Carga y normalización de 324 glosas)] as DICT
+  database "diccionario_glosas.json\n(324 glosas LSEC)" as JSON_DICT
+  [motor.py\n(GeneradorOraciones + VentanaOracion)] as MOTOR
+  [sintaxis.py\n(Planificador SVO, tiempos, negación)] as SINT
+  [morfologia.py\n(Conjugación, concordancia, artículos)] as MORF
+  interface "RefinadorOracion\n(Protocol)" as IREF
+  [refinador.py\n(RefinadorNulo offline)] as REFNULO
+  [formato_salida.py\n(RQF3 + inference-api.md)] as FMT
+  [modelos.py\n(Contratos Pydantic v2)] as MOD
+}
+
+package "Consumidores" {
+  [App Móvil Android\n(TraductorLSEC / inference-api.md)] as APP
+  [Evaluación y Pruebas\n(pytest / benchmark)] as TEST
+}
+
+LSTM --> ADAPT : JSON predicción
+VP --> ADAPT : JSON / JSONL inferencia
+CLI --> ADAPT
+CLI --> MOTOR
+CLI --> DICT
+ADAPT --> MOD
+DICT --> JSON_DICT
+DICT --> MOD
+MOTOR --> ADAPT
+MOTOR --> DICT
+MOTOR --> SINT
+MOTOR --> IREF
+SINT --> MORF
+REFNULO ..|> IREF
+MOTOR --> FMT
+FMT --> APP : JSON compatible /v1/translate
+TEST --> MOTOR
+@enduml
