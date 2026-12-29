@@ -138,12 +138,12 @@ def test_paquete_de_puntos_declara_firmas_hash_umbrales_y_multiplicadores(
     assert metadata["vocabulario"] == ["A", "B", "C"]
     assert metadata["pasos_temporales"] == 10
     assert metadata["valores_por_punto"] == 5
-    assert metadata["dimension_entrada"] == 450
+    assert metadata["dimension_entrada"] == 425
     assert metadata["umbral_confianza"] == pytest.approx(0.61)
     assert metadata["cobertura_minima"] == pytest.approx(0.52)
     assert metadata["cobertura_minima_grupos"] == UMBRALES["cobertura_minima_grupos"]
     assert metadata["firma_entrada"] == [
-        {"nombre": "puntos", "forma": [1, 10, 450], "tipo": "float32"}
+        {"nombre": "puntos", "forma": [1, 10, 425], "tipo": "float32"}
     ]
     assert metadata["firma_salida"] == [
         {"nombre": "probabilidades", "forma": [1, 3], "tipo": "float32"}
@@ -187,7 +187,7 @@ def test_paquete_de_regiones_declara_firmas_de_imagen_y_preprocesamiento(
     paquete, _, metadata = _exportar(tmp_path, modo="regiones", clases=4)
     assert metadata["modo"] == "regiones"
     assert metadata["firma_entrada"] == [
-        {"nombre": "puntos", "forma": [1, 10, 450], "tipo": "float32"},
+        {"nombre": "puntos", "forma": [1, 10, 425], "tipo": "float32"},
         {"nombre": "regiones", "forma": [1, 10, 3, 32, 32, 1], "tipo": "float32"},
         {"nombre": "mascara_regiones", "forma": [1, 10, 3], "tipo": "float32"},
     ]
@@ -205,9 +205,9 @@ def test_paquete_de_regiones_declara_firmas_de_imagen_y_preprocesamiento(
 def test_paridad_keras_tflite_para_firma_de_puntos(tmp_path: Path):
     paquete, modelo, _ = _exportar(tmp_path, modo="puntos", clases=3)
     rng = np.random.default_rng(2024)
-    x = rng.normal(size=(1, 10, 450)).astype(np.float32)
+    x = rng.normal(size=(1, 10, 425)).astype(np.float32)
     # Entrada realista: primeros valores normalizados, resto máscaras 0/1.
-    x[:, :, 4::5] = (rng.random((1, 10, 90)) > 0.3).astype(np.float32)
+    x[:, :, 4::5] = (rng.random((1, 10, 85)) > 0.3).astype(np.float32)
     salida_keras = modelo.predict(x, verbose=0).astype(np.float32)
     salida_tflite = _predecir_tflite(paquete, x)
     assert salida_tflite.shape == salida_keras.shape == (1, 3)
@@ -232,7 +232,7 @@ def test_paridad_keras_tflite_para_firma_de_puntos(tmp_path: Path):
 def test_paridad_keras_tflite_para_firma_de_regiones(tmp_path: Path):
     paquete, modelo, _ = _exportar(tmp_path, modo="regiones", clases=5)
     rng = np.random.default_rng(7)
-    puntos = rng.normal(size=(1, 10, 450)).astype(np.float32)
+    puntos = rng.normal(size=(1, 10, 425)).astype(np.float32)
     regiones = rng.random((1, 10, 3, 32, 32, 1)).astype(np.float32)
     mascara = np.ones((1, 10, 3), dtype=np.float32)
     # Región ausente con ceros y máscara cero.

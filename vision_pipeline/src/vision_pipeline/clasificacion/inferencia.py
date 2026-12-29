@@ -19,6 +19,7 @@ from .datos import (
     Paquete,
     Resultado,
     Secuencia,
+    calcular_dimension_entrada,
     calcular_hash_paquete,
     cargar_configuracion,
     orden_puntos_estandar,
@@ -142,8 +143,6 @@ def validar_paquete(ruta_paquete: str | Path) -> PaqueteValidado:
         raise ErrorPaquete("El paquete requiere version_modelo")
     if paquete.pasos_temporales != 10 or paquete.valores_por_punto != 5:
         raise ErrorPaquete("El contrato exige 10 pasos y 5 valores por punto")
-    if paquete.dimension_entrada != 450:
-        raise ErrorPaquete("La dimensión de entrada del contrato es 450")
     if not paquete.vocabulario:
         raise ErrorPaquete("El vocabulario del paquete está vacío")
     if any(not isinstance(g, str) or not g.strip() for g in paquete.vocabulario):
@@ -157,10 +156,17 @@ def validar_paquete(ruta_paquete: str | Path) -> PaqueteValidado:
         )
     manos = list(orden.get("manos_brazos", []))
     cara = list(orden.get("cara_torso", []))
-    if len(manos) != 48 or len(cara) != 42:
-        raise ErrorPaquete("orden_puntos debe contener 48 puntos de manos/brazos y 42 de cara/torso")
+    if not manos or not cara:
+        raise ErrorPaquete(
+            "orden_puntos debe contener puntos no vacíos en manos_brazos y cara_torso"
+        )
     if len(set(manos)) != len(manos) or len(set(cara)) != len(cara):
         raise ErrorPaquete("orden_puntos contiene nombres duplicados dentro de un grupo")
+    dimension_esperada = calcular_dimension_entrada(orden, paquete.valores_por_punto)
+    if paquete.dimension_entrada != dimension_esperada:
+        raise ErrorPaquete(
+            f"dimension_entrada ({paquete.dimension_entrada}) no coincide con orden_puntos ({dimension_esperada})"
+        )
     if not 0.0 < paquete.umbral_confianza <= 1.0:
         raise ErrorPaquete("umbral_confianza debe estar en (0, 1]")
     if not 0.0 <= paquete.cobertura_minima <= 1.0:
@@ -214,13 +220,19 @@ def validar_paquete(ruta_paquete: str | Path) -> PaqueteValidado:
 
 
 def _entradas_esperadas(paquete: Paquete) -> dict[str, tuple[tuple[int, ...], np.dtype]]:
+    pasos = int(paquete.pasos_temporales)
+    dimension = int(
+        paquete.dimension_entrada
+        if paquete.dimension_entrada is not None
+        else calcular_dimension_entrada(paquete.orden_puntos, paquete.valores_por_punto)
+    )
     esperadas: dict[str, tuple[tuple[int, ...], np.dtype]] = {
-        "puntos": ((1, 10, 450), np.dtype(np.float32))
+        "puntos": ((1, pasos, dimension), np.dtype(np.float32))
     }
     if paquete.modo == "regiones":
         tamano = int((paquete.regiones or {}).get("tamano", 32))
-        esperadas["regiones"] = ((1, 10, 3, tamano, tamano, 1), np.dtype(np.float32))
-        esperadas["mascara_regiones"] = ((1, 10, 3), np.dtype(np.float32))
+        esperadas["regiones"] = ((1, pasos, 3, tamano, tamano, 1), np.dtype(np.float32))
+        esperadas["mascara_regiones"] = ((1, pasos, 3), np.dtype(np.float32))
     return esperadas
 
 

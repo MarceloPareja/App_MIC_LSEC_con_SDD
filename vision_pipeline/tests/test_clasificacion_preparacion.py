@@ -56,9 +56,9 @@ def test_tensor_orden_cinco_valores_y_normalizacion_por_hombros():
     secuencia = crear_secuencia(12, nombre="norm", desplazamiento=0.0)
     preparada = preparar_secuencia(secuencia)
     tensor = preparada.tensor
-    assert tensor.shape == (10, 450)
+    assert tensor.shape == (10, 425)
     assert tensor.dtype == np.float32
-    assert preparada.mascara.shape == (10, 90)
+    assert preparada.mascara.shape == (10, 85)
     assert preparada.mascara.dtype == np.float32
     assert np.all(preparada.mascara == 1.0)
     assert preparada.indices_seleccionados == [0, 1, 2, 4, 5, 6, 7, 9, 10, 11]
@@ -74,13 +74,13 @@ def test_tensor_orden_cinco_valores_y_normalizacion_por_hombros():
         np.testing.assert_allclose(der, [0.5, 0.0, -1.0, 1.0, 1.0], atol=1e-6)
         # La repetición de hombros en cara/torso aporta los mismos valores.
         np.testing.assert_allclose(
-            izq, _valores(tensor, paso, "face_1" if False else "left_shoulder")
+            izq, _valores(tensor, paso, "face_46" if False else "left_shoulder")
         )
 
-        face1 = _valores(tensor, paso, "face_1")
-        # face_1 en x=0.46, y=0.20, z=0.1.
+        face46 = _valores(tensor, paso, "face_46")
+        # face_46 en x=0.46, y=0.20, z=0.1.
         np.testing.assert_allclose(
-            face1,
+            face46,
             [(46 - 50) / 20, (20 - 30) / 20, 0.1 * 100 / 20, 1.0, 1.0],
             atol=1e-6,
         )
@@ -126,9 +126,9 @@ def test_lateralidad_y_mano_ausente_mediante_mascara():
     assert preparada.cobertura_por_grupo["manos"] == pytest.approx(0.5)
     assert preparada.cobertura_por_grupo["pose"] == pytest.approx(1.0)
     assert preparada.cobertura_por_grupo["face"] == pytest.approx(1.0)
-    # 90 entradas esperadas, 21 ausentes por paso: 69/90.
-    assert preparada.cobertura == pytest.approx(69 / 90)
-    assert preparada.cobertura_por_grupo["global"] == pytest.approx(69 / 90)
+    # 85 entradas esperadas, 21 ausentes por paso: 64/85.
+    assert preparada.cobertura == pytest.approx(64 / 85)
+    assert preparada.cobertura_por_grupo["global"] == pytest.approx(64 / 85)
 
 
 def test_puntos_ausentes_fuera_de_cuadro_o_visibilidad_cero_se_enmascaran():
@@ -255,7 +255,7 @@ def test_acepta_secuencias_parciales_estructuralmente_validas():
         10, nombre="parcial", mano_izquierda=False, mano_derecha=False
     )
     preparada = preparar_secuencia(secuencia)
-    assert preparada.tensor.shape == (10, 450)
+    assert preparada.tensor.shape == (10, 425)
     assert preparada.cobertura_por_grupo["manos"] == 0.0
     assert preparada.cobertura_por_grupo["face"] == pytest.approx(1.0)
     assert np.any(preparada.tensor != 0)

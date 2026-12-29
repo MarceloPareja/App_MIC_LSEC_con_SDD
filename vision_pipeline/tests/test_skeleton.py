@@ -177,3 +177,41 @@ def test_holistic_lsec_manos_siguen_topologia_mediapipe() -> None:
             if par <= {f"{lado}_{i}" for i in range(21)}
         }
         assert de_mano == esperadas
+
+
+def test_holistic_lsec_rostro_cejas_y_pose_sin_orejas_mandibula_ni_puente() -> None:
+    """El esqueleto excluye orejas, mandíbula y puente nasal y usa pose para nariz y ojos."""
+
+    config = load_skeleton_config(HOLISTIC_LSEC)
+    dibujados = {name for grupo in config.points.values() for name in grupo}
+
+    excluidos = {
+        "face_1", "face_4", "face_6", "face_168",
+        "face_33", "face_133", "face_159", "face_263", "face_362", "face_467",
+        "face_152", "face_397", "face_234", "face_454",
+    }
+    assert dibujados.isdisjoint(excluidos)
+
+    cejas = ["face_46", "face_105", "face_55", "face_276", "face_334", "face_285"]
+    assert config.points["face"] == cejas
+
+    pose_rostro = {
+        "nose",
+        "left_eye_inner", "left_eye", "left_eye_outer",
+        "right_eye_inner", "right_eye", "right_eye_outer",
+    }
+    assert pose_rostro <= set(config.points["base"])
+
+    conexiones = {frozenset(par) for par in config.connections}
+    for par in (
+        ("face_46", "face_105"),
+        ("face_105", "face_55"),
+        ("face_276", "face_334"),
+        ("face_334", "face_285"),
+        ("left_eye_inner", "left_eye"),
+        ("left_eye", "left_eye_outer"),
+        ("right_eye_inner", "right_eye"),
+        ("right_eye", "right_eye_outer"),
+    ):
+        assert frozenset(par) in conexiones
+

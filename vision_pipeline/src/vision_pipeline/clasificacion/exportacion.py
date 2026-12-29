@@ -12,6 +12,7 @@ from typing import Any, Callable, Iterator
 import tensorflow as tf
 
 from .datos import (
+    calcular_dimension_entrada,
     calcular_hash_paquete,
     cargar_configuracion,
     orden_puntos_estandar,
@@ -92,19 +93,24 @@ def convertir_a_tflite(modelo: tf.keras.Model) -> bytes:
             ) from error
 
 
-def _firmas_entrada(modo: str, dimension: int, tamano_region: int = 32) -> list[dict[str, Any]]:
+def _firmas_entrada(
+    modo: str,
+    dimension: int,
+    tamano_region: int = 32,
+    pasos: int = 10,
+) -> list[dict[str, Any]]:
     firmas = [
-        {"nombre": "puntos", "forma": [1, 10, dimension], "tipo": "float32"},
+        {"nombre": "puntos", "forma": [1, pasos, dimension], "tipo": "float32"},
     ]
     if modo == "regiones":
         firmas.extend(
             [
                 {
                     "nombre": "regiones",
-                    "forma": [1, 10, 3, tamano_region, tamano_region, 1],
+                    "forma": [1, pasos, 3, tamano_region, tamano_region, 1],
                     "tipo": "float32",
                 },
-                {"nombre": "mascara_regiones", "forma": [1, 10, 3], "tipo": "float32"},
+                {"nombre": "mascara_regiones", "forma": [1, pasos, 3], "tipo": "float32"},
             ]
         )
     return firmas
@@ -135,8 +141,15 @@ def exportar_paquete(
     if modo_final not in ("puntos", "regiones"):
         raise ValueError("modo debe ser 'puntos' o 'regiones'")
     orden = orden_puntos or orden_puntos_estandar(datos)
-    if len(orden.get("manos_brazos", [])) != 48 or len(orden.get("cara_torso", [])) != 42:
-        raise ValueError("orden_puntos no cumple 48/42 puntos")
+    manos = list(orden.get("manos_brazos", []))
+    cara = list(orden.get("cara_torso", []))
+    if not manos or not cara:
+        raise ValueError("orden_puntos debe contener puntos no vacíos en manos_brazos y cara_torso")
+    if len(set(manos)) != len(manos) or len(set(cara)) != len(cara):
+        raise ValueError("orden_puntos contiene nombres duplicados dentro de un grupo")
+    pasos = int(datos.get("pasos_temporales", 10))
+    valores_por_punto = int(datos.get("valores_por_punto", 5))
+    dimension_entrada = calcular_dimension_entrada(orden, valores_por_punto)
     umbrales_finales = dict(umbrales or {})
     inferencia_cfg = datos.get("inferencia", {})
     umbral_confianza = float(
@@ -177,9 +190,9 @@ def exportar_paquete(
             "cara_torso": list(orden["cara_torso"]),
         },
         "contrato_version": CONTRATO_VERSION,
-        "pasos_temporales": 10,
-        "valores_por_punto": 5,
-        "dimension_entrada": 450,
+        "pasos_temporales": pasos,
+        "valores_por_punto": valores_por_punto,
+        "dimension_entrada": dimension_entrada,
         "umbral_confianza": umbral_confianza,
         "cobertura_minima": cobertura_minima,
         "cobertura_minima_grupos": {
@@ -187,7 +200,7 @@ def exportar_paquete(
         },
         "modelo": "modelo.tflite",
         "sha256_modelo": __import__("hashlib").sha256(contenido_modelo).hexdigest(),
-        "firma_entrada": _firmas_entrada(modo_final, 450, tamano_region),
+        "firma_entrada": _firmas_entrada(modo_final, dimension_entrada, tamano_region, pasos=pasos),
         "firma_salida": [
             {
                 "nombre": "probabilidades",

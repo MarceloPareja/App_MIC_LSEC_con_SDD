@@ -209,7 +209,7 @@ def test_paquete_regiones_declara_tres_entradas_y_ejecuta_ambas_firmas(tmp_path:
     resultado_p = clasificador_p.clasificar(crear_secuencia(12, nombre="solo-puntos"))
     assert resultado_p.estado == "reconocido"
     assert set(interprete_p.tensores.keys()) == {0}
-    assert interprete_p.tensores[0].shape == (1, 10, 450)
+    assert interprete_p.tensores[0].shape == (1, 10, 425)
 
     # Cambiar la imagen no altera el tensor de puntos, pero sí las regiones.
     secuencia_oscura = _secuencia_con_imagenes(tmp_path, nombre="oscura")

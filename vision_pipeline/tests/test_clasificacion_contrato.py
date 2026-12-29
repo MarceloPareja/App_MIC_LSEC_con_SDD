@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from clasificacion_helpers import (
+    DIMENSION,
     InterpreteFalso,
     crear_paquete_sintetico,
     crear_secuencia,
@@ -18,11 +19,11 @@ from vision_pipeline.clasificacion.inferencia import ClasificadorLocal, validar_
 from vision_pipeline.clasificacion.red import crear_modelo
 
 
-def test_modelo_puntos_tiene_firma_10x450_y_salida_softmax_variable():
+def test_modelo_puntos_tiene_firma_10x425_y_salida_softmax_variable():
     for clases in (2, 3, 5):
         modelo = crear_modelo(clases, modo="puntos")
         assert len(modelo.inputs) == 1
-        assert tuple(modelo.inputs[0].shape) == (None, 10, 450)
+        assert tuple(modelo.inputs[0].shape) == (None, 10, DIMENSION)
         assert modelo.inputs[0].dtype == "float32"
         assert tuple(modelo.outputs[0].shape) == (None, clases)
         assert modelo.outputs[0].dtype == "float32"
@@ -30,7 +31,7 @@ def test_modelo_puntos_tiene_firma_10x450_y_salida_softmax_variable():
         assert modelo.get_layer("dropout_entrenamiento").rate == pytest.approx(0.2)
         assert modelo.get_layer("densa_oculta").activation.__name__ == "relu"
 
-        x = np.zeros((2, 10, 450), dtype=np.float32)
+        x = np.zeros((2, 10, DIMENSION), dtype=np.float32)
         y = modelo.predict(x, verbose=0)
         assert y.shape == (2, clases)
         np.testing.assert_allclose(y.sum(axis=1), np.ones(2), atol=1e-5)
@@ -42,14 +43,14 @@ def test_modelo_puntos_tiene_firma_10x450_y_salida_softmax_variable():
 def test_modelo_regiones_agrega_firmas_de_32x32_y_mascara():
     modelo = crear_modelo(4, modo="regiones")
     assert [tuple(entrada.shape) for entrada in modelo.inputs] == [
-        (None, 10, 450),
+        (None, 10, DIMENSION),
         (None, 10, 3, 32, 32, 1),
         (None, 10, 3),
     ]
     assert tuple(modelo.outputs[0].shape) == (None, 4)
     assert modelo.get_layer("codificador_regiones") is not None
     x = {
-        "puntos": np.zeros((2, 10, 450), dtype=np.float32),
+        "puntos": np.zeros((2, 10, DIMENSION), dtype=np.float32),
         "regiones": np.zeros((2, 10, 3, 32, 32, 1), dtype=np.float32),
         "mascara_regiones": np.zeros((2, 10, 3), dtype=np.float32),
     }
@@ -71,13 +72,13 @@ def test_metadatos_de_paquete_tienen_firmas_para_ambos_modos():
             version_modelo="v1",
             modo=modo,
             vocabulario=["A", "B", "C"],
-            orden_puntos={"manos_brazos": ["a"] * 48, "cara_torso": ["b"] * 42},
+            orden_puntos={"manos_brazos": ["a"] * 48, "cara_torso": ["b"] * 37},
             umbral_confianza=0.6,
             cobertura_minima=0.5,
             sha256_modelo="0" * 64,
             firma_entrada=[{"nombre": nombre} for nombre in entradas],
         )
-        assert paquete.dimension_entrada == 450
+        assert paquete.dimension_entrada == DIMENSION
         assert paquete.pasos_temporales == 10
         assert paquete.valores_por_punto == 5
         assert paquete.contrato_version == "1.0"
@@ -119,7 +120,7 @@ def test_vocabulario_variable_en_inferencia(tmp_path: Path, modo: str, clases: i
         assert resultado.version_modelo == "glosas-1"
         assert isinstance(resultado, Resultado)
         # La forma inyectada en el intérprete respeta el vocabulario declarado.
-        assert interprete.tensores[0].shape == (1, 10, 450)
+        assert interprete.tensores[0].shape == (1, 10, DIMENSION)
 
 
 def test_paquete_regiones_exige_configuracion_y_firmas_completas(tmp_path: Path):

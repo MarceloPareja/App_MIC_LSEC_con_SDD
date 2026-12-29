@@ -187,7 +187,7 @@ class Paquete(BaseModel):
     contrato_version: str = "1.0"
     pasos_temporales: int = 10
     valores_por_punto: int = 5
-    dimension_entrada: int = 450
+    dimension_entrada: int | None = None
     umbral_confianza: float
     cobertura_minima: float
     cobertura_minima_grupos: dict[str, float] = Field(default_factory=dict)
@@ -200,6 +200,16 @@ class Paquete(BaseModel):
     red: dict[str, Any] = Field(default_factory=dict)
     regiones: dict[str, Any] | None = None
     preprocesamiento_version: str = "1.0"
+
+    @model_validator(mode="after")
+    def _completar_dimension_entrada(self) -> "Paquete":
+        if self.dimension_entrada is None:
+            manos = self.orden_puntos.get("manos_brazos", [])
+            cara = self.orden_puntos.get("cara_torso", [])
+            self.dimension_entrada = (len(manos) + len(cara)) * int(
+                self.valores_por_punto
+            )
+        return self
 
 
 def cargar_configuracion(ruta: str | Path | None = None) -> dict[str, Any]:
@@ -218,11 +228,35 @@ def orden_puntos_estandar(config: dict[str, Any] | None = None) -> dict[str, lis
     orden = datos.get("orden_puntos", {})
     manos = list(orden.get("manos_brazos", []))
     cara = list(orden.get("cara_torso", []))
-    if len(manos) != 48 or len(cara) != 42:
+    if not manos or not cara:
         raise ValueError(
-            "orden_puntos debe contener 48 puntos de manos/brazos y 42 de cara/torso"
+            "orden_puntos debe contener puntos no vacíos en manos_brazos y cara_torso"
+        )
+    if len(set(manos)) != len(manos) or len(set(cara)) != len(cara):
+        raise ValueError(
+            "orden_puntos contiene nombres duplicados dentro de un grupo"
         )
     return {"manos_brazos": manos, "cara_torso": cara}
+
+
+def calcular_dimension_entrada(
+    orden_puntos: dict[str, list[str]],
+    valores_por_punto: int = 5,
+) -> int:
+    """Calcula el tamaño del vector de entrada por paso temporal."""
+
+    manos = orden_puntos.get("manos_brazos", [])
+    cara = orden_puntos.get("cara_torso", [])
+    return (len(manos) + len(cara)) * int(valores_por_punto)
+
+
+def dimension_entrada_estandar(config: dict[str, Any] | None = None) -> int:
+    """Devuelve la dimensión de entrada derivada de la configuración activa."""
+
+    datos = config if config is not None else cargar_configuracion()
+    orden = orden_puntos_estandar(datos)
+    valores = int(datos.get("valores_por_punto", 5))
+    return calcular_dimension_entrada(orden, valores)
 
 
 def orden_puntos_plano(config: dict[str, Any] | None = None) -> list[str]:

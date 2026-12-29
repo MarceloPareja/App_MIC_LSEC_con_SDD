@@ -9,7 +9,7 @@ import pytest
 
 tf = pytest.importorskip("tensorflow")
 
-from clasificacion_helpers import CONFIG  # noqa: E402
+from clasificacion_helpers import CONFIG, DIMENSION  # noqa: E402
 from vision_pipeline.clasificacion.red import (  # noqa: E402
     MultiplicadorUnidades,
     crear_modelo,
@@ -24,7 +24,7 @@ def _config() -> dict:
 
 def test_ramas_lstm_7_3_relu_y_salida_softmax():
     modelo = crear_modelo(3, CONFIG, modo="puntos")
-    assert tuple(modelo.inputs[0].shape) == (None, 10, 450)
+    assert tuple(modelo.inputs[0].shape) == (None, 10, DIMENSION)
     assert tuple(modelo.outputs[0].shape) == (None, 3)
 
     manos = modelo.get_layer("lstm_manos_brazos")
@@ -49,7 +49,7 @@ def test_ramas_lstm_7_3_relu_y_salida_softmax():
     # Salida softmax sobre lotes variables.
     rng = np.random.default_rng(0)
     for lote in (1, 3):
-        x = rng.normal(size=(lote, 10, 450)).astype(np.float32)
+        x = rng.normal(size=(lote, 10, DIMENSION)).astype(np.float32)
         y = modelo.predict(x, verbose=0)
         assert y.shape == (lote, 3)
         assert np.all(y >= 0.0)
@@ -94,7 +94,7 @@ def test_multiplicadores_son_entrenables_y_se_consultan_tras_entrenar():
         metrics=["accuracy"],
     )
     rng = np.random.default_rng(7)
-    x = rng.normal(size=(8, 10, 450)).astype(np.float32)
+    x = rng.normal(size=(8, 10, DIMENSION)).astype(np.float32)
     # Señal determinista en la primera coordenada para que las ramas no sean nulas.
     x[:, :, 0] = np.arange(8, dtype=np.float32)[:, np.newaxis]
     y = np.array([0, 1, 0, 1, 0, 1, 0, 1], dtype=np.int64)

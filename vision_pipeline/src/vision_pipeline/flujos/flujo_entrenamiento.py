@@ -254,11 +254,15 @@ def _preparar_conjuntos(
                     f"{muestra.get('subset')}/{muestra.get('sample_id')}/{variante}: {error}"
                 )
 
+    from ..clasificacion.datos import dimension_entrada_estandar
+
+    pasos = int(datos_clasif.get("pasos_temporales", 10))
+    dim_entrada = dimension_entrada_estandar(datos_clasif)
     conjuntos: dict[str, dict[str, Any]] = {}
     for nombre, cubo in acumulados.items():
         if not cubo["puntos"]:
             conjuntos[nombre] = {
-                "puntos": np.empty((0, 10, 450), dtype=np.float32),
+                "puntos": np.empty((0, pasos, dim_entrada), dtype=np.float32),
                 "y": np.empty((0,), dtype=np.int64),
                 "coberturas": np.empty((0,), dtype=np.float32),
                 "coberturas_grupos": {

@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import tensorflow as tf
 
-from .datos import cargar_configuracion
+from .datos import cargar_configuracion, orden_puntos_estandar
 
 UNIDADES_MANOS_BRAZOS = 7
 UNIDADES_CARA_TORSO = 3
@@ -167,10 +167,15 @@ def crear_modelo(
     if unidades_manos != 7 or unidades_cara != 3:
         raise ValueError("La configuración base exige 7 y 3 unidades LSTM")
     ids_manos, ids_cara = _unidades_info(red_cfg)
+    orden = orden_puntos_estandar(datos)
+    pasos = int(datos.get("pasos_temporales", 10))
+    valores_por_punto = int(datos.get("valores_por_punto", 5))
+    dim_manos = len(orden["manos_brazos"]) * valores_por_punto
+    dim_total = dim_manos + len(orden["cara_torso"]) * valores_por_punto
 
-    puntos = tf.keras.Input(shape=(10, 450), dtype="float32", name="puntos")
-    rama_manos = puntos[:, :, :240]
-    rama_cara = puntos[:, :, 240:]
+    puntos = tf.keras.Input(shape=(pasos, dim_total), dtype="float32", name="puntos")
+    rama_manos = puntos[:, :, :dim_manos]
+    rama_cara = puntos[:, :, dim_manos:]
 
     lstm_manos = tf.keras.layers.LSTM(
         unidades_manos,

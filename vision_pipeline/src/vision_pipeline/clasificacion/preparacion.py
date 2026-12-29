@@ -18,21 +18,11 @@ from .datos import (
 )
 
 GRUPOS_BASE = ("pose", "face", "left_hand", "right_hand")
-NOMBRES_POSE = {
-    "left_shoulder",
-    "right_shoulder",
-    "left_elbow",
-    "right_elbow",
-    "left_wrist",
-    "right_wrist",
-    "left_hip",
-    "right_hip",
-}
 
 
 @dataclass
 class SecuenciaPreparada:
-    """Tensor float32 [10, 450] y máscaras asociadas a una secuencia."""
+    """Tensor float32 [pasos, dimension] y máscaras asociadas a una secuencia."""
 
     secuencia_id: str
     tensor: np.ndarray
@@ -212,9 +202,9 @@ def preparar_secuencia(
             "manos_brazos": list(orden_puntos["manos_brazos"]),
             "cara_torso": list(orden_puntos["cara_torso"]),
         }
-        if len(orden["manos_brazos"]) != 48 or len(orden["cara_torso"]) != 42:
+        if not orden["manos_brazos"] or not orden["cara_torso"]:
             raise ErrorSecuenciaInvalida(
-                "orden_puntos debe contener 48 puntos de manos/brazos y 42 de cara/torso"
+                "orden_puntos debe contener puntos no vacíos en manos_brazos y cara_torso"
             )
     validar_secuencia(secuencia, datos)
     pasos = int(datos.get("pasos_temporales", 10))
@@ -229,10 +219,6 @@ def preparar_secuencia(
         raise ErrorSecuenciaInvalida("orden_puntos contiene nombres duplicados dentro de un grupo")
     cantidad_puntos = len(nombres)
     dimension = cantidad_puntos * valores_por_punto
-    if dimension != 450:
-        raise ErrorSecuenciaInvalida(
-            f"Dimensión de entrada inválida: {dimension}; se esperan 450 valores por paso"
-        )
     indices = seleccionar_indices(len(secuencia.cuadros), pasos)
     tensor = np.zeros((pasos, dimension), dtype=np.float32)
     mascara = np.zeros((pasos, cantidad_puntos), dtype=np.float32)

@@ -21,18 +21,23 @@
       "left_wrist", "right_wrist"
     ],
     "cara_torso": [
-      "face_1", "face_4", "face_6", "face_33", "face_46", "face_105", "face_133",
-      "face_152", "face_159", "face_168", "face_234", "face_263", "face_276",
-      "face_334", "face_362", "face_397", "face_454", "face_467",
+      "face_46", "face_105", "face_55", "face_276", "face_334", "face_285",
       "face_61", "face_291", "face_78", "face_80", "face_81", "face_82", "face_13",
       "face_312", "face_311", "face_310", "face_308", "face_324", "face_318",
       "face_402", "face_317", "face_14", "face_87", "face_178", "face_88", "face_95",
+      "nose", "left_eye_inner", "left_eye", "left_eye_outer",
+      "right_eye_inner", "right_eye", "right_eye_outer",
       "left_shoulder", "right_shoulder", "left_hip", "right_hip"
     ]
   },
   "grupos": {
-    "pose": ["left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist", "right_wrist", "left_hip", "right_hip"],
-    "face": 38,
+    "pose": [
+      "nose", "left_eye_inner", "left_eye", "left_eye_outer",
+      "right_eye_inner", "right_eye", "right_eye_outer",
+      "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
+      "left_wrist", "right_wrist", "left_hip", "right_hip"
+    ],
+    "face": 26,
     "left_hand": 21,
     "right_hand": 21
   },

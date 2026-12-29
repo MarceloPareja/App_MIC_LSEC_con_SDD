@@ -16,12 +16,15 @@ from vision_pipeline.clasificacion.datos import (
     Secuencia,
     calcular_hash_paquete,
     cargar_configuracion,
+    dimension_entrada_estandar,
     orden_puntos_estandar,
 )
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "clasificacion.json"
 CONFIG = cargar_configuracion(CONFIG_PATH)
 ORDEN = orden_puntos_estandar(CONFIG)
+NUM_PUNTOS = len(ORDEN["manos_brazos"]) + len(ORDEN["cara_torso"])
+DIMENSION = dimension_entrada_estandar(CONFIG)
 
 
 def punto(
@@ -55,6 +58,13 @@ def grupos_sinteticos(
     desplazamiento: float = 0.0,
 ) -> dict[str, list[Punto]]:
     pose_base = {
+        "nose": (0.5, 0.22),
+        "left_eye_inner": (0.52, 0.19),
+        "left_eye": (0.54, 0.19),
+        "left_eye_outer": (0.56, 0.19),
+        "right_eye_inner": (0.48, 0.19),
+        "right_eye": (0.46, 0.19),
+        "right_eye_outer": (0.44, 0.19),
         "left_shoulder": (0.4, 0.3),
         "right_shoulder": (0.6, 0.3),
         "left_elbow": (0.3, 0.5),
@@ -248,7 +258,7 @@ def crear_paquete_sintetico(
     vocab = list(vocabulario or ["A", "B"])
     (directorio / "modelo.tflite").write_bytes(bytes_modelo)
     entradas = [
-        {"nombre": "puntos", "forma": [1, 10, 450], "tipo": "float32"},
+        {"nombre": "puntos", "forma": [1, 10, DIMENSION], "tipo": "float32"},
     ]
     if modo == "regiones":
         entradas.extend(
@@ -270,7 +280,7 @@ def crear_paquete_sintetico(
         "contrato_version": "1.0",
         "pasos_temporales": 10,
         "valores_por_punto": 5,
-        "dimension_entrada": 450,
+        "dimension_entrada": DIMENSION,
         "umbral_confianza": umbral_confianza,
         "cobertura_minima": cobertura_minima,
         "cobertura_minima_grupos": dict(
@@ -356,7 +366,7 @@ class InterpreteFalso:
         self.entradas: list[dict[str, Any]] = [
             {
                 "name": "puntos",
-                "shape": [1, 10, 450],
+                "shape": [1, 10, DIMENSION],
                 "dtype": np.float32,
                 "index": 0,
             }

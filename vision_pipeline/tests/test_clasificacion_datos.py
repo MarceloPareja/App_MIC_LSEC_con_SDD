@@ -101,13 +101,13 @@ def test_configuracion_orden_y_correspondencia_holistic():
 
     orden = orden_puntos_estandar(config)
     assert len(orden["manos_brazos"]) == 48
-    assert len(orden["cara_torso"]) == 42
-    assert len(orden_puntos_plano(config)) == 90
+    assert len(orden["cara_torso"]) == 37
+    assert len(orden_puntos_plano(config)) == 85
     assert orden == CONFIG["orden_puntos"] == ORDEN
     assert len(set(orden["manos_brazos"])) == 48
-    assert len(set(orden["cara_torso"])) == 42
+    assert len(set(orden["cara_torso"])) == 37
 
-    # Los 42 nombres faciales son las listas face y mouth del esqueleto Holistic.
+    # Los 26 puntos FaceMesh (6 cejas + 20 boca) coinciden con face + mouth del esqueleto Holistic.
     esqueleto = json.loads(
         (
             Path(__file__).resolve().parents[1]
@@ -119,8 +119,15 @@ def test_configuracion_orden_y_correspondencia_holistic():
     nombres_face = list(esqueleto["points"]["face"]) + list(
         esqueleto["points"]["mouth"]
     )
-    assert nombres_face == orden["cara_torso"][:38]
-    assert orden["cara_torso"][38:] == [
+    assert nombres_face == orden["cara_torso"][:26]
+    assert orden["cara_torso"][26:] == [
+        "nose",
+        "left_eye_inner",
+        "left_eye",
+        "left_eye_outer",
+        "right_eye_inner",
+        "right_eye",
+        "right_eye_outer",
         "left_shoulder",
         "right_shoulder",
         "left_hip",
@@ -157,7 +164,7 @@ def test_keypoints_10_valido_y_metadatos_10_11_equivalentes(tmp_path: Path):
     preparada_11 = preparar_secuencia(secuencia_11)
     np.testing.assert_allclose(preparada_10.tensor, preparada_11.tensor, atol=0)
     np.testing.assert_allclose(preparada_10.mascara, preparada_11.mascara, atol=0)
-    assert preparada_10.tensor.shape == (10, 450)
+    assert preparada_10.tensor.shape == (10, 425)
     assert preparada_10.tensor.dtype == np.float32
 
     # La carga directa admite validar identidad y variante.
@@ -170,7 +177,7 @@ def test_keypoints_10_valido_y_metadatos_10_11_equivalentes(tmp_path: Path):
     )
     assert secuencia.keypoints_version == "1.0"
     assert len(secuencia.cuadros) == 12
-    assert secuencia.cuadros[0].grupos["pose"][0].nombre == "left_shoulder"
+    assert secuencia.cuadros[0].grupos["pose"][0].nombre == "nose"
 
 
 def test_metadatos_10_sin_framing_y_11_con_framing(tmp_path: Path):

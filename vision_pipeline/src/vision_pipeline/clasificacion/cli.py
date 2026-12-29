@@ -94,7 +94,7 @@ def _preparar_conjuntos(
     config: dict[str, Any],
     modo: str,
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .importacion import cargar_secuencia_desde_indice
     from .preparacion import preparar_secuencia
     from .regiones import recortar_regiones
@@ -170,11 +170,13 @@ def _preparar_conjuntos(
                 continue
             cubo["regiones"].append(regiones)
             cubo["mascaras"].append(mascara)
+    pasos = int(datos_config.get("pasos_temporales", 10))
+    dim_entrada = dimension_entrada_estandar(datos_config)
     conjuntos: dict[str, dict[str, Any]] = {}
     for nombre, cubo in acumulados.items():
         if not cubo["puntos"]:
             conjuntos[nombre] = {
-                "puntos": np.empty((0, 10, 450), dtype=np.float32),
+                "puntos": np.empty((0, pasos, dim_entrada), dtype=np.float32),
                 "y": np.empty((0,), dtype=np.int64),
                 "coberturas": np.empty((0,), dtype=np.float32),
                 "coberturas_grupos": {g: np.empty((0,), dtype=np.float32) for g in ("pose", "face", "manos", "hombros")},
@@ -208,7 +210,7 @@ def _buscar_raiz_dataset(ruta_keypoints: Path, raiz_explicita: str | None) -> Pa
 
 def cmd_auditar(args: argparse.Namespace) -> int:
     from .auditoria import auditar_dataset
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
 
     config = cargar_configuracion(args.config)
     inventario = auditar_dataset(
@@ -225,7 +227,7 @@ def cmd_auditar(args: argparse.Namespace) -> int:
 
 
 def cmd_particionar(args: argparse.Namespace) -> int:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .particiones import particionar_inventario
 
     config = cargar_configuracion(args.config)
@@ -249,7 +251,7 @@ def cmd_particionar(args: argparse.Namespace) -> int:
 
 
 def cmd_entrenar(args: argparse.Namespace) -> int:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .entrenamiento import entrenar_clasificador
 
     config = copy.deepcopy(cargar_configuracion(args.config))
@@ -287,7 +289,7 @@ def cmd_entrenar(args: argparse.Namespace) -> int:
 
 
 def cmd_exportar(args: argparse.Namespace) -> int:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .exportacion import exportar_paquete, reconstruir_modelo_entrenado
 
     modelo_dir = Path(args.modelo)
@@ -323,7 +325,7 @@ def cmd_exportar(args: argparse.Namespace) -> int:
 
 
 def cmd_evaluar(args: argparse.Namespace) -> int:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .evaluacion import evaluar_paquete
     from .importacion import cargar_secuencia_desde_indice
 
@@ -402,7 +404,7 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
 
 
 def cmd_inferir(args: argparse.Namespace) -> int:
-    from .datos import cargar_configuracion
+    from .datos import cargar_configuracion, dimension_entrada_estandar
     from .importacion import cargar_secuencia_suelta
     from .inferencia import ClasificadorLocal
 
