@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -524,6 +525,19 @@ def validar_manifest_etapa_anterior(
     return manifest
 
 
+def _renombrar_con_reintentos(origen: Path, destino: Path, *, intentos: int = 6) -> None:
+    """Renombra un directorio tolerando bloqueos transitorios de Windows tras cierre de procesos."""
+
+    for intento in range(1, intentos + 1):
+        try:
+            origen.rename(destino)
+            return
+        except PermissionError:
+            if intento >= intentos:
+                raise
+            time.sleep(0.05 * intento)
+
+
 def reemplazar_salida(
     temporal: str | Path,
     salida: str | Path,
@@ -562,9 +576,9 @@ def reemplazar_salida(
         respaldo = ruta_salida.with_name(
             f".{ruta_salida.name}.anterior-{uuid4().hex[:10]}"
         )
-        ruta_salida.rename(respaldo)
+        _renombrar_con_reintentos(ruta_salida, respaldo)
     try:
-        ruta_temporal.rename(ruta_salida)
+        _renombrar_con_reintentos(ruta_temporal, ruta_salida)
     except BaseException:
         if salida_existia and respaldo is not None and respaldo.exists():
             if ruta_salida.exists():
@@ -572,7 +586,7 @@ def reemplazar_salida(
                     shutil.rmtree(ruta_salida, ignore_errors=True)
                 else:
                     ruta_salida.unlink(missing_ok=True)
-            respaldo.rename(ruta_salida)
+            _renombrar_con_reintentos(respaldo, ruta_salida)
         raise
     if respaldo is not None and respaldo.exists():
         if respaldo.is_dir():

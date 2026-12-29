@@ -50,6 +50,58 @@ class RutasConfig(BaseModel):
     inferencia: RutaEtapaConfig
 
 
+class RecursosPreprocesamientoConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_uso_cpu: float = Field(default=0.75, gt=0.0, le=1.0)
+    max_workers_auto: int = Field(default=4, ge=1)
+    ram_por_worker_mb: int = Field(default=768, ge=128)
+    ram_libre_reserva_mb: int = Field(default=2048, ge=0)
+
+    @field_validator("max_uso_cpu", mode="before")
+    @classmethod
+    def _max_uso_cpu_valido(cls, valor: Any) -> float:
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            raise ValueError("preprocesamiento.recursos.max_uso_cpu debe ser numérico")
+        numero = float(valor)
+        if not math.isfinite(numero) or not (0.0 < numero <= 1.0):
+            raise ValueError("preprocesamiento.recursos.max_uso_cpu debe estar en (0, 1]")
+        return numero
+
+    @field_validator("max_workers_auto", "ram_por_worker_mb", "ram_libre_reserva_mb", mode="before")
+    @classmethod
+    def _entero_estricto(cls, valor: Any) -> int:
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            raise ValueError("el parámetro de recursos debe ser un entero")
+        return valor
+
+
+class ForwardFillConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    habilitado: bool = False
+    umbral_confianza: float = Field(default=0.5, ge=0.0, le=1.0)
+
+    @field_validator("habilitado", mode="before")
+    @classmethod
+    def _habilitado_booleano(cls, valor: Any) -> bool:
+        if not isinstance(valor, bool):
+            raise ValueError("preprocesamiento.forward_fill.habilitado debe ser booleano")
+        return valor
+
+    @field_validator("umbral_confianza", mode="before")
+    @classmethod
+    def _umbral_valido(cls, valor: Any) -> float:
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            raise ValueError("preprocesamiento.forward_fill.umbral_confianza debe ser numérico")
+        numero = float(valor)
+        if not math.isfinite(numero) or not (0.0 <= numero <= 1.0):
+            raise ValueError(
+                "preprocesamiento.forward_fill.umbral_confianza debe estar en [0, 1]"
+            )
+        return numero
+
+
 class PreprocesamientoConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -59,6 +111,29 @@ class PreprocesamientoConfig(BaseModel):
         default_factory=lambda: ["lexical_level", "fruits_subset"]
     )
     max_videos: int | None = Field(default=None, ge=0)
+    workers: int | None = Field(default=None, ge=1)
+    recursos: RecursosPreprocesamientoConfig = Field(
+        default_factory=RecursosPreprocesamientoConfig
+    )
+    forward_fill: ForwardFillConfig = Field(default_factory=ForwardFillConfig)
+
+    @field_validator("workers", mode="before")
+    @classmethod
+    def _workers_valido(cls, valor: Any) -> int | None:
+        if valor is None:
+            return None
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            raise ValueError("preprocesamiento.workers debe ser un entero >= 1 o null")
+        if valor < 1:
+            raise ValueError("preprocesamiento.workers debe ser >= 1")
+        return valor
+
+    @field_validator("forward_fill", mode="before")
+    @classmethod
+    def _normalizar_forward_fill(cls, valor: Any) -> Any:
+        if isinstance(valor, bool):
+            return {"habilitado": valor}
+        return valor
 
     @field_validator("estrategia")
     @classmethod

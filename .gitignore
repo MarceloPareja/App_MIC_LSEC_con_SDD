@@ -198,6 +198,7 @@ dataset_out/
 dataset_out_*/
 /*dataset_out*/
 dataset_augmented/
+/*dataset_limpio*/
 dataset_augmented_*/
 vision_pipeline/out/
 

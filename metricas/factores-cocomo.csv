@@ -8,3 +8,4 @@ App_MIC_LSEC_con_SDD,008-pipeline-cuatro-etapas,27-12-2026,,N,XH,N,H,N,H,VH,H,VH
 App_MIC_LSEC_con_SDD,006-auditoria-ensemble-boosting,26-12-2026,,N,XH,N,H,N,N,H,VH,VH,H,H,H,H,N,L,VL,H,N,H,H,VH,L,H,H,N,H,
 App_MIC_LSEC_con_SDD,009-mediapipe-tester,28-12-2026,,N,XH,N,H,N,H,H,VH,N,N,H,N,N,N,N,N,N,L,N,N,N,VL,VH,H,N,H,
 App_MIC_LSEC_con_SDD,010-glosario,28-12-2026,,N,XH,N,H,N,H,N,H,H,H,N,N,L,H,H,VH,N,H,H,VH,VH,VL,VH,H,VL,L,
+App_MIC_LSEC_con_SDD,011-preprocesamiento-paralelo-forward-fill,28-12-2026,,N,XH,N,H,N,H,H,H,H,N,VH,VH,N,N,N,VH,N,N,L,N,N,VL,VH,N,H,N,

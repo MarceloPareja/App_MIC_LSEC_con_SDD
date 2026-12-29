@@ -23,7 +23,18 @@
     "dataset_config": "config/dataset.json",
     "estrategia": "motion",
     "subconjuntos": ["lexical_level", "fruits_subset"],
-    "max_videos": null
+    "max_videos": null,
+    "workers": null,
+    "recursos": {
+      "max_uso_cpu": 0.75,
+      "max_workers_auto": 4,
+      "ram_por_worker_mb": 768,
+      "ram_libre_reserva_mb": 2048
+    },
+    "forward_fill": {
+      "habilitado": false,
+      "umbral_confianza": 0.5
+    }
   },
   "aumentacion": {
     "tecnicas": ["espejado_horizontal", "rotacion_ligera"],

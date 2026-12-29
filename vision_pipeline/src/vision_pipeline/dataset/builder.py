@@ -5,9 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import time
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -24,8 +27,10 @@ from .export import (
     write_summary,
     write_variant,
 )
+from .forward_fill import ResumenForwardFill, aplicar_forward_fill
 from .models import (
     COVERAGE_THRESHOLD,
+    DatasetInventory,
     DatasetSummary,
     FrameKeypoints,
     IndexEntry,
@@ -34,9 +39,54 @@ from .models import (
     SummaryMetrics,
     VariantOutput,
 )
+from .recursos import limitar_hilos_worker
 from .sampling import FrameScore, InsufficientFramesError, select_frames
 
 logger = logging.getLogger(__name__)
+
+_WORKER_BUILDER: "DatasetBuilder | None" = None
+
+
+def _inicializar_worker_preprocesamiento(
+    config_dict: dict[str, Any],
+    analyzer_factory: Any | None,
+) -> None:
+    """Inicializa un worker multiproceso aislado con límite de hilos nativos."""
+
+    global _WORKER_BUILDER
+    limitar_hilos_worker()
+    config = DatasetConfig.model_validate(config_dict)
+    analyzer = analyzer_factory(config) if analyzer_factory is not None else VideoAnalyzer(config)
+    _WORKER_BUILDER = DatasetBuilder(config, analyzer=analyzer)
+
+
+def _procesar_muestra_worker(tarea: dict[str, Any]) -> dict[str, Any]:
+    """Ejecuta el procesamiento completo de una muestra dentro de un proceso worker."""
+
+    if _WORKER_BUILDER is None:
+        raise RuntimeError("Worker de preprocesamiento no inicializado")
+    sample = SampleRef.model_validate(tarea["sample"])
+    resultado = _WORKER_BUILDER._procesar_una_muestra(
+        sample,
+        root=Path(tarea["root"]),
+        out=Path(tarea["out"]),
+        selected_variants=list(tarea["selected_variants"]),
+        limit_frames=tarea["limit_frames"],
+        force=bool(tarea["force"]),
+        forward_fill=bool(tarea["forward_fill"]),
+        forward_fill_threshold=float(tarea["forward_fill_threshold"]),
+    )
+    return {
+        "entries": [entry.model_dump(mode="json") for entry in resultado["entries"]],
+        "skipped": resultado["skipped"],
+        "frames_processed": resultado["frames_processed"],
+        "keyframes_selected": resultado["keyframes_selected"],
+        "elapsed_ms": resultado["elapsed_ms"],
+        "latencia_ms": resultado["latencia_ms"],
+        "group_coverage": resultado["group_coverage"],
+        "group_coverage_by_group": resultado["group_coverage_by_group"],
+        "forward_fill": resultado["forward_fill"].a_diccionario(),
+    }
 
 
 @dataclass(slots=True)
@@ -48,17 +98,169 @@ class BuildResult:
     summary_path: Path | None = None
     skipped: int = 0
     dry_run: bool = False
+    latencias_ms: list[float] = field(default_factory=list)
+    forward_fill_resumen: ResumenForwardFill = field(default_factory=ResumenForwardFill)
 
 
 class DatasetBuilder:
-    def __init__(self, config: DatasetConfig, *, analyzer: VideoAnalyzer | None = None) -> None:
+    def __init__(
+        self,
+        config: DatasetConfig,
+        *,
+        analyzer: VideoAnalyzer | None = None,
+        analyzer_factory: Any | None = None,
+    ) -> None:
         self.config = config
         self._analyzer = analyzer
+        self._analyzer_factory = analyzer_factory
 
     def _get_analyzer(self) -> VideoAnalyzer:
         if self._analyzer is None:
-            self._analyzer = VideoAnalyzer(self.config)
+            if self._analyzer_factory is not None:
+                self._analyzer = self._analyzer_factory(self.config)
+            else:
+                self._analyzer = VideoAnalyzer(self.config)
         return self._analyzer
+
+    def _procesar_una_muestra(
+        self,
+        sample: SampleRef,
+        *,
+        root: Path,
+        out: Path,
+        selected_variants: list[VariantName],
+        limit_frames: int | None,
+        force: bool,
+        forward_fill: bool,
+        forward_fill_threshold: float,
+    ) -> dict[str, Any]:
+        """Procesa y exporta una única muestra de forma aislada."""
+
+        resumen_ff = ResumenForwardFill()
+        if not force and self._is_complete(sample, out, selected_variants):
+            return {
+                "entries": [],
+                "skipped": True,
+                "frames_processed": 0,
+                "keyframes_selected": 0,
+                "elapsed_ms": 0.0,
+                "latencia_ms": None,
+                "group_coverage": None,
+                "group_coverage_by_group": {},
+                "forward_fill": resumen_ff,
+            }
+
+        sample_entries: list[IndexEntry] = []
+        inicio_muestra = time.perf_counter()
+        try:
+            analysis = self._get_analyzer().analyze(sample, limit_frames=limit_frames)
+            latencia_ms = (time.perf_counter() - inicio_muestra) * 1000.0
+            if analysis.ambiguous_person:
+                logger.warning(
+                    "Muestra %s con varias personas; se conserva la principal.",
+                    sample.sample_id,
+                )
+            variants, resumen_ff = self._sample_variants(
+                analysis,
+                selected_variants,
+                forward_fill=forward_fill,
+                forward_fill_threshold=forward_fill_threshold,
+            )
+            if not variants:
+                self._discard_sample(sample, out)
+                return {
+                    "entries": [],
+                    "skipped": False,
+                    "frames_processed": 0,
+                    "keyframes_selected": 0,
+                    "elapsed_ms": 0.0,
+                    "latencia_ms": latencia_ms,
+                    "group_coverage": None,
+                    "group_coverage_by_group": {},
+                    "forward_fill": resumen_ff,
+                }
+            usable = [output for output in variants if output.status != "failed"]
+            union = {
+                frame.frame_index
+                for output in usable
+                for frame in output.frames
+            }
+            # FR-002: una muestra sin variantes consumibles no genera paquete.
+            if not usable:
+                self._discard_sample(sample, out)
+                frames_by_index: dict[int, np.ndarray] = {}
+            else:
+                frames_by_index = self._write_processed(
+                    sample, analysis, union, out, force=force
+                )
+            source = self._source_ref(sample, root)
+            for output in variants:
+                sample_entries.append(
+                    write_variant(
+                        sample,
+                        output,
+                        analysis,
+                        self.config,
+                        out,
+                        source,
+                        frames_by_index,
+                    )
+                )
+            frames_processed = analysis.frames_processed
+            keyframes_selected = sum(len(output.frames) for output in usable)
+            elapsed_ms = analysis.elapsed_ms
+            group_coverage = analysis.group_coverage
+            group_coverage_by_group = dict(analysis.group_coverage_by_group)
+            # Liberar buffers de imágenes acondicionadas tras exportar la muestra.
+            analysis.conditioned_frames.clear()
+            return {
+                "entries": sample_entries,
+                "skipped": False,
+                "frames_processed": frames_processed,
+                "keyframes_selected": keyframes_selected,
+                "elapsed_ms": elapsed_ms,
+                "latencia_ms": latencia_ms,
+                "group_coverage": group_coverage,
+                "group_coverage_by_group": group_coverage_by_group,
+                "forward_fill": resumen_ff,
+            }
+        except Exception as exc:  # noqa: BLE001 - aislar fallos por video (US4)
+            latencia_ms = (time.perf_counter() - inicio_muestra) * 1000.0
+            logger.error("Video fallido %s: %s", sample.sample_id, exc)
+            self._discard_sample(sample, out)
+            for variant in selected_variants:
+                output = VariantOutput(
+                    variant=variant,
+                    target_frames=self.config.sampling.target_frames,
+                    frames=[],
+                    status="failed",
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+                sample_entries.append(
+                    IndexEntry(
+                        sample_id=sample.sample_id,
+                        subset=sample.subset,
+                        class_label=sample.class_label,
+                        variant=variant,
+                        status="failed",
+                        frames_count=0,
+                        keypoints_path=None,
+                        metadata_path=None,
+                        processed_video_path=None,
+                        error=output.error,
+                    )
+                )
+            return {
+                "entries": sample_entries,
+                "skipped": False,
+                "frames_processed": 0,
+                "keyframes_selected": 0,
+                "elapsed_ms": 0.0,
+                "latencia_ms": latencia_ms,
+                "group_coverage": None,
+                "group_coverage_by_group": {},
+                "forward_fill": resumen_ff,
+            }
 
     def build(
         self,
@@ -73,6 +275,10 @@ class DatasetBuilder:
         force: bool = False,
         dry_run: bool = False,
         ignore_audio: bool = True,
+        workers: int = 1,
+        forward_fill: bool = False,
+        forward_fill_threshold: float = 0.5,
+        inventory: DatasetInventory | None = None,
     ) -> BuildResult:
         root = Path(dataset_root) if dataset_root is not None else self.config.dataset.root
         out = Path(output_root) if output_root is not None else self.config.dataset.output_root
@@ -83,12 +289,16 @@ class DatasetBuilder:
         if not selected_variants:
             raise ValueError("No hay estrategias de muestreo válidas")
 
-        inventory = discover_inventory(self.config, dataset_root=root)
+        resolved_inventory = (
+            inventory
+            if inventory is not None
+            else discover_inventory(self.config, dataset_root=root)
+        )
         samples: list[SampleRef] = []
         if "lexical_level" in selected_subsets:
-            samples.extend(inventory.lexical_level)
+            samples.extend(resolved_inventory.lexical_level)
         if "fruits_subset" in selected_subsets:
-            samples.extend(inventory.fruits_subset)
+            samples.extend(resolved_inventory.fruits_subset)
         if sample_ids:
             wanted = set(sample_ids)
             samples = [sample for sample in samples if sample.sample_id in wanted]
@@ -97,11 +307,11 @@ class DatasetBuilder:
             samples = samples[: max(0, max_videos)]
 
         counts = {
-            "lexical_videos": len(inventory.lexical_level),
-            "fruits_videos": len(inventory.fruits_subset),
-            "missing_videos": len(inventory.missing),
+            "lexical_videos": len(resolved_inventory.lexical_level),
+            "fruits_videos": len(resolved_inventory.fruits_subset),
+            "missing_videos": len(resolved_inventory.missing),
             "unlabeled_videos": sum(
-                1 for entry in inventory.missing if entry.reason == "unlabeled"
+                1 for entry in resolved_inventory.missing if entry.reason == "unlabeled"
             ),
             "samples": len(samples),
         }
@@ -130,89 +340,98 @@ class DatasetBuilder:
         coverage_weighted = 0.0
         coverage_weight = 0
         coverage_by_group_weighted: dict[str, float] = {}
+        latencias_ms: list[float] = []
+        resumen_ff_total = ResumenForwardFill()
 
-        for position, sample in enumerate(samples, start=1):
-            logger.info(
-                "[%d/%d] %s (%s)", position, len(samples), sample.sample_id, sample.subset
-            )
-            if not force and self._is_complete(sample, out, selected_variants):
-                skipped += 1
-                continue
-            try:
-                analysis = self._get_analyzer().analyze(sample, limit_frames=limit_frames)
-                if analysis.ambiguous_person:
-                    logger.warning(
-                        "Muestra %s con varias personas; se conserva la principal.",
-                        sample.sample_id,
-                    )
-                variants = self._sample_variants(analysis, selected_variants)
-                if not variants:
-                    self._discard_sample(sample, out)
-                    continue
-                usable = [output for output in variants if output.status != "failed"]
-                union = {
-                    frame.frame_index
-                    for output in usable
-                    for frame in output.frames
+        usar_paralelo = (
+            workers > 1
+            and len(samples) > 1
+            and (self._analyzer is None or self._analyzer_factory is not None)
+        )
+
+        if usar_paralelo:
+            tareas = [
+                {
+                    "sample": sample.model_dump(mode="json"),
+                    "root": str(root),
+                    "out": str(out),
+                    "selected_variants": list(selected_variants),
+                    "limit_frames": limit_frames,
+                    "force": force,
+                    "forward_fill": forward_fill,
+                    "forward_fill_threshold": forward_fill_threshold,
                 }
-                # FR-002: una muestra sin variantes consumibles no genera paquete.
-                if not usable:
-                    self._discard_sample(sample, out)
-                    frames_by_index: dict[int, np.ndarray] = {}
-                else:
-                    frames_by_index = self._write_processed(
-                        sample, analysis, union, out, force=force
-                    )
-                source = self._source_ref(sample, root)
-                for output in variants:
-                    entries.append(
-                        write_variant(
-                            sample,
-                            output,
-                            analysis,
-                            self.config,
-                            out,
-                            source,
-                            frames_by_index,
-                        )
-                    )
-                frames_processed += analysis.frames_processed
-                selected_count = sum(len(output.frames) for output in usable)
-                keyframes_selected += selected_count
-                elapsed_ms += analysis.elapsed_ms
-                if analysis.group_coverage is not None:
-                    coverage_weighted += analysis.group_coverage * analysis.frames_processed
-                    coverage_weight += analysis.frames_processed
-                for group, value in analysis.group_coverage_by_group.items():
+                for sample in samples
+            ]
+            config_serializada = self.config.model_dump(mode="json")
+            with ProcessPoolExecutor(
+                max_workers=min(workers, len(samples)),
+                initializer=_inicializar_worker_preprocesamiento,
+                initargs=(config_serializada, self._analyzer_factory),
+            ) as executor:
+                resultados_lote = list(executor.map(_procesar_muestra_worker, tareas))
+
+            for res in resultados_lote:
+                if res["skipped"]:
+                    skipped += 1
+                    continue
+                entries.extend(IndexEntry.model_validate(item) for item in res["entries"])
+                frames_processed += int(res["frames_processed"])
+                keyframes_selected += int(res["keyframes_selected"])
+                elapsed_ms += float(res["elapsed_ms"])
+                if res["latencia_ms"] is not None:
+                    latencias_ms.append(float(res["latencia_ms"]))
+                if res["group_coverage"] is not None and res["frames_processed"]:
+                    coverage_weighted += float(res["group_coverage"]) * int(res["frames_processed"])
+                    coverage_weight += int(res["frames_processed"])
+                for group, value in (res["group_coverage_by_group"] or {}).items():
                     coverage_by_group_weighted[group] = (
                         coverage_by_group_weighted.get(group, 0.0)
-                        + value * analysis.frames_processed
+                        + float(value) * int(res["frames_processed"])
                     )
-            except Exception as exc:  # noqa: BLE001 - aislar fallos por video (US4)
-                logger.error("Video fallido %s: %s", sample.sample_id, exc)
-                self._discard_sample(sample, out)
-                for variant in selected_variants:
-                    output = VariantOutput(
-                        variant=variant,
-                        target_frames=self.config.sampling.target_frames,
-                        frames=[],
-                        status="failed",
-                        error=f"{type(exc).__name__}: {exc}",
+                ff_dict = res["forward_fill"]
+                resumen_ff_total.acumular(
+                    ResumenForwardFill(
+                        frames_evaluados=int(ff_dict["frames_evaluados"]),
+                        frames_completados=int(ff_dict["frames_completados"]),
+                        puntos_completados=int(ff_dict["puntos_completados"]),
+                        grupos_completados=int(ff_dict["grupos_completados"]),
+                        por_grupo=dict(ff_dict["por_grupo"]),
                     )
-                    entries.append(
-                        IndexEntry(
-                            sample_id=sample.sample_id,
-                            subset=sample.subset,
-                            class_label=sample.class_label,
-                            variant=variant,
-                            status="failed",
-                            frames_count=0,
-                            keypoints_path=None,
-                            metadata_path=None,
-                            processed_video_path=None,
-                            error=output.error,
-                        )
+                )
+        else:
+            for position, sample in enumerate(samples, start=1):
+                logger.info(
+                    "[%d/%d] %s (%s)", position, len(samples), sample.sample_id, sample.subset
+                )
+                res = self._procesar_una_muestra(
+                    sample,
+                    root=root,
+                    out=out,
+                    selected_variants=selected_variants,
+                    limit_frames=limit_frames,
+                    force=force,
+                    forward_fill=forward_fill,
+                    forward_fill_threshold=forward_fill_threshold,
+                )
+                if res["skipped"]:
+                    skipped += 1
+                    continue
+                entries.extend(res["entries"])
+                frames_processed += int(res["frames_processed"])
+                keyframes_selected += int(res["keyframes_selected"])
+                elapsed_ms += float(res["elapsed_ms"])
+                if res["latencia_ms"] is not None:
+                    latencias_ms.append(float(res["latencia_ms"]))
+                if res["group_coverage"] is not None and res["frames_processed"]:
+                    coverage_weighted += float(res["group_coverage"]) * int(res["frames_processed"])
+                    coverage_weight += int(res["frames_processed"])
+                for group, value in (res["group_coverage_by_group"] or {}).items():
+                    coverage_by_group_weighted[group] = (
+                        coverage_by_group_weighted.get(group, 0.0)
+                        + float(value) * int(res["frames_processed"])
                     )
+                resumen_ff_total.acumular(res["forward_fill"])
 
         existing_entries = read_index_csv(out)
         new_sample_ids = {entry.sample_id for entry in entries}
@@ -296,7 +515,7 @@ class DatasetBuilder:
                 entry.sample_id for entry in subset_entries
             } - processed_ids
             subset_missing = [
-                item for item in inventory.missing if item.subset == subset
+                item for item in resolved_inventory.missing if item.subset == subset
             ]
             reasons = Counter(item.reason for item in subset_missing)
             failure_reasons: Counter[str] = Counter()
@@ -347,6 +566,8 @@ class DatasetBuilder:
             index_path=index_path,
             summary_path=summary_path,
             skipped=skipped,
+            latencias_ms=latencias_ms,
+            forward_fill_resumen=resumen_ff_total,
         )
 
     @staticmethod
@@ -511,7 +732,10 @@ class DatasetBuilder:
         self,
         analysis: AnalysisResult,
         variants: list[VariantName],
-    ) -> list[VariantOutput]:
+        *,
+        forward_fill: bool = False,
+        forward_fill_threshold: float = 0.5,
+    ) -> tuple[list[VariantOutput], ResumenForwardFill]:
         scores = [
             FrameScore(
                 frame_index=frame.frame_index,
@@ -534,6 +758,7 @@ class DatasetBuilder:
             error = "no_person_detected"
 
         outputs: list[VariantOutput] = []
+        resumen_total = ResumenForwardFill()
         for variant in variants:
             try:
                 indices = select_frames(variant, scores, self.config.sampling)
@@ -559,6 +784,11 @@ class DatasetBuilder:
                 for index in indices
                 if index in by_index
             ]
+            if forward_fill and status != "failed" and len(frames) >= 10:
+                frames, resumen_var = aplicar_forward_fill(
+                    frames, umbral_confianza=forward_fill_threshold
+                )
+                resumen_total.acumular(resumen_var)
             outputs.append(
                 VariantOutput(
                     variant=variant,
@@ -568,7 +798,7 @@ class DatasetBuilder:
                     error=error if (status == "failed" or len(frames) < 10) else None,
                 )
             )
-        return outputs
+        return outputs, resumen_total
 
     def _write_processed(
         self,

@@ -75,6 +75,8 @@ def resumir_rendimiento(
     *,
     unidad: str,
     descripcion_carga: str = DESCRIPCION_CARGA_POR_DEFECTO,
+    duracion_total_ms: float | None = None,
+    condiciones_extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Construye el bloque ``rendimiento`` del manifest con latencias finitas."""
 
@@ -82,29 +84,48 @@ def resumir_rendimiento(
         raise ValueError("unidad de rendimiento inválida")
     valores = np.asarray([float(v) for v in latencias_ms], dtype=np.float64)
     valores = valores[np.isfinite(valores) & (valores >= 0.0)]
+    cantidad_unidades = int(valores.size)
     if valores.size == 0:
         valores = np.asarray([0.0], dtype=np.float64)
     media = float(np.mean(valores))
     p95 = float(np.percentile(valores, 95.0, method="linear"))
-    if media <= 0.0:
+    if (
+        duracion_total_ms is not None
+        and math.isfinite(float(duracion_total_ms))
+        and float(duracion_total_ms) > 0.0
+        and cantidad_unidades > 0
+    ):
+        tasa = float(cantidad_unidades) / (float(duracion_total_ms) / 1000.0)
+    elif media <= 0.0:
         # Evita división por cero en mediciones ideales de reloj de alta resolución.
         tasa = 1.0
     else:
         tasa = 1000.0 / media
     if not math.isfinite(tasa) or tasa <= 0.0:
         tasa = 1e-9
+    condiciones: dict[str, str] = {
+        "equipo": platform.node() or platform.machine() or "desconocido",
+        "sistema_operativo": f"{platform.system()} {platform.release()}".strip(),
+        "descripcion_carga": str(descripcion_carga),
+        "arquitectura": platform.machine() or "desconocida",
+        "python": platform.python_version(),
+    }
+    if (
+        duracion_total_ms is not None
+        and math.isfinite(float(duracion_total_ms))
+        and float(duracion_total_ms) >= 0.0
+    ):
+        condiciones["duracion_total_ms"] = str(round(float(duracion_total_ms), 3))
+    if condiciones_extra:
+        for clave, valor in condiciones_extra.items():
+            if valor is not None:
+                condiciones[str(clave)] = str(valor)
     return {
         "unidad": unidad,
         "latencia_ms_media": round(media, 6),
         "latencia_ms_p95": round(p95, 6),
         "tasa_unidad_s": round(tasa, 6) if tasa >= 1e-6 else tasa,
-        "condiciones": {
-            "equipo": platform.node() or platform.machine() or "desconocido",
-            "sistema_operativo": f"{platform.system()} {platform.release()}".strip(),
-            "descripcion_carga": str(descripcion_carga),
-            "arquitectura": platform.machine() or "desconocida",
-            "python": platform.python_version(),
-        },
+        "condiciones": condiciones,
     }
 
 

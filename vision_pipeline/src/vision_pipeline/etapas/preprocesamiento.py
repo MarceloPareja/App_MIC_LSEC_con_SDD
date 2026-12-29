@@ -49,6 +49,7 @@ def ejecutar_preprocesamiento(
     base_dir: str | Path | None = None,
     config_path: str | Path | None = None,
     analyzer: Any | None = None,
+    analyzer_factory: Any | None = None,
 ) -> dict[str, Any]:
     """Ejecuta una pasada completa de preprocesamiento con una única estrategia."""
 
@@ -79,6 +80,8 @@ def ejecutar_preprocesamiento(
             from ..dataset.analyzer import VideoAnalyzer
             from ..dataset.builder import DatasetBuilder
             from ..dataset.config import load_dataset_config
+            from ..dataset.discovery import discover_inventory
+            from ..dataset.recursos import resolver_plan_recursos
         except ImportError as error:  # pragma: no cover - depende del entorno
             raise ErrorEtapa(
                 "Falta una dependencia opcional del entorno de preprocesamiento "
@@ -104,10 +107,51 @@ def ejecutar_preprocesamiento(
                 ),
             }
         )
-        base_analizador = analyzer if analyzer is not None else VideoAnalyzer(config_efectiva)
-        cronometrado = _AnalizadorCronometrado(base_analizador)
-        builder = DatasetBuilder(config_efectiva, analyzer=cronometrado)
 
+        # Estima la cantidad de muestras elegibles para calcular el plan de recursos seguro.
+        inventario_previo = discover_inventory(config_efectiva, dataset_root=entrada)
+        total_elegibles = 0
+        if "lexical_level" in opciones.subconjuntos:
+            total_elegibles += len(inventario_previo.lexical_level)
+        if "fruits_subset" in opciones.subconjuntos:
+            total_elegibles += len(inventario_previo.fruits_subset)
+        if opciones.max_videos is not None:
+            total_elegibles = min(total_elegibles, max(0, opciones.max_videos))
+
+        plan_recursos = resolver_plan_recursos(
+            workers_solicitados=opciones.workers,
+            total_tareas=total_elegibles,
+            recursos=opciones.recursos,
+        )
+        # Si el llamador inyectó un analyzer concreto (ej. prueba unitaria no serializable),
+        # se mantiene ejecución en serie para preservar la inyección directa.
+        workers_efectivos = (
+            1
+            if (analyzer is not None and analyzer_factory is None)
+            else plan_recursos.workers_efectivos
+        )
+
+        cronometrado: _AnalizadorCronometrado | None = None
+        if workers_efectivos == 1:
+            base_analizador = (
+                analyzer
+                if analyzer is not None
+                else (
+                    analyzer_factory(config_efectiva)
+                    if analyzer_factory is not None
+                    else VideoAnalyzer(config_efectiva)
+                )
+            )
+            cronometrado = _AnalizadorCronometrado(base_analizador)
+            builder = DatasetBuilder(config_efectiva, analyzer=cronometrado)
+        else:
+            builder = DatasetBuilder(
+                config_efectiva,
+                analyzer=None,
+                analyzer_factory=analyzer_factory,
+            )
+
+        inicio_lote = time.perf_counter()
         try:
             resultado = builder.build(
                 dataset_root=entrada,
@@ -118,6 +162,10 @@ def ejecutar_preprocesamiento(
                 force=True,
                 dry_run=False,
                 ignore_audio=True,
+                workers=workers_efectivos,
+                forward_fill=opciones.forward_fill.habilitado,
+                forward_fill_threshold=opciones.forward_fill.umbral_confianza,
+                inventory=inventario_previo,
             )
         except ImportError as error:
             raise ErrorEtapa(
@@ -132,6 +180,7 @@ def ejecutar_preprocesamiento(
                 f"Falló la construcción del dataset: {type(error).__name__}: {error}",
                 codigo="dataset_corrupto",
             ) from error
+        duracion_total_ms = (time.perf_counter() - inicio_lote) * 1000.0
 
         entradas = list(resultado.entries or [])
         fallidas = [entrada for entrada in entradas if entrada.status == "failed"]
@@ -160,14 +209,47 @@ def ejecutar_preprocesamiento(
         ctx.entrada(entrada, "dataset")
         ctx.entrada(ruta_config_dataset, "archivo")
 
+        latencias_resultado = getattr(resultado, "latencias_ms", None) or []
+        latencias_medidas = (
+            list(cronometrado.latencias_ms)
+            if cronometrado is not None and cronometrado.latencias_ms
+            else list(latencias_resultado)
+        )
+        resumen_ff_obj = getattr(resultado, "forward_fill_resumen", None)
+        resumen_ff_dict = (
+            resumen_ff_obj.a_diccionario()
+            if resumen_ff_obj is not None and hasattr(resumen_ff_obj, "a_diccionario")
+            else {
+                "frames_evaluados": 0,
+                "frames_completados": 0,
+                "puntos_completados": 0,
+                "grupos_completados": 0,
+                "por_grupo": {"pose": 0, "face": 0, "left_hand": 0, "right_hand": 0},
+            }
+        )
+        modo_ejecucion = (
+            f"en paralelo ({workers_efectivos} workers)"
+            if workers_efectivos > 1
+            else "en serie (1 worker)"
+        )
         rendimiento = resumir_rendimiento(
-            cronometrado.latencias_ms,
+            latencias_medidas,
             unidad="muestra",
             descripcion_carga=(
-                "ejecución local en serie sobre el dataset configurado; "
-                "latencia medida por llamada a VideoAnalyzer.analyze"
+                f"ejecución local {modo_ejecucion} sobre el dataset configurado; "
+                "latencia medida por muestra"
             ),
+            duracion_total_ms=duracion_total_ms,
+            condiciones_extra={
+                "workers_efectivos": workers_efectivos,
+                "motivo_limite": plan_recursos.motivo_limite,
+                "max_uso_cpu": opciones.recursos.max_uso_cpu,
+                "ram_libre_reserva_mb": opciones.recursos.ram_libre_reserva_mb,
+            },
         )
+        recursos_manifest = plan_recursos.a_diccionario()
+        recursos_manifest["workers_efectivos"] = workers_efectivos
+        recursos_manifest["config"] = opciones.recursos.model_dump()
         configuracion_manifest = {
             "preprocesamiento": {
                 "estrategia": opciones.estrategia,
@@ -175,6 +257,15 @@ def ejecutar_preprocesamiento(
                 "max_videos": opciones.max_videos,
                 "dataset_config": ruta_config_dataset.name,
                 "target_frames": config_efectiva.sampling.target_frames,
+                "workers_solicitados": opciones.workers,
+                "workers_efectivos": workers_efectivos,
+                "recursos": recursos_manifest,
+                "forward_fill": {
+                    "habilitado": opciones.forward_fill.habilitado,
+                    "umbral_confianza": opciones.forward_fill.umbral_confianza,
+                    "resumen": resumen_ff_dict,
+                },
+                "duracion_total_ms": round(duracion_total_ms, 3),
                 "resultado": {
                     "samples": resultado.summary.samples,
                     "variants_ok": resultado.summary.variants_ok,

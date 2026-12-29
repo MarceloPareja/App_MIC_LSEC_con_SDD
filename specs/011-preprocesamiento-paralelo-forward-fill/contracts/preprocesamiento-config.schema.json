@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lsecinterpret.local/schemas/011-preprocesamiento-config.schema.json",
+  "title": "Sección preprocesamiento de config/etapas.json (extensión 011)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "dataset_config": {
+      "type": "string",
+      "default": "config/dataset.json"
+    },
+    "estrategia": {
+      "type": "string",
+      "enum": ["uniform", "motion", "quality", "histogram"],
+      "default": "uniform"
+    },
+    "subconjuntos": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["lexical_level", "fruits_subset"]
+      },
+      "default": ["lexical_level", "fruits_subset"]
+    },
+    "max_videos": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "default": null
+    },
+    "workers": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "default": null,
+      "description": "Cantidad de trabajadores CPU solicitados; null selecciona automáticamente respetando recursos."
+    },
+    "recursos": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_uso_cpu": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.75
+        },
+        "max_workers_auto": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "ram_por_worker_mb": {
+          "type": "integer",
+          "minimum": 128,
+          "default": 768
+        },
+        "ram_libre_reserva_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2048
+        }
+      }
+    },
+    "forward_fill": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "habilitado": {
+              "type": "boolean",
+              "default": false
+            },
+            "umbral_confianza": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            }
+          }
+        }
+      ],
+      "default": {
+        "habilitado": false,
+        "umbral_confianza": 0.5
+      }
+    }
+  }
+}
