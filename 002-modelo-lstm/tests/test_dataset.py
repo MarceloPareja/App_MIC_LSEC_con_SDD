@@ -317,6 +317,8 @@ def test_discover_filtra_face_y_pose_fuera_de_lsec(tmp_path: Path) -> None:
     result = discover_samples(config)
     assert len(result.samples) == 1
     grupos = result.samples[0].frames[0].groups
-    assert "face" not in grupos
+    assert len(grupos["face"]) == 26
+    assert "face_46" in {p.name for p in grupos["face"]}
+    assert "face_0" not in {p.name for p in grupos["face"]}
     assert [p.name for p in grupos["pose"]] == ["nose", "left_shoulder"]
     assert len(grupos["left_hand"]) == 1

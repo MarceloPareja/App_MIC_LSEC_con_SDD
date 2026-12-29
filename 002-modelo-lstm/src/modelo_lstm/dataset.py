@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .config import ALL_VARIANTS_TOKENS, DatasetConfig
 
-GROUPS = ("pose", "left_hand", "right_hand")
+GROUPS = ("pose", "face", "left_hand", "right_hand")
 PUNTOS_POSE_LSEC: frozenset[str] = frozenset(
     {
         "nose",
@@ -34,23 +34,62 @@ PUNTOS_POSE_LSEC: frozenset[str] = frozenset(
         "right_hip",
     }
 )
+PUNTOS_FACE_LSEC: frozenset[str] = frozenset(
+    {
+        "face_46",
+        "face_105",
+        "face_55",
+        "face_276",
+        "face_334",
+        "face_285",
+        "face_61",
+        "face_291",
+        "face_78",
+        "face_80",
+        "face_81",
+        "face_82",
+        "face_13",
+        "face_312",
+        "face_311",
+        "face_310",
+        "face_308",
+        "face_324",
+        "face_318",
+        "face_402",
+        "face_317",
+        "face_14",
+        "face_87",
+        "face_178",
+        "face_88",
+        "face_95",
+    }
+)
+PUNTOS_LEFT_HAND_LSEC: frozenset[str] = frozenset(
+    {*(f"left_hand_{i}" for i in range(21)), "wrist"}
+)
+PUNTOS_RIGHT_HAND_LSEC: frozenset[str] = frozenset(
+    {*(f"right_hand_{i}" for i in range(21)), "wrist"}
+)
+_PERMITIDOS_POR_GRUPO: dict[str, frozenset[str]] = {
+    "pose": PUNTOS_POSE_LSEC,
+    "face": PUNTOS_FACE_LSEC,
+    "left_hand": PUNTOS_LEFT_HAND_LSEC,
+    "right_hand": PUNTOS_RIGHT_HAND_LSEC,
+}
 
 
 def _parsear_grupos(groups_in: dict) -> dict[str, list[Keypoint3D]]:
-    """Extrae únicamente los grupos activos (pose LSEC + manos), omitiendo ``face``."""
+    """Extrae únicamente los 83 puntos LSEC definidos en clasificacion.json y holistic_lsec.json."""
 
     resultado: dict[str, list[Keypoint3D]] = {}
     for group in GROUPS:
+        permitidos = _PERMITIDOS_POR_GRUPO[group]
         puntos_brutos = groups_in.get(group, [])
-        if group == "pose":
-            puntos = [
-                Keypoint3D.model_validate(point)
-                for point in puntos_brutos
-                if not point.get("name") or str(point.get("name")) in PUNTOS_POSE_LSEC
-            ]
-        else:
-            puntos = [Keypoint3D.model_validate(point) for point in puntos_brutos]
-        resultado[group] = puntos
+        resultado[group] = [
+            Keypoint3D.model_validate(point)
+            for point in puntos_brutos
+            if not point.get("name") or str(point.get("name")) in permitidos
+        ]
     return resultado
 VALID_SPLITS = ("train", "val", "test")
 SplitName = Literal["train", "val", "test"]

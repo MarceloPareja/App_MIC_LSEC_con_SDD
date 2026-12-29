@@ -84,11 +84,85 @@ def video_is_readable(path: Path) -> bool:
         capture.release()
 
 
+PUNTOS_EXPORTACION_LSEC: dict[str, frozenset[str]] = {
+    "pose": frozenset(
+        {
+            "nose",
+            "left_eye_inner",
+            "left_eye",
+            "left_eye_outer",
+            "right_eye_inner",
+            "right_eye",
+            "right_eye_outer",
+            "left_shoulder",
+            "right_shoulder",
+            "left_elbow",
+            "right_elbow",
+            "left_wrist",
+            "right_wrist",
+            "left_hip",
+            "right_hip",
+        }
+    ),
+    "face": frozenset(
+        {
+            "face_46",
+            "face_105",
+            "face_55",
+            "face_276",
+            "face_334",
+            "face_285",
+            "face_61",
+            "face_291",
+            "face_78",
+            "face_80",
+            "face_81",
+            "face_82",
+            "face_13",
+            "face_312",
+            "face_311",
+            "face_310",
+            "face_308",
+            "face_324",
+            "face_318",
+            "face_402",
+            "face_317",
+            "face_14",
+            "face_87",
+            "face_178",
+            "face_88",
+            "face_95",
+        }
+    ),
+    "left_hand": frozenset(f"left_hand_{i}" for i in range(21)),
+    "right_hand": frozenset(f"right_hand_{i}" for i in range(21)),
+}
+
+
+def _filtrar_grupos_exportacion_lsec(groups: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Conserva únicamente los 83 puntos definidos en clasificacion.json y holistic_lsec.json."""
+
+    filtrados: dict[str, list[dict]] = {}
+    for grupo, permitidos in PUNTOS_EXPORTACION_LSEC.items():
+        puntos = groups.get(grupo, [])
+        filtrados[grupo] = [
+            punto
+            for punto in puntos
+            if not punto.get("name") or str(punto.get("name")) in permitidos
+        ]
+    return filtrados
+
+
 def build_keypoints_document(
     sample: SampleRef,
     variant: VariantName,
     frames: Iterable[FrameKeypoints],
 ) -> dict:
+    serialized_frames: list[dict] = []
+    for frame in frames:
+        payload = frame.model_dump(mode="json")
+        payload["groups"] = _filtrar_grupos_exportacion_lsec(payload.get("groups", {}))
+        serialized_frames.append(payload)
     return {
         "schema_version": "1.0",
         "sample_id": sample.sample_id,
@@ -96,7 +170,7 @@ def build_keypoints_document(
         "class_label": sample.class_label,
         "variant": variant,
         "origin": sample.origin,
-        "frames": [frame.model_dump(mode="json") for frame in frames],
+        "frames": serialized_frames,
     }
 
 

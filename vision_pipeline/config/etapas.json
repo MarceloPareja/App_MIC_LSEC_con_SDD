@@ -22,12 +22,15 @@
   "preprocesamiento": {
     "dataset_config": "config/dataset.json",
     "estrategia": "motion",
-    "subconjuntos": ["lexical_level", "fruits_subset"],
+    "subconjuntos": [
+      "lexical_level",
+      "fruits_subset"
+    ],
     "max_videos": null,
     "workers": null,
     "recursos": {
       "max_uso_cpu": 0.75,
-      "max_workers_auto": 4,
+      "max_workers_auto": 8,
       "ram_por_worker_mb": 768,
       "ram_libre_reserva_mb": 2048
     },
@@ -37,9 +40,14 @@
     }
   },
   "aumentacion": {
-    "tecnicas": ["espejado_horizontal", "rotacion_ligera"],
+    "tecnicas": [
+      "espejado_horizontal",
+      "rotacion_ligera"
+    ],
     "parametros": {
-      "rotacion_ligera": {"angulo_max_grados": 14.0}
+      "rotacion_ligera": {
+        "angulo_max_grados": 14.0
+      }
     },
     "semilla": 42,
     "graficos": true,

@@ -100,6 +100,42 @@ def test_keypoints_document_validates_against_contract() -> None:
     assert len(document["frames"]) == 12
 
 
+def test_build_keypoints_document_filtra_83_puntos_lsec() -> None:
+    frame = FrameKeypoints(
+        frame_index=0,
+        timestamp_ms=0.0,
+        groups={
+            "pose": [
+                Keypoint3D(id=0, name="nose", x=0.5, y=0.3, z=0.0),
+                Keypoint3D(id=11, name="left_shoulder", x=0.4, y=0.5, z=0.0),
+                Keypoint3D(id=27, name="left_ankle", x=0.4, y=0.95, z=0.0),
+            ],
+            "face": [
+                Keypoint3D(id=i, name=f"face_{i}", x=0.5, y=0.3, z=0.0)
+                for i in range(478)
+            ],
+            "left_hand": [
+                Keypoint3D(id=i, name=f"left_hand_{i}", x=0.3, y=0.6, z=0.0)
+                for i in range(21)
+            ],
+            "right_hand": [
+                Keypoint3D(id=i, name=f"right_hand_{i}", x=0.7, y=0.6, z=0.0)
+                for i in range(21)
+            ],
+        },
+        scores=ScoreSet(motion=0.1, quality=0.2, histogram=0.3),
+        detection=DetectionFlags(pose=True, face=True, left_hand=True, right_hand=True),
+    )
+    document = build_keypoints_document(_sample(), "uniform", [frame])
+    grupos = document["frames"][0]["groups"]
+    assert [p["name"] for p in grupos["pose"]] == ["nose", "left_shoulder"]
+    assert len(grupos["face"]) == 26
+    assert "face_46" in {p["name"] for p in grupos["face"]}
+    assert "face_0" not in {p["name"] for p in grupos["face"]}
+    assert len(grupos["left_hand"]) == 21
+    assert len(grupos["right_hand"]) == 21
+
+
 def test_metadata_document_validates_against_contract() -> None:
     sample = _sample()
     frames = _frames()

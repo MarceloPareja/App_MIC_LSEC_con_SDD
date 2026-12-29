@@ -335,7 +335,7 @@ def _crear_callback_validacion_unica(
             for batch_samples, features, labels in _iterar_lotes_validacion(
                 val_samples, config, class_to_index, cache
             ):
-                probs = self.model(features, training=False).numpy()
+                probs = np.asarray(self.model(features, training=False).numpy(), dtype=np.float32)
                 y_true_parts.append(labels)
                 prob_parts.append(probs)
                 evaluadas.extend(batch_samples)
@@ -673,7 +673,7 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
             class_weight=weights,
             callbacks=callbacks,
             shuffle=False,
-            verbose=2,
+            verbose=1,
         )
         _write_history(fold_dir / "history.csv", history)
         validaciones_por_epoca.extend(val_callback.pasadas_por_epoca)

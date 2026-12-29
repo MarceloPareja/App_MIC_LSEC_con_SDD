@@ -20,8 +20,11 @@ def build_model(
     from tensorflow.keras import layers
 
     height, width = int(image_size[0]), int(image_size[1])
+    tiene_gpu = bool(tf.config.list_physical_devices("GPU"))
+    if tiene_gpu:
+        tf.keras.mixed_precision.set_global_policy("mixed_float16")
     inputs = layers.Input(shape=(max_frames, height, width, 4), name="frames")
-    usar_unroll = not bool(tf.config.list_physical_devices("GPU"))
+    usar_unroll = not tiene_gpu
 
     def conv_lstm_branch(filters_a: int, filters_b: int, name: str):
         x = layers.ConvLSTM2D(
@@ -62,6 +65,7 @@ def build_model(
         n_classes,
         activation="softmax",
         use_bias=True,
+        dtype="float32",
         name="softmax",
     )(x)
 
