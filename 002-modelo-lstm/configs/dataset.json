@@ -1,9 +1,11 @@
 {
-  "dataset_root": "../dataset_augmented",
+  "dataset_root": "../dataset_out",
   "variant": "all",
   "subsets": ["lexical_level", "fruits_subset"],
   "max_frames": 15,
   "image_size": [128, 128],
+  "k_folds": 3,
+  "min_videos_por_clase": 2,
   "split_ratios": {
     "train": 0.7,
     "val": 0.15,

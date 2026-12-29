@@ -5,7 +5,8 @@ App_MIC_LSEC_con_SDD,006-clasificador-senas,23-12-2026,,N,XH,N,H,N,H,VH,VH,H,N,H
 App_MIC_LSEC_con_SDD,006-clasificador-glosas,23-12-2026,,N,XH,N,H,N,H,VH,H,N,H,H,VH,N,N,H,VH,N,N,H,H,H,VH,VH,N,VH,H,
 App_MIC_LSEC_con_SDD,007-flujos-entrenamiento-procesamiento,26-12-2026,,N,XH,N,H,N,VH,H,VH,H,H,VH,H,N,N,H,VH,N,N,N,H,H,VH,VH,N,H,H,
 App_MIC_LSEC_con_SDD,008-pipeline-cuatro-etapas,27-12-2026,,N,XH,N,H,N,H,VH,H,VH,H,H,H,H,N,N,VH,N,N,H,H,H,VH,VH,N,VH,H,
-App_MIC_LSEC_con_SDD,006-auditoria-ensemble-boosting,26-12-2026,,N,XH,N,H,N,N,H,VH,VH,H,H,H,H,N,L,VL,H,N,H,H,VH,L,H,H,N,H,
-App_MIC_LSEC_con_SDD,009-mediapipe-tester,28-12-2026,,N,XH,N,H,N,H,H,VH,N,N,H,N,N,N,N,N,N,L,N,N,N,VL,VH,H,N,H,
+App_MIC_LSEC_con_SDD,006-auditoria-ensemble-boosting,26-12-2026,,N,XH,N,H,N,N,H,VH,VH,H,H,H,H,N,L,VH,H,N,H,H,VH,L,H,H,N,H,
+App_MIC_LSEC_con_SDD,009-mediapipe-tester,28-12-2026,,N,XH,N,H,N,H,H,VH,N,N,H,N,N,N,N,VH,N,L,N,N,N,VL,VH,H,N,H,
 App_MIC_LSEC_con_SDD,010-glosario,28-12-2026,,N,XH,N,H,N,H,N,H,H,H,N,N,L,H,H,VH,N,H,H,VH,VH,VL,VH,H,VL,L,
 App_MIC_LSEC_con_SDD,011-preprocesamiento-paralelo-forward-fill,28-12-2026,,N,XH,N,H,N,H,H,H,H,N,VH,VH,N,N,N,VH,N,N,L,N,N,VL,VH,N,H,N,
+App_MIC_LSEC_con_SDD,012-optimizacion-lstm-kfold,29-12-2026,,N,XH,N,H,N,VH,H,VH,N,H,VH,VH,H,N,N,VH,N,L,N,H,N,VL,VH,L,H,H,"Funcionalidad compleja, alto riesgo."

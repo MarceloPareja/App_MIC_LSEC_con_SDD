@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pliegues.schema.json",
+  "title": "DocumentoPliegues",
+  "description": "Asignacion determinista de videos originales a k pliegues estratificados y agrupados.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "k_folds",
+    "seed",
+    "min_videos_por_clase",
+    "clases_activas",
+    "clases_excluidas",
+    "pliegues",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "k_folds": { "type": "integer", "enum": [3, 4] },
+    "seed": { "type": "integer", "minimum": 0 },
+    "min_videos_por_clase": { "type": "integer", "minimum": 2 },
+    "clases_activas": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "clases_excluidas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["class_label", "videos_originales", "motivo"],
+        "properties": {
+          "class_label": { "type": "string", "minLength": 1 },
+          "videos_originales": { "type": "integer", "minimum": 0 },
+          "motivo": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "pliegues": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pliegue",
+          "entrenamiento",
+          "validacion",
+          "videos_entrenamiento",
+          "videos_validacion",
+          "clases_presentes_val",
+          "clases_ausentes_val"
+        ],
+        "properties": {
+          "pliegue": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "entrenamiento": { "type": "array", "items": { "type": "string" } },
+          "validacion": { "type": "array", "items": { "type": "string" } },
+          "videos_entrenamiento": { "type": "array", "items": { "type": "string" } },
+          "videos_validacion": { "type": "array", "items": { "type": "string" } },
+          "clases_presentes_val": { "type": "array", "items": { "type": "string" } },
+          "clases_ausentes_val": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "created_at": { "type": "string", "minLength": 1 }
+  }
+}

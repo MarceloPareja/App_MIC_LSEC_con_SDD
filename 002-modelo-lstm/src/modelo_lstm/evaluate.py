@@ -153,48 +153,81 @@ def evaluate(
     model_path: Path,
     run_dir: Path,
     config: TrainConfig,
-    split: str = "test",
+    split: str = "auto",
     contexts_path: Path | None = None,
     output: Path | None = None,
 ) -> dict:
-    import tensorflow as tf
-
     model_path = Path(model_path)
     run_dir = Path(run_dir)
     if not model_path.is_file():
         raise FileNotFoundError(f"No existe el modelo: {model_path}")
-    if split not in {"val", "test"}:
-        raise ValueError("split debe ser 'val' o 'test'")
+    if split not in {"auto", "oof", "val", "test"}:
+        raise ValueError("split debe ser 'auto', 'oof', 'val' o 'test'")
 
     glossary = load_glossary(run_dir / "glosario.json")
     labels = [word.name for word in glossary.words]
     validate_against_classes(glossary, labels)
 
-    import keras
+    oof_path = run_dir / "predicciones_oof.json"
+    effective_split = ("oof" if oof_path.is_file() else "test") if split == "auto" else split
 
-    model = keras.models.load_model(model_path, compile=False)
-    if model_output_dim(model) != len(labels):
-        raise ValueError(
-            f"El modelo produce {model_output_dim(model)} clases y el glosario tiene {len(labels)}"
+    if effective_split == "oof":
+        if not oof_path.is_file():
+            raise FileNotFoundError(
+                f"No existe predicciones_oof.json en {run_dir} para evaluar en modo OOF"
+            )
+        oof_doc = json.loads(oof_path.read_text(encoding="utf-8"))
+        registros = oof_doc.get("predicciones", [])
+        if not registros:
+            raise ValueError("No hay predicciones fuera de pliegue para evaluar")
+
+        contexts = _load_contexts(contexts_path)
+        evaluated = [
+            SampleRecord(
+                sample_id=str(item["sample_id"]),
+                source_sample_id=str(item.get("source_sample_id") or item["sample_id"]),
+                subset=str(item.get("subset") or "lexical_level"),
+                class_label=str(item["class_label"]),
+                class_slug=str(item["class_label"]).lower(),
+                variant="oof",
+                split="val",
+                frames=[],
+                keypoints_path=oof_path,
+                frames_dir=run_dir,
+                context_id=(contexts or {}).get(str(item["sample_id"])),
+            )
+            for item in registros
+        ]
+        y_true = np.asarray([int(item["indice_real"]) for item in registros], dtype=np.int64)
+        probabilities = np.asarray(
+            [item["probabilidades"] for item in registros], dtype=np.float32
         )
+    else:
+        import keras
 
-    discovery = discover_samples(config)
-    _apply_saved_split(discovery.samples, run_dir, config)
-    samples = [sample for sample in discovery.samples if sample.split == split]
-    if not samples:
-        raise ValueError(f"No hay muestras en el split {split!r}")
+        model = keras.models.load_model(model_path, compile=False)
+        if model_output_dim(model) != len(labels):
+            raise ValueError(
+                f"El modelo produce {model_output_dim(model)} clases y el glosario tiene {len(labels)}"
+            )
 
-    class_to_index = {label: index for index, label in enumerate(labels)}
-    evaluated, y_true, probabilities = _predict(model, samples, config, class_to_index)
-    if not evaluated:
-        raise ValueError("No se pudo evaluar ninguna muestra")
+        discovery = discover_samples(config)
+        _apply_saved_split(discovery.samples, run_dir, config)
+        samples = [sample for sample in discovery.samples if sample.split == effective_split]
+        if not samples:
+            raise ValueError(f"No hay muestras en el split {effective_split!r}")
+
+        class_to_index = {label: index for index, label in enumerate(labels)}
+        evaluated, y_true, probabilities = _predict(model, samples, config, class_to_index)
+        if not evaluated:
+            raise ValueError("No se pudo evaluar ninguna muestra")
+        contexts = _load_contexts(contexts_path)
 
     classification = _classification_metrics(y_true, probabilities, labels)
     predictions = {
         sample.sample_id: labels[int(index)]
         for sample, index in zip(evaluated, np.argmax(probabilities, axis=1), strict=False)
     }
-    contexts = _load_contexts(contexts_path)
     bleu = build_bleu_metrics(evaluated, predictions, contexts)
     per_class_bleu = bleu.pop("per_class_bleu", {})
 

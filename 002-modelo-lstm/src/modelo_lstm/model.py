@@ -9,6 +9,7 @@ def build_model(
     n_classes: int,
     max_frames: int = 15,
     image_size: tuple[int, int] = (128, 128),
+    learning_rate: float = 1e-3,
 ) -> Any:
     """Construye el modelo híbrido. Importa TensorFlow de forma diferida."""
 
@@ -65,7 +66,7 @@ def build_model(
 
     model = tf.keras.Model(inputs=inputs, outputs=outputs, name="lstm_cnn_lsec")
     model.compile(
-        optimizer=tf.keras.optimizers.Adam(learning_rate=1e-3),
+        optimizer=tf.keras.optimizers.Adam(learning_rate=float(learning_rate)),
         loss=tf.keras.losses.SparseCategoricalCrossentropy(),
         metrics=["accuracy"],
     )

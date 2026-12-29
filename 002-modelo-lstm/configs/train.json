@@ -1,15 +1,42 @@
 {
-  "dataset_root": "../dataset_augmented",
+  "dataset_root": "../dataset_out",
   "variant": "all",
   "subsets": ["lexical_level", "fruits_subset"],
   "max_frames": 15,
   "image_size": [128, 128],
+  "k_folds": 3,
+  "min_videos_por_clase": 2,
   "batch_size": 8,
   "epochs": 30,
   "learning_rate": 0.001,
   "seed": 42,
   "class_weight": true,
   "glossary_snapshots": false,
+  "aumentacion": {
+    "activa": true,
+    "objetivo_por_clase": 4,
+    "max_transformaciones": 2,
+    "tecnicas": [
+      "rotacion_ligera",
+      "traslacion",
+      "escala",
+      "ruido_gaussiano",
+      "cambio_contraste"
+    ],
+    "angulo_max_grados": 14.0,
+    "max_px_x": 15.0,
+    "max_px_y": 15.0,
+    "escala_min": 0.85,
+    "escala_max": 1.15,
+    "ruido_imagen_sigma_max": 0.05,
+    "ruido_keypoints_sigma_max": 0.01,
+    "contraste_min": 0.8,
+    "contraste_max": 1.2
+  },
+  "cache": {
+    "activa": true,
+    "limite_memoria_mb": 1024
+  },
   "output_dir": "artifacts",
   "run_name": "lstm_cnn"
 }

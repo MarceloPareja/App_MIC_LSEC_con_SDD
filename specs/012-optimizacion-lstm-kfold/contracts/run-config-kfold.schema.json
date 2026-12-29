@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run-config-kfold.schema.json",
+  "title": "RunConfigKFold",
+  "description": "Configuracion persistida de una corrida k-fold con aumentacion dirigida y cache base.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "commit",
+    "seed",
+    "dataset_root",
+    "variant",
+    "subsets",
+    "max_frames",
+    "image_size",
+    "batch_size",
+    "epochs",
+    "learning_rate",
+    "class_weight",
+    "glossary_snapshots",
+    "k_folds",
+    "min_videos_por_clase",
+    "aumentacion",
+    "cache",
+    "tensorflow_version",
+    "numpy_version"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0" },
+    "run_id": { "type": "string", "minLength": 1 },
+    "commit": { "type": ["string", "null"] },
+    "seed": { "type": "integer", "minimum": 0 },
+    "dataset_root": { "type": "string", "minLength": 1 },
+    "variant": { "type": "string", "minLength": 1 },
+    "subsets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["lexical_level", "fruits_subset"] }
+    },
+    "max_frames": { "type": "integer", "minimum": 10, "maximum": 15 },
+    "image_size": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 64 }
+    },
+    "batch_size": { "type": "integer", "minimum": 1 },
+    "epochs": { "type": "integer", "minimum": 1 },
+    "learning_rate": { "type": "number", "exclusiveMinimum": 0 },
+    "class_weight": { "type": "boolean" },
+    "glossary_snapshots": { "type": "boolean" },
+    "k_folds": { "type": "integer", "enum": [3, 4] },
+    "min_videos_por_clase": { "type": "integer", "minimum": 2 },
+    "aumentacion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activa",
+        "objetivo_por_clase",
+        "max_transformaciones",
+        "tecnicas",
+        "angulo_max_grados",
+        "max_px_x",
+        "max_px_y",
+        "escala_min",
+        "escala_max",
+        "ruido_imagen_sigma_max",
+        "ruido_keypoints_sigma_max",
+        "contraste_min",
+        "contraste_max"
+      ],
+      "properties": {
+        "activa": { "type": "boolean" },
+        "objetivo_por_clase": { "type": "integer", "minimum": 2 },
+        "max_transformaciones": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "tecnicas": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "rotacion_ligera",
+              "traslacion",
+              "escala",
+              "ruido_gaussiano",
+              "cambio_contraste"
+            ]
+          }
+        },
+        "angulo_max_grados": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 15 },
+        "max_px_x": { "type": "number", "exclusiveMinimum": 0, "maximum": 15 },
+        "max_px_y": { "type": "number", "exclusiveMinimum": 0, "maximum": 15 },
+        "escala_min": { "type": "number", "minimum": 0.85, "maximum": 1.0 },
+        "escala_max": { "type": "number", "minimum": 1.0, "maximum": 1.15 },
+        "ruido_imagen_sigma_max": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.2 },
+        "ruido_keypoints_sigma_max": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.05 },
+        "contraste_min": { "type": "number", "minimum": 0.1, "maximum": 1.0 },
+        "contraste_max": { "type": "number", "minimum": 1.0, "maximum": 2.0 }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activa", "limite_memoria_mb"],
+      "properties": {
+        "activa": { "type": "boolean" },
+        "limite_memoria_mb": { "type": "integer", "minimum": 16 }
+      }
+    },
+    "tensorflow_version": { "type": "string" },
+    "numpy_version": { "type": "string" }
+  }
+}

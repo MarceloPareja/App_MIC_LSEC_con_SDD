@@ -49,3 +49,45 @@ def test_train_missing_dataset(tmp_path: Path, capsys) -> None:
     code = main(["train", "--config", str(config_path), "--dry-run"])
     assert code == EXIT_INVALID
     assert "dataset_root" in capsys.readouterr().err
+
+
+def test_train_cli_k_folds_flags_and_validation(tmp_path: Path, capsys) -> None:
+    from conftest import create_dataset_out_fixture
+
+    root = create_dataset_out_fixture(tmp_path / "dataset_out")
+    config_path = _write_config(tmp_path, root)
+
+    code_ok = main(
+        [
+            "train",
+            "--config",
+            str(config_path),
+            "--k-folds",
+            "4",
+            "--solo-pliegue",
+            "0",
+            "--objetivo-por-clase",
+            "5",
+            "--max-transformaciones",
+            "2",
+            "--limite-cache-mb",
+            "128",
+            "--learning-rate",
+            "0.0005",
+            "--dry-run",
+        ]
+    )
+    assert code_ok == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["k_folds"] == 4
+    assert payload["clases_excluidas"] == 1
+
+    code_bad_k = main(["train", "--config", str(config_path), "--k-folds", "5", "--dry-run"])
+    assert code_bad_k == EXIT_INVALID
+    assert "3 o 4" in capsys.readouterr().err
+
+    code_bad_fold = main(
+        ["train", "--config", str(config_path), "--k-folds", "3", "--solo-pliegue", "3", "--dry-run"]
+    )
+    assert code_bad_fold == EXIT_INVALID
+    assert "solo_pliegue" in capsys.readouterr().err

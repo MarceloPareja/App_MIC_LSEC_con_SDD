@@ -221,3 +221,39 @@ def test_discover_flat_dataset_multiple_variants_grouped_without_leakage(tmp_pat
             str(sample.split)
         )
     assert all(len(splits) == 1 for splits in by_source.values())
+
+
+def test_discover_dataset_out_via_index_csv(tmp_path: Path) -> None:
+    from conftest import create_dataset_out_fixture
+
+    root = create_dataset_out_fixture(
+        tmp_path / "dataset_out",
+        include_failed=True,
+        include_partial=True,
+        write_index_csv=True,
+    )
+    config = DatasetConfig(dataset_root=root, image_size=(64, 64), max_frames=10)
+    result = discover_samples(config)
+    # 1 + 2 + 3 + 4 = 10 muestras válidas (incluyendo partial), 1 failed omitida
+    assert len(result.samples) == 10
+    assert any(s.status == "partial" for s in result.samples)
+    assert all(s.status != "failed" for s in result.samples)
+    assert any(err.reason == "status_failed" for err in result.errors)
+
+
+def test_discover_dataset_out_index_csv_multivariant_preserves_source_id(tmp_path: Path) -> None:
+    from conftest import create_dataset_out_fixture
+
+    root = create_dataset_out_fixture(
+        tmp_path / "dataset_out",
+        class_counts={("lexical_level", "hola"): 2, ("fruits_subset", "badea"): 2},
+        variants=("motion", "uniform"),
+        include_failed=False,
+        write_index_csv=True,
+    )
+    config = DatasetConfig(dataset_root=root, variant="all", image_size=(64, 64), max_frames=10)
+    result = discover_samples(config)
+    assert len(result.samples) == 8
+    fuentes = {s.source_sample_id for s in result.samples}
+    assert len(fuentes) == 4
+    assert len({s.sample_id for s in result.samples}) == 8

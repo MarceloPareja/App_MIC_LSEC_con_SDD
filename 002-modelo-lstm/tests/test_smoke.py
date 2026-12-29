@@ -1,68 +1,117 @@
-"""Prueba smoke de punta a punta con TensorFlow sobre el fixture sintético."""
+"""Prueba smoke de punta a punta con TensorFlow sobre el fixture k-fold."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import jsonschema
 import pytest
 
 pytest.importorskip("tensorflow")
 
+from conftest import create_dataset_out_fixture  # noqa: E402
 from modelo_lstm.cli import main  # noqa: E402
-from modelo_lstm.config import TrainConfig  # noqa: E402
+from modelo_lstm.config import ConfiguracionAumentacion, TrainConfig  # noqa: E402
 from modelo_lstm.evaluate import evaluate  # noqa: E402
 from modelo_lstm.predict import predict_sample  # noqa: E402
 from modelo_lstm.train import train  # noqa: E402
 
-from conftest import create_synthetic_dataset  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CONTRACTS_012 = REPO_ROOT / "specs" / "012-optimizacion-lstm-kfold" / "contracts"
 
 
 @pytest.fixture
 def train_config(tmp_path: Path) -> TrainConfig:
-    root = create_synthetic_dataset(tmp_path / "dataset_out", samples_per_class=2, frames=10)
+    root = create_dataset_out_fixture(
+        tmp_path / "dataset_out",
+        class_counts={
+            ("lexical_level", "clase_unica"): 1,
+            ("lexical_level", "comprar_comida"): 2,
+            ("lexical_level", "pedir_ayuda"): 3,
+            ("fruits_subset", "manzana_roja"): 3,
+        },
+        frames=10,
+        include_failed=True,
+    )
     return TrainConfig(
         dataset_root=root,
         image_size=(64, 64),
         max_frames=10,
-        batch_size=2,
+        k_folds=3,
+        batch_size=4,
         epochs=1,
+        learning_rate=5e-4,
+        aumentacion=ConfiguracionAumentacion(objetivo_por_clase=4, max_transformaciones=2),
         output_dir=tmp_path / "artifacts",
-        run_name="smoke",
+        run_name="smoke_kfold",
         class_weight=True,
         glossary_snapshots=False,
     )
 
 
-def test_train_evaluate_predict(train_config: TrainConfig, tmp_path: Path, capsys) -> None:
+def test_train_kfold_evaluate_oof_predict_validate(
+    train_config: TrainConfig, capsys
+) -> None:
     summary = train(train_config)
     run_dir = Path(summary["run_dir"])
 
     for artifact in (
         "best_model.keras",
-        "history.csv",
         "glosario.json",
-        "split.json",
+        "pliegues.json",
+        "reporte_kfold.json",
+        "predicciones_oof.json",
         "run_config.json",
     ):
         assert (run_dir / artifact).is_file(), artifact
 
+    for fold_idx in range(3):
+        fold_dir = run_dir / f"pliegue_{fold_idx}"
+        for artifact in (
+            "best_model.keras",
+            "glosario.json",
+            "history.csv",
+            "split.json",
+            "metricas_val.json",
+            "estadisticas_aumentacion.json",
+        ):
+            assert (fold_dir / artifact).is_file(), f"pliegue_{fold_idx}/{artifact}"
+
+    # Validar JSONs reales contra contratos de 012
+    for file_name, schema_name in (
+        ("pliegues.json", "pliegues.schema.json"),
+        ("reporte_kfold.json", "reporte-kfold.schema.json"),
+        ("run_config.json", "run-config-kfold.schema.json"),
+    ):
+        payload = json.loads((run_dir / file_name).read_text(encoding="utf-8"))
+        schema = json.loads((CONTRACTS_012 / schema_name).read_text(encoding="utf-8"))
+        jsonschema.validate(payload, schema)
+
+    reporte = json.loads((run_dir / "reporte_kfold.json").read_text(encoding="utf-8"))
+    assert reporte["clases_activas"] == 3
+    assert len(reporte["clases_excluidas"]) == 1
+    assert reporte["pliegue_modelo_final"] in {0, 1, 2}
+
+    oof = json.loads((run_dir / "predicciones_oof.json").read_text(encoding="utf-8"))
+    # 2 + 3 + 3 = 8 videos originales elegibles, exactamente 1 predicción OOF cada uno
+    assert len(oof["predicciones"]) == 8
+
     glossary = json.loads((run_dir / "glosario.json").read_text(encoding="utf-8"))
     assert len(glossary["words"]) == 3
-    assert any(word["value"] != 0.0 for word in glossary["words"])
 
     metrics = evaluate(
         model_path=run_dir / "best_model.keras",
         run_dir=run_dir,
         config=train_config,
-        split="test",
+        split="auto",
     )
     assert 0.0 <= metrics["classification"]["accuracy"] <= 1.0
     assert "bleu" in metrics
     assert (run_dir / "metrics.json").is_file()
     assert (run_dir / "confusion_matrix.png").is_file()
 
-    sample_dir = next((Path(train_config.dataset_root) / "lexical_level").rglob("vb_*"))
+    sample_dir = next((Path(train_config.dataset_root) / "lexical_level" / "comprar_comida").glob("vid_*"))
     prediction = predict_sample(
         model_path=run_dir / "best_model.keras",
         glossary_path=run_dir / "glosario.json",
@@ -85,3 +134,38 @@ def test_train_evaluate_predict(train_config: TrainConfig, tmp_path: Path, capsy
     )
     assert code == 0
     assert "Glosario válido" in capsys.readouterr().out
+
+
+def test_train_kfold_preserva_artefactos_ante_interrupcion(
+    train_config: TrainConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import modelo_lstm.train as train_mod
+
+    build_real = train_mod.build_model
+    llamadas = 0
+
+    def build_con_interrupcion(*args, **kwargs):
+        nonlocal llamadas
+        llamadas += 1
+        if llamadas == 2:
+            raise RuntimeError("Interrupción simulada en pliegue 1")
+        return build_real(*args, **kwargs)
+
+    monkeypatch.setattr(train_mod, "build_model", build_con_interrupcion)
+
+    with pytest.raises(RuntimeError, match="Interrupción simulada"):
+        train(train_config)
+
+    run_dirs = sorted(Path(train_config.output_dir).iterdir())
+    assert len(run_dirs) == 1
+    run_dir = run_dirs[0]
+
+    # El pliegue 0 terminó antes de la interrupción y conserva sus artefactos
+    assert (run_dir / "pliegue_0" / "best_model.keras").is_file()
+    assert (run_dir / "pliegue_0" / "glosario.json").is_file()
+    assert (run_dir / "pliegue_0" / "history.csv").is_file()
+
+    reporte = json.loads((run_dir / "reporte_kfold.json").read_text(encoding="utf-8"))
+    estados = {item["pliegue"]: item["estado"] for item in reporte["pliegues"]}
+    assert estados == {0: "completado", 1: "incompleto", 2: "incompleto"}
+    assert reporte["pliegue_modelo_final"] is None

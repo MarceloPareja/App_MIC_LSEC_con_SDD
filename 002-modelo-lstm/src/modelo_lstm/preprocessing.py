@@ -47,6 +47,21 @@ def landmark_heatmaps(
     return np.clip(heatmaps, 0.0, 1.0)
 
 
+def construir_tensor_desde_datos(
+    imagen_gris: np.ndarray,
+    groups: dict[str, list[Keypoint3D]],
+    image_size: tuple[int, int],
+) -> np.ndarray:
+    """Construye el tensor de 4 canales ``(H, W, 4)`` desde imagen en memoria y keypoints."""
+
+    if imagen_gris.dtype == np.uint8:
+        canal_gris = (imagen_gris.astype(np.float32) / 255.0)[:, :, None]
+    else:
+        canal_gris = np.clip(imagen_gris.astype(np.float32), 0.0, 1.0)[:, :, None]
+    heatmaps = landmark_heatmaps(groups, image_size)
+    return np.concatenate([canal_gris, heatmaps], axis=-1).astype(np.float32)
+
+
 def preprocess_frame(frame: FrameRecord, image_size: tuple[int, int]) -> np.ndarray:
     image = load_image(frame.image_path, image_size)
     heatmaps = landmark_heatmaps(frame.groups, image_size)

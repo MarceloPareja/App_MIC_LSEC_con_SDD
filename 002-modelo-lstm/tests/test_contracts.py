@@ -12,10 +12,11 @@ from modelo_lstm.glossary import build_glossary
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = REPO_ROOT / "specs" / "005-modelo-lstm" / "contracts"
+CONTRACTS_012 = REPO_ROOT / "specs" / "012-optimizacion-lstm-kfold" / "contracts"
 
 
-def _load_schema(name: str) -> dict:
-    return json.loads((CONTRACTS / name).read_text(encoding="utf-8"))
+def _load_schema(name: str, folder: Path = CONTRACTS) -> dict:
+    return json.loads((folder / name).read_text(encoding="utf-8"))
 
 
 def test_glossary_document_matches_schema() -> None:
@@ -124,3 +125,101 @@ def test_metrics_document_matches_schema() -> None:
 def test_invalid_metrics_rejected() -> None:
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate({}, _load_schema("metrics.schema.json"))
+
+
+def test_pliegues_document_matches_schema(tmp_path: Path) -> None:
+    from conftest import create_dataset_out_fixture
+    from modelo_lstm.config import DatasetConfig
+    from modelo_lstm.dataset import construir_pliegues, discover_samples
+
+    root = create_dataset_out_fixture(tmp_path / "dataset_out")
+    config = DatasetConfig(dataset_root=root, image_size=(64, 64), max_frames=10, k_folds=3)
+    discovery = discover_samples(config)
+    documento = construir_pliegues(discovery.samples, config)
+    jsonschema.validate(
+        documento.model_dump(mode="json"),
+        _load_schema("pliegues.schema.json", CONTRACTS_012),
+    )
+
+
+def test_run_config_kfold_real_matches_schema(tmp_path: Path) -> None:
+    pytest.importorskip("tensorflow")
+    from modelo_lstm.config import TrainConfig
+    from modelo_lstm.train import _write_run_config
+
+    config = TrainConfig(
+        dataset_root=tmp_path / "dataset_out",
+        image_size=(64, 64),
+        max_frames=10,
+        k_folds=3,
+    )
+    destino = tmp_path / "run_config.json"
+    _write_run_config(destino, config, "20261229-000000_lstm_cnn")
+    payload = json.loads(destino.read_text(encoding="utf-8"))
+    jsonschema.validate(payload, _load_schema("run-config-kfold.schema.json", CONTRACTS_012))
+
+
+def test_reporte_kfold_matches_schema() -> None:
+    payload = {
+        "schema_version": "1.0",
+        "run_id": "20261229-000000_lstm_cnn",
+        "k_folds": 3,
+        "seed": 42,
+        "clases_activas": 3,
+        "clases_excluidas": [
+            {
+                "class_label": "clase_unica",
+                "videos_originales": 1,
+                "motivo": "menos_de_2_videos_originales",
+            }
+        ],
+        "pliegue_modelo_final": 0,
+        "modelo_final": "best_model.keras",
+        "glosario_final": "glosario.json",
+        "pliegues": [
+            {
+                "pliegue": 0,
+                "estado": "completado",
+                "mejor_epoca": 1,
+                "epocas_ejecutadas": 2,
+                "val_loss": 1.05,
+                "accuracy": 0.75,
+                "macro_f1": 0.7,
+                "top3_accuracy": 1.0,
+                "bleu_1": 0.75,
+                "clases_ausentes_val": [],
+                "muestras_omitidas": [],
+                "duracion_epocas_seg": [1.2, 0.8],
+                "sinteticas_por_epoca": 4,
+                "ruta_modelo": "pliegue_0/best_model.keras",
+            }
+        ],
+        "agregado_pliegues": {
+            "media": {
+                "accuracy": 0.75,
+                "macro_f1": 0.7,
+                "top3_accuracy": 1.0,
+                "bleu_1": 0.75,
+            },
+            "desv_estandar": {
+                "accuracy": 0.0,
+                "macro_f1": 0.0,
+                "top3_accuracy": 0.0,
+                "bleu_1": 0.0,
+            },
+        },
+        "metricas_oof": {
+            "accuracy": 0.75,
+            "macro_f1": 0.7,
+            "top3_accuracy": 1.0,
+            "bleu_1": 0.75,
+        },
+        "aumentacion": {
+            "objetivo_por_clase": 4,
+            "total_sinteticas_generadas": 8,
+            "frecuencia_tecnicas": {"rotacion_ligera": 5, "ruido_gaussiano": 3},
+        },
+        "pico_ram_mb": 256.5,
+        "created_at": "2026-12-29T00:00:00Z",
+    }
+    jsonschema.validate(payload, _load_schema("reporte-kfold.schema.json", CONTRACTS_012))

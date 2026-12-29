@@ -7,16 +7,23 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from modelo_lstm.config import DatasetConfig, TrainConfig
+from modelo_lstm.config import (
+    ConfiguracionAumentacion,
+    ConfiguracionCache,
+    DatasetConfig,
+    TrainConfig,
+)
 
 
 def test_dataset_config_defaults() -> None:
     config = DatasetConfig()
-    assert config.dataset_root == Path("../dataset_augmented")
+    assert config.dataset_root == Path("../dataset_out")
     assert config.variant == "all"
     assert config.selected_variants() is None
     assert config.max_frames == 15
     assert config.image_size == (128, 128)
+    assert config.k_folds == 3
+    assert config.min_videos_por_clase == 2
     assert set(config.split_ratios) == {"train", "val", "test"}
 
 
@@ -79,3 +86,52 @@ def test_train_config_rejects_unknown_fields() -> None:
 def test_blank_run_name_rejected() -> None:
     with pytest.raises(ValidationError):
         TrainConfig(run_name="  ")
+
+
+def test_k_folds_validation() -> None:
+    assert DatasetConfig(k_folds=3).k_folds == 3
+    assert DatasetConfig(k_folds=4).k_folds == 4
+    with pytest.raises(ValidationError, match="3 o 4"):
+        DatasetConfig(k_folds=2)
+    with pytest.raises(ValidationError, match="3 o 4"):
+        DatasetConfig(k_folds=5)
+
+
+def test_min_videos_por_clase_validation() -> None:
+    with pytest.raises(ValidationError):
+        DatasetConfig(min_videos_por_clase=1)
+
+
+def test_configuracion_aumentacion_defaults_and_rejects_espejado() -> None:
+    cfg = ConfiguracionAumentacion()
+    assert cfg.activa is True
+    assert cfg.objetivo_por_clase == 4
+    assert cfg.max_transformaciones == 2
+    assert "espejado_horizontal" not in cfg.tecnicas
+    assert len(cfg.tecnicas) == 5
+
+    with pytest.raises(ValidationError, match="espejado_horizontal"):
+        ConfiguracionAumentacion(tecnicas=["rotacion_ligera", "espejado_horizontal"])
+
+    with pytest.raises(ValidationError):
+        ConfiguracionAumentacion(objetivo_por_clase=1)
+
+    with pytest.raises(ValidationError):
+        ConfiguracionAumentacion(max_transformaciones=6)
+
+    with pytest.raises(ValidationError):
+        ConfiguracionAumentacion(angulo_max_grados=15.0)
+
+    with pytest.raises(ValidationError):
+        ConfiguracionAumentacion(ruido_imagen_sigma_max=0.3)
+
+    with pytest.raises(ValidationError):
+        ConfiguracionAumentacion(contraste_min=1.1, contraste_max=1.2)
+
+
+def test_configuracion_cache_validation() -> None:
+    cache = ConfiguracionCache()
+    assert cache.activa is True
+    assert cache.limite_memoria_mb == 1024
+    with pytest.raises(ValidationError):
+        ConfiguracionCache(limite_memoria_mb=8)

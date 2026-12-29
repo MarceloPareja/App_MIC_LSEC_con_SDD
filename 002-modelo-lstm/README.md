@@ -1,83 +1,102 @@
 # modelo-lstm
 
-Modelo híbrido `ConvLSTM2D → CNN → softmax` para interpretar señas LSEC a partir del dataset
-filtrado por `vision_pipeline` (feature 004).
+Modelo híbrido `ConvLSTM2D → CNN → softmax` para interpretar señas LSEC directamente a partir de
+`dataset_out/` generado por `vision_pipeline` (feature 004/011).
 
 ## Qué hace
 
-- Consume `dataset_augmented/` (splits `entrenamiento`/`validacion`/`prueba` con cualquier variante de extracción o aumentación) o `dataset_out/`, manteniendo su ejecución independiente de `vision_pipeline`.
-- Entrena una red recurrente convolucional con dos ramas, una CNN refinadora y salida softmax.
-- Mantiene `glosario.json` con `index`, `name` y `value` aprendido durante el entrenamiento.
-- Evalúa con accuracy, precisión, recall, macro-F1, top-3, matriz de confusión y
-  **BLEU-1 a BLEU-4** por muestra y por contexto.
-- Expone una CLI con `train`, `evaluate`, `predict` y `validate-glossary`.
+- Consume directamente `dataset_out/` (vía `index.csv` o recorrido de carpetas, aceptando muestras
+  `ok` y `partial`), manteniendo compatibilidad con `dataset_augmented/` y ejecución independiente de
+  `vision_pipeline`.
+- Entrena con **validación cruzada k-fold** (`k = 3` o `k = 4`, agrupada por video original y
+  estratificada por clase, mínimo 2 videos por clase) sin fuga de datos.
+- Aplica **aumentación dirigida on-the-fly** solo en entrenamiento a partir de un pool aleatorio de
+  5 técnicas sincronizadas entre keyframes y keypoints (`rotacion_ligera`, `traslacion`, `escala`,
+  `ruido_gaussiano` y `cambio_contraste`; `espejado_horizontal` excluido), completando cada clase
+  hasta `objetivo_por_clase` (4 por defecto) sin escribir archivos en disco.
+- Optimiza memoria y tiempo: caché en RAM de datos base (`uint8` + keypoints con límite LRU),
+  barajado en Python sin buffer gigante en `tf.data` y **una sola pasada de validación por época**.
+- Publica el modelo final y `glosario.json` del pliegue con mejor `macro-F1`, junto con
+  `pliegues.json`, `predicciones_oof.json` y `reporte_kfold.json` (métricas por pliegue, media,
+  desviación estándar, OOF, duración por época y pico de RAM).
+- Evalúa sobre predicciones fuera de pliegue (`oof`) con accuracy, precisión, recall, macro-F1,
+  top-3, matriz de confusión y **BLEU-1 a BLEU-4**.
 
 ## Requisitos
 
-- Python 3.11–3.13 (probado con TensorFlow 2.22 sobre Python 3.13).
-- Dataset `dataset_out/` generado por el pipeline 004.
+- Python 3.11–3.13 (probado con TensorFlow 2.22).
+- Dataset `dataset_out/` generado por `vision_pipeline`.
 
 ## Instalación
 
+### Local (Windows)
+
 ```powershell
 cd 002-modelo-lstm
-# En Windows conviene crear el venv en una ruta corta: TensorFlow excede el
-# límite de 260 caracteres si el entorno queda muy profundo.
 python -m venv C:\Users\<usuario>\.venvs\lsec-ml
 C:\Users\<usuario>\.venvs\lsec-ml\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
 
-Si tu instalación de Windows tiene rutas largas habilitadas, un `.venv` local también funciona.
-Con Python 3.11/3.12 usa `py -3.12 -m venv ...` en lugar de `python -m venv`.
+### Google Colab (GPU)
+
+```bash
+git clone <url-del-repo> /content/App_MIC_LSEC_con_SDD
+cd /content/App_MIC_LSEC_con_SDD/002-modelo-lstm
+# Usar --no-deps para conservar el TensorFlow con CUDA preinstalado de Colab
+pip install --no-deps -e .
+python -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
+```
+
+Mantén `dataset_out` en el disco local de Colab (`/content/dataset_out`) durante el entrenamiento
+y guarda los artefactos en Drive al terminar (o mediante `--output-dir`).
 
 ## Uso
 
 ```powershell
-python -m modelo_lstm train --config configs/train.json
-python -m modelo_lstm evaluate --model artifacts/<run>/best_model.keras --run-dir artifacts/<run>
+# Entrenamiento k-fold directamente sobre dataset_out
+python -m modelo_lstm train --config configs/train.json --dataset-root ../dataset_out --k-folds 3
+
+# Entrenar solo un pliegue (útil para benchmark de rendimiento en Colab GPU)
+python -m modelo_lstm train --config configs/train.json --dataset-root /content/dataset_out --k-folds 3 --solo-pliegue 0 --epochs 3 --batch-size 4
+
+# Validación rápida sin entrenar
+python -m modelo_lstm train --config configs/train.json --dataset-root ../dataset_out --dry-run
+
+# Evaluación sobre predicciones fuera de pliegue (OOF)
+python -m modelo_lstm evaluate --model artifacts/<run>/best_model.keras --run-dir artifacts/<run> --dataset-root ../dataset_out
+
+# Inferencia y validación de glosario
 python -m modelo_lstm predict --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json --sample <carpeta-muestra>
 python -m modelo_lstm validate-glossary --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json
 ```
 
-Ver `specs/005-modelo-lstm/quickstart.md` para el flujo completo.
+Ver `specs/012-optimizacion-lstm-kfold/quickstart.md` para los escenarios de validación completos.
 
 ## Estructura
 
 ```text
 src/modelo_lstm/
-├── config.py         # validación de configuración
-├── dataset.py        # descubrimiento, entidades y splits
+├── config.py         # validación de configuración (k_folds, aumentación, caché)
+├── dataset.py        # descubrimiento dataset_out/index.csv y particionado k-fold sin fuga
+├── cache.py          # caché base en memoria (uint8 + keypoints) con política LRU
+├── aumentacion.py    # pool aleatorio de 5 técnicas sincronizadas + plan dirigido por época
 ├── preprocessing.py  # imagen + heatmaps de landmarks
-├── sequences.py      # padding/truncado
+├── sequences.py      # padding/truncado determinista desde disco o memoria
 ├── glossary.py       # glosario JSON
 ├── bleu.py           # BLEU-1..4
-├── model.py          # ConvLSTM2D + CNN + softmax
-├── train.py          # entrenamiento
-├── evaluate.py       # métricas y matriz de confusión
+├── model.py          # ConvLSTM2D + CNN + softmax (con learning_rate configurable)
+├── train.py          # bucle k-fold, validación única por época, OOF y reporte_kfold.json
+├── evaluate.py       # métricas OOF (y compatibilidad legacy) + matriz de confusión
 ├── predict.py        # inferencia
-└── cli.py            # comandos
+└── cli.py            # comandos train, evaluate, predict, validate-glossary
 ```
 
-## Rendimiento en CPU
+## Rendimiento
 
-El paquete fija `TF_ENABLE_ONEDNN_OPTS=0` antes de importar TensorFlow. En Windows,
-la ruta oneDNN de `ConvLSTM2D` resultó ~30 veces más lenta (339 s vs 11 s por muestra
-de 10×64×64 en la prueba de referencia). Si tu entorno no tiene ese problema puedes
-exportar `TF_ENABLE_ONEDNN_OPTS=1`. Para el dataset real se recomienda GPU.
-
-Medición de referencia con 64×64, 10 frames y CPU: la primera inferencia tarda ~10 s
-(incluye trazado del grafo) y las siguientes ~1.1–1.3 s. A 128×128 el costo por
-inferencia crece aproximadamente 4×, por lo que el criterio de < 2 s se cumple en
-estado estable a 64×64 y requiere GPU a 128×128.
-
-Reproducibilidad verificada con `scripts/check_reproducibility.py`: dos
-entrenamientos con semilla 42 dieron `delta_macro_f1 = 0.000000` y una diferencia
-máxima en los valores del glosario de `5.8e-11` (redondeo de punto flotante).
-
-## Limitaciones
-
-- No exporta a TFLite/ONNX en v1.
-- BLEU-1 es el criterio principal con etiquetas de una palabra; BLEU-2..4 cobran sentido con el
-  interpretador a oración.
+- El paquete fija `TF_ENABLE_ONEDNN_OPTS=0` antes de importar TensorFlow para evitar la degradación
+  de `ConvLSTM2D` en CPU Windows (no afecta a GPU en Google Colab).
+- Cada corrida registra `duracion_seg` por época en `pliegue_<i>/history.csv`,
+  `duracion_epocas_seg` por pliegue y `pico_ram_mb` en `reporte_kfold.json` para facilitar
+  comparaciones reproducibles en Colab GPU.

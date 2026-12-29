@@ -34,6 +34,9 @@ def _load_train_config(args: argparse.Namespace) -> TrainConfig:
         "epochs",
         "batch_size",
         "max_frames",
+        "learning_rate",
+        "k_folds",
+        "solo_pliegue",
         "output_dir",
         "run_name",
         "class_weight",
@@ -45,7 +48,28 @@ def _load_train_config(args: argparse.Namespace) -> TrainConfig:
     if getattr(args, "subsets", None):
         overrides["subsets"] = [item.strip() for item in args.subsets.split(",") if item.strip()]
 
-    return config.model_copy(update=overrides) if overrides else config
+    aug_overrides: dict[str, object] = {}
+    if getattr(args, "objetivo_por_clase", None) is not None:
+        aug_overrides["objetivo_por_clase"] = args.objetivo_por_clase
+    if getattr(args, "max_transformaciones", None) is not None:
+        aug_overrides["max_transformaciones"] = args.max_transformaciones
+    if aug_overrides:
+        overrides["aumentacion"] = config.aumentacion.model_copy(update=aug_overrides)
+
+    if getattr(args, "limite_cache_mb", None) is not None:
+        overrides["cache"] = config.cache.model_copy(
+            update={"limite_memoria_mb": args.limite_cache_mb}
+        )
+
+    if not overrides:
+        return config
+    payload = config.model_dump()
+    for key, val in overrides.items():
+        if hasattr(val, "model_dump"):
+            payload[key] = val.model_dump()
+        else:
+            payload[key] = val
+    return TrainConfig.model_validate(payload)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -67,6 +91,12 @@ def _build_parser() -> argparse.ArgumentParser:
     train.add_argument("--epochs", type=int)
     train.add_argument("--batch-size", dest="batch_size", type=int)
     train.add_argument("--max-frames", dest="max_frames", type=int)
+    train.add_argument("--learning-rate", dest="learning_rate", type=float)
+    train.add_argument("--k-folds", dest="k_folds", type=int)
+    train.add_argument("--solo-pliegue", dest="solo_pliegue", type=int)
+    train.add_argument("--objetivo-por-clase", dest="objetivo_por_clase", type=int)
+    train.add_argument("--max-transformaciones", dest="max_transformaciones", type=int)
+    train.add_argument("--limite-cache-mb", dest="limite_cache_mb", type=int)
     train.add_argument("--output-dir", dest="output_dir")
     train.add_argument("--run-name", dest="run_name")
     train.add_argument(
@@ -83,7 +113,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Variante de extracción/aumentación ('all' para todas, o nombre/lista separada por comas).",
     )
     evaluate.add_argument("--config", default="configs/train.json")
-    evaluate.add_argument("--split", choices=["val", "test"], default="test")
+    evaluate.add_argument("--split", choices=["auto", "oof", "val", "test"], default="auto")
     evaluate.add_argument("--contexts")
     evaluate.add_argument("--output")
 

@@ -26,3 +26,9 @@ def test_model_shapes_and_softmax() -> None:
 def test_model_rejects_invalid_classes() -> None:
     with pytest.raises(ValueError):
         build_model(n_classes=0)
+
+
+def test_model_applies_learning_rate() -> None:
+    model = build_model(n_classes=3, max_frames=10, image_size=(64, 64), learning_rate=2.5e-4)
+    lr_value = float(model.optimizer.learning_rate.numpy())
+    assert np.isclose(lr_value, 2.5e-4, rtol=1e-5)
