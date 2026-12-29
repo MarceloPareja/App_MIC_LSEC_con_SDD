@@ -99,6 +99,7 @@
     "glosa_canonica": {
       "type": "object",
       "required": ["glosa"],
+      "not": { "required": ["estado"] },
       "properties": {
         "glosa": { "type": "string", "minLength": 1 },
         "confianza": { "type": "number", "minimum": 0, "maximum": 1 },
