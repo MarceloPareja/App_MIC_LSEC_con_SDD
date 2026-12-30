@@ -176,5 +176,5 @@ Configuración definida en [model.py](../src/modelo_lstm/model.py) y [train.py](
 | **Optimizador** | `Adam(learning_rate=config.learning_rate, clipnorm=1.0)` (`1e-3` por defecto; `clipnorm=1.0` estabiliza gradientes recurrentes) |
 | **Función de pérdida** | `SparseCategoricalCrossentropy` (etiquetas enteras `0 .. N-1`) |
 | **Precisión numérica** | `mixed_float16` automático en GPU (con `softmax` en `float32`); `float32` en CPU |
-| **Regularización de entrenamiento** | `Dropout(0.2)` en ramas, `Dropout(0.4)` en cabeza densa, `BatchNormalization`, `ReduceLROnPlateau(factor=0.5, patience=2, min_lr=1e-6)` y `EarlyStopping(monitor="val_loss", patience=5)` |
+| **Regularización de entrenamiento** | `Dropout(0.2)` en ramas, `Dropout(0.4)` en cabeza densa, `BatchNormalization`, `ReduceLROnPlateau(factor=0.5, patience=3, min_lr=1e-6)` y `EarlyStopping(monitor="val_loss", patience=10)` |
 | **Criterio de selección de checkpoint** | Mejor `val_macro_f1` calculado sobre las clases presentes en validación del pliegue |
