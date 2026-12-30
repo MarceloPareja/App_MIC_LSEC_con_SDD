@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrato de Exportación Dual y Estadísticas de Evaluación",
+  "version": "1.0",
+  "dual_export": {
+    "cloud_artifact": {
+      "filename": "best_model.keras",
+      "format": "keras_v3"
+    },
+    "mobile_artifact": {
+      "filename": "best_model_fp16.tflite",
+      "format": "tflite",
+      "default_quantization": "fp16",
+      "supported_quantizations": ["fp16", "fp32", "dynamic"],
+      "validation": {
+        "max_prob_abs_diff": 0.02,
+        "require_top1_match": true,
+        "required_inputs": ["frames", "keypoints"],
+        "latency_metrics": ["p50_ms", "p95_ms", "min_ms", "max_ms", "media_ms", "tasa_menor_1s"]
+      }
+    },
+    "metadata_file": "exportacion_tflite.json"
+  },
+  "evaluation_outputs": {
+    "metrics_json": {
+      "preserved_sections": ["classification", "bleu", "confusion_matrix"],
+      "extended_classification_fields": [
+        "exactitud",
+        "macro",
+        "ponderado",
+        "indeterminados",
+        "cobertura_predicciones",
+        "clases_predichas_unicas",
+        "confianza",
+        "per_class_tp_fp_fn"
+      ],
+      "performance_section": [
+        "latencia_keras_ms",
+        "latencia_tflite_ms",
+        "equipo"
+      ]
+    },
+    "charts_dir": "graficos/",
+    "required_charts": [
+      "matriz_confusion.png",
+      "metricas_por_clase.png",
+      "curvas_precision_recall.png",
+      "historial_entrenamiento.png",
+      "distribucion_confianza.png",
+      "curvas_roc.png"
+    ],
+    "legacy_chart_preserved": "confusion_matrix.png"
+  }
+}

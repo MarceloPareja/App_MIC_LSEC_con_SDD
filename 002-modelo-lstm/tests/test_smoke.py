@@ -12,8 +12,14 @@ pytest.importorskip("tensorflow")
 
 from conftest import create_dataset_out_fixture  # noqa: E402
 from modelo_lstm.cli import main  # noqa: E402
-from modelo_lstm.config import ConfiguracionAumentacion, TrainConfig  # noqa: E402
+from modelo_lstm.config import (  # noqa: E402
+    ConfiguracionAumentacion,
+    ConfiguracionModelo,
+    TrainConfig,
+)
 from modelo_lstm.evaluate import evaluate  # noqa: E402
+from modelo_lstm.export import exportar_tflite  # noqa: E402
+from modelo_lstm.graficos import NOMBRES_GRAFICOS  # noqa: E402
 from modelo_lstm.predict import predict_sample  # noqa: E402
 from modelo_lstm.train import train  # noqa: E402
 
@@ -42,6 +48,7 @@ def train_config(tmp_path: Path) -> TrainConfig:
         batch_size=4,
         epochs=1,
         learning_rate=5e-4,
+        modelo=ConfiguracionModelo(backbone_weights=None),
         aumentacion=ConfiguracionAumentacion(objetivo_por_clase=4, max_transformaciones=2),
         output_dir=tmp_path / "artifacts",
         run_name="smoke_kfold",
@@ -110,6 +117,21 @@ def test_train_kfold_evaluate_oof_predict_validate(
     assert "bleu" in metrics
     assert (run_dir / "metrics.json").is_file()
     assert (run_dir / "confusion_matrix.png").is_file()
+    for grafico in NOMBRES_GRAFICOS:
+        assert (run_dir / "graficos" / grafico).is_file()
+
+    # Exportación dual a TFLite FP16 y predicción con ambos artefactos
+    tflite_path = run_dir / "best_model_fp16.tflite"
+    exp = exportar_tflite(
+        run_dir / "best_model.keras",
+        tflite_path,
+        cuantizacion="fp16",
+        tolerancia_probabilidad=0.02,
+        repeticiones_latencia=1,
+        config=train_config,
+    )
+    assert tflite_path.is_file()
+    assert exp["validacion"]["coincidencia_top1"] is True
 
     sample_dir = next((Path(train_config.dataset_root) / "lexical_level" / "comprar_comida").glob("vid_*"))
     prediction = predict_sample(
@@ -119,9 +141,17 @@ def test_train_kfold_evaluate_oof_predict_validate(
         config=train_config,
         dataset_root=Path(train_config.dataset_root),
     )
+    prediction_tflite = predict_sample(
+        model_path=tflite_path,
+        glossary_path=run_dir / "glosario.json",
+        sample_path=sample_dir,
+        config=train_config,
+        dataset_root=Path(train_config.dataset_root),
+    )
     assert prediction["schema_version"] == "1.0"
     assert len(prediction["top3"]) == 3
     assert prediction["predicted"]["name"] in {word["name"] for word in glossary["words"]}
+    assert prediction_tflite["predicted"]["name"] == prediction["predicted"]["name"]
 
     code = main(
         [

@@ -45,6 +45,7 @@ from .glossary import (
     values_from_model,
 )
 from .model import build_model
+from .preprocessing import DIM_VECTOR_KEYPOINTS
 from .sequences import construir_secuencia_desde_arreglos
 
 logger = logging.getLogger(__name__)
@@ -147,7 +148,14 @@ def make_dataset(
 
     height, width = config.image_size
     signature = (
-        tf.TensorSpec(shape=(config.max_frames, height, width, 4), dtype=tf.float32),
+        {
+            "frames": tf.TensorSpec(
+                shape=(config.max_frames, height, width, 3), dtype=tf.float32
+            ),
+            "keypoints": tf.TensorSpec(
+                shape=(config.max_frames, DIM_VECTOR_KEYPOINTS), dtype=tf.float32
+            ),
+        },
         tf.TensorSpec(shape=(), dtype=tf.int64),
     )
     mapa_muestras = {sample.sample_id: sample for sample in samples}
@@ -190,8 +198,13 @@ def make_dataset(
                     grupos,
                     max_frames=config.max_frames,
                     image_size=config.image_size,
+                    forward_fill=config.keypoints.forward_fill,
+                    umbral_confianza=config.keypoints.umbral_confianza,
                 )
-                yield secuencia.tensor, np.int64(class_to_index[item.class_label])
+                yield (
+                    {"frames": secuencia.frames, "keypoints": secuencia.keypoints},
+                    np.int64(class_to_index[item.class_label]),
+                )
         else:
             for sample in samples:
                 entrada = cache.obtener(sample)
@@ -202,8 +215,13 @@ def make_dataset(
                     entrada.grupos_keypoints,
                     max_frames=config.max_frames,
                     image_size=config.image_size,
+                    forward_fill=config.keypoints.forward_fill,
+                    umbral_confianza=config.keypoints.umbral_confianza,
                 )
-                yield secuencia.tensor, np.int64(class_to_index[sample.class_label])
+                yield (
+                    {"frames": secuencia.frames, "keypoints": secuencia.keypoints},
+                    np.int64(class_to_index[sample.class_label]),
+                )
 
     dataset = tf.data.Dataset.from_generator(_generador, output_signature=signature)
     dataset = dataset.batch(config.batch_size)
@@ -258,9 +276,10 @@ def _iterar_lotes_validacion(
     class_to_index: dict[str, int],
     cache: CacheMuestrasBase,
 ):
-    """Genera lotes de validación bajo demanda desde la caché base (sin retener float32)."""
+    """Genera lotes de validación bi-stream bajo demanda desde la caché base."""
 
-    buffer_x: list[np.ndarray] = []
+    buffer_frames: list[np.ndarray] = []
+    buffer_kp: list[np.ndarray] = []
     buffer_y: list[int] = []
     buffer_samples: list[SampleRecord] = []
 
@@ -273,24 +292,34 @@ def _iterar_lotes_validacion(
             entrada.grupos_keypoints,
             max_frames=config.max_frames,
             image_size=config.image_size,
+            forward_fill=config.keypoints.forward_fill,
+            umbral_confianza=config.keypoints.umbral_confianza,
         )
-        buffer_x.append(secuencia.tensor)
+        buffer_frames.append(secuencia.frames)
+        buffer_kp.append(secuencia.keypoints)
         buffer_y.append(class_to_index[sample.class_label])
         buffer_samples.append(sample)
-        if len(buffer_x) == config.batch_size:
+        if len(buffer_frames) == config.batch_size:
             yield (
                 buffer_samples,
-                np.stack(buffer_x, axis=0),
+                {
+                    "frames": np.stack(buffer_frames, axis=0),
+                    "keypoints": np.stack(buffer_kp, axis=0),
+                },
                 np.asarray(buffer_y, dtype=np.int64),
             )
-            buffer_x = []
+            buffer_frames = []
+            buffer_kp = []
             buffer_y = []
             buffer_samples = []
 
-    if buffer_x:
+    if buffer_frames:
         yield (
             buffer_samples,
-            np.stack(buffer_x, axis=0),
+            {
+                "frames": np.stack(buffer_frames, axis=0),
+                "keypoints": np.stack(buffer_kp, axis=0),
+            },
             np.asarray(buffer_y, dtype=np.int64),
         )
 
@@ -647,6 +676,7 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
             config.max_frames,
             config.image_size,
             learning_rate=config.learning_rate,
+            modelo_config=config.modelo,
         )
         weights = _class_weights(train_samples, class_to_index) if config.class_weight else None
 
@@ -844,4 +874,19 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
     summary["oof_macro_f1"] = float(metricas_oof["macro_f1"] or 0.0)
     summary["validaciones_por_epoca"] = validaciones_por_epoca
     summary["pico_ram_mb"] = reporte["pico_ram_mb"]
+
+    if config.exportacion.exportar_tflite_al_finalizar:
+        from .export import exportar_tflite
+
+        cuant = config.exportacion.tflite_cuantizacion
+        tflite_out = run_dir / f"best_model_{cuant}.tflite"
+        export_res = exportar_tflite(
+            run_dir / "best_model.keras",
+            tflite_out,
+            cuantizacion=cuant,
+            tolerancia_probabilidad=config.exportacion.tolerancia_probabilidad,
+            config=config,
+        )
+        summary["tflite_model"] = str(tflite_out)
+        summary["tflite_export"] = export_res
     return summary

@@ -91,3 +91,39 @@ def test_train_cli_k_folds_flags_and_validation(tmp_path: Path, capsys) -> None:
     )
     assert code_bad_fold == EXIT_INVALID
     assert "solo_pliegue" in capsys.readouterr().err
+
+
+def test_train_cli_bistream_y_export_flags(tmp_path: Path, capsys) -> None:
+    root = create_synthetic_dataset(tmp_path / "dataset_out")
+    config_path = _write_config(tmp_path, root)
+    code = main(
+        [
+            "train",
+            "--config",
+            str(config_path),
+            "--image-size",
+            "224",
+            "--backbone-weights",
+            "none",
+            "--backbone-trainable-layers",
+            "5",
+            "--no-forward-fill",
+            "--umbral-confianza",
+            "0.2",
+            "--dry-run",
+        ]
+    )
+    assert code == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["samples"] == 6
+
+    code_missing = main(
+        [
+            "export-tflite",
+            "--model",
+            str(tmp_path / "no_existe.keras"),
+            "--output",
+            str(tmp_path / "out.tflite"),
+        ]
+    )
+    assert code_missing == EXIT_INVALID

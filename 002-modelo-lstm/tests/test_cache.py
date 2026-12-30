@@ -94,3 +94,18 @@ def test_cache_base_omite_imagen_ilegible_con_advertencia(tmp_path: Path, caplog
     assert resultado is None
     assert muestras[0].sample_id in cache.muestras_omitidas
     assert cache.obtener(muestras[1]) is not None
+
+
+def test_cache_base_soporta_resolucion_224_un_canal_uint8(tmp_path: Path) -> None:
+    root = create_dataset_out_fixture(
+        tmp_path / "dataset_out",
+        class_counts={("lexical_level", "hola"): 2},
+        include_failed=False,
+    )
+    config = DatasetConfig(dataset_root=root, image_size=(224, 224), max_frames=10)
+    muestras = discover_samples(config).samples
+    cache = CacheMuestrasBase(image_size=(224, 224), max_frames=10)
+    entrada = cache.obtener(muestras[0])
+    assert entrada is not None
+    assert entrada.imagenes_gris.dtype == np.uint8
+    assert entrada.imagenes_gris.shape == (10, 224, 224)

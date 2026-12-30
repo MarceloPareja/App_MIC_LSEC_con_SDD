@@ -79,6 +79,49 @@ class ConfiguracionCache(_Base):
     limite_memoria_mb: int = Field(default=1024, ge=16)
 
 
+class ConfiguracionModelo(_Base):
+    """Configuración de la arquitectura bi-stream MobileNetV3Small + Keypoints + LSTM."""
+
+    backbone: Literal["mobilenet_v3_small"] = "mobilenet_v3_small"
+    backbone_weights: Literal["imagenet"] | None = "imagenet"
+    backbone_trainable_layers: int = Field(default=0, ge=0)
+    visual_lstm_units: int = Field(default=128, ge=8)
+    keypoints_projection_units: int = Field(default=128, ge=8)
+    fusion_lstm_units: tuple[int, int] = (128, 128)
+    fusion_dropout: float = Field(default=0.3, ge=0.0, lt=1.0)
+    classifier_units: int = Field(default=128, ge=8)
+    classifier_dropout: float = Field(default=0.4, ge=0.0, lt=1.0)
+
+    @field_validator("fusion_lstm_units")
+    @classmethod
+    def _validar_fusion_lstm_units(cls, value: tuple[int, int]) -> tuple[int, int]:
+        if len(value) != 2 or any(int(v) < 8 for v in value):
+            raise ValueError("fusion_lstm_units debe tener dos valores >= 8")
+        return (int(value[0]), int(value[1]))
+
+
+class ConfiguracionKeypoints(_Base):
+    """Configuración de relleno temporal y filtrado de keypoints en 002-modelo-lstm."""
+
+    forward_fill: bool = True
+    umbral_confianza: float = Field(default=0.20, ge=0.0, le=1.0)
+
+
+class ConfiguracionExportacion(_Base):
+    """Configuración de exportación dual (.keras para nube y .tflite para móvil)."""
+
+    exportar_tflite_al_finalizar: bool = False
+    tflite_cuantizacion: Literal["fp16", "fp32", "dynamic"] = "fp16"
+    tolerancia_probabilidad: float = Field(default=0.02, gt=0.0, le=1.0)
+
+
+class ConfiguracionEvaluacion(_Base):
+    """Configuración de estadísticas extendidas y gráficos PNG de evaluación."""
+
+    generar_graficos: bool = True
+    umbral_indeterminado: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
 class DatasetConfig(_Base):
     """Configuración de descubrimiento, particionado k-fold y splits."""
 
@@ -86,7 +129,7 @@ class DatasetConfig(_Base):
     variant: Variant = "all"
     subsets: list[Subset] = Field(default_factory=lambda: ["lexical_level", "fruits_subset"])
     max_frames: int = Field(default=15, ge=10, le=15)
-    image_size: tuple[int, int] = (128, 128)
+    image_size: tuple[int, int] = (224, 224)
     k_folds: int = 3
     min_videos_por_clase: int = Field(default=2, ge=2)
     split_ratios: dict[str, float] = Field(
@@ -148,16 +191,20 @@ class DatasetConfig(_Base):
 class TrainConfig(DatasetConfig):
     """Configuración completa de entrenamiento."""
 
-    batch_size: int = Field(default=8, ge=1)
+    batch_size: int = Field(default=4, ge=1)
     epochs: int = Field(default=30, ge=1)
     learning_rate: float = Field(default=1e-3, gt=0)
     class_weight: bool = True
     glossary_snapshots: bool = False
     solo_pliegue: int | None = None
+    modelo: ConfiguracionModelo = Field(default_factory=ConfiguracionModelo)
+    keypoints: ConfiguracionKeypoints = Field(default_factory=ConfiguracionKeypoints)
+    exportacion: ConfiguracionExportacion = Field(default_factory=ConfiguracionExportacion)
+    evaluacion: ConfiguracionEvaluacion = Field(default_factory=ConfiguracionEvaluacion)
     aumentacion: ConfiguracionAumentacion = Field(default_factory=ConfiguracionAumentacion)
     cache: ConfiguracionCache = Field(default_factory=ConfiguracionCache)
     output_dir: Path = Path("artifacts")
-    run_name: str = "lstm_cnn"
+    run_name: str = "bistream_mobilenet_lstm"
 
     @field_validator("run_name")
     @classmethod

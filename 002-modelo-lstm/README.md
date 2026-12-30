@@ -1,26 +1,18 @@
 # modelo-lstm
 
-Modelo híbrido `ConvLSTM2D → CNN → softmax` para interpretar señas LSEC directamente a partir de
-`dataset_out/` generado por `vision_pipeline` (feature 004/011).
+Modelo **bi-stream `MobileNetV3Small (ImageNet) + Keypoints + LSTM → softmax`** para interpretar señas LSEC directamente a partir de `dataset_out/` generado por `vision_pipeline`.
 
 ## Qué hace
 
-- Consume directamente `dataset_out/` (vía `index.csv` o recorrido de carpetas, aceptando muestras
-  `ok` y `partial`), manteniendo compatibilidad con `dataset_augmented/` y ejecución independiente de
-  `vision_pipeline`.
-- Entrena con **validación cruzada k-fold** (`k = 3` o `k = 4`, agrupada por video original y
-  estratificada por clase, mínimo 2 videos por clase) sin fuga de datos.
-- Aplica **aumentación dirigida on-the-fly** solo en entrenamiento a partir de un pool aleatorio de
-  5 técnicas sincronizadas entre keyframes y keypoints (`rotacion_ligera`, `traslacion`, `escala`,
-  `ruido_gaussiano` y `cambio_contraste`; `espejado_horizontal` excluido), completando cada clase
-  hasta `objetivo_por_clase` (4 por defecto) sin escribir archivos en disco.
-- Optimiza memoria y tiempo: caché en RAM de datos base (`uint8` + keypoints con límite LRU),
-  barajado en Python sin buffer gigante en `tf.data` y **una sola pasada de validación por época**.
-- Publica el modelo final y `glosario.json` del pliegue con mejor `macro-F1`, junto con
-  `pliegues.json`, `predicciones_oof.json` y `reporte_kfold.json` (métricas por pliegue, media,
-  desviación estándar, OOF, duración por época y pico de RAM).
-- Evalúa sobre predicciones fuera de pliegue (`oof`) con accuracy, precisión, recall, macro-F1,
-  top-3, matriz de confusión y **BLEU-1 a BLEU-4**.
+- Recibe **dos entradas separadas y alineadas temporalmente**:
+  1. `frames`: secuencia de keyframes `224×224×3` procesada mediante `MobileNetV3Small` preentrenado en ImageNet (congelado inicialmente por defecto, con *fine-tuning* parcial configurable) + capa `LSTM`.
+  2. `keypoints`: secuencia de vectores compactados de `285` valores (`57` puntos LSEC de `pose`, `left_hand` y `right_hand` × `[x_norm, y_norm, z_norm, visibilidad, mascara]`, normalizados respecto al centro anatómico de hombros + nariz y escala entre hombros), aplicando `forward_fill` por defecto u omitiendo puntos sin historial con confianza `< 0.20`.
+- Fusiona ambas ramas y las procesa con capas `LSTM`, `BatchNormalization` y `Dropout` antes de la **cabeza clasificadora conservada** (`dense_features → dropout → softmax` en `float32` con sesgos para `glosario.json`).
+- Entrena con **validación cruzada k-fold** (`k = 3` o `4`, agrupada por video original y estratificada sin fuga), **aumentación dirigida on-the-fly** (5 técnicas sin espejado) y **caché base LRU en RAM** (`uint8` 1 canal + keypoints).
+- Soporta **despliegue dual** para la arquitectura cliente-servidor con respaldo local:
+  - **Nube:** `best_model.keras`
+  - **Respaldo local móvil:** `best_model_fp16.tflite` (cuantización `FP16`, validado contra `.keras` con discrepancia `<= 0.02` y latencias `p50_ms`/`p95_ms`).
+- Evalúa predicciones OOF generando `metrics.json` con estadísticas extendidas estilo `vision_pipeline` (`tp`/`fp`/`fn`, `macro`, `ponderado`, `indeterminados`, `cobertura_predicciones`, distribución de confianza, latencia, BLEU-1..4), `confusion_matrix.png` y 6 gráficos PNG en `graficos/`.
 
 ## Requisitos
 
@@ -33,8 +25,8 @@ Modelo híbrido `ConvLSTM2D → CNN → softmax` para interpretar señas LSEC di
 
 ```powershell
 cd 002-modelo-lstm
-python -m venv C:\Users\<usuario>\.venvs\lsec-ml
-C:\Users\<usuario>\.venvs\lsec-ml\Scripts\Activate.ps1
+python -m venv .venv-lstm
+.\.venv-lstm\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
@@ -44,59 +36,31 @@ pip install -e ".[dev]"
 ```bash
 git clone <url-del-repo> /content/App_MIC_LSEC_con_SDD
 cd /content/App_MIC_LSEC_con_SDD/002-modelo-lstm
-# Usar --no-deps para conservar el TensorFlow con CUDA preinstalado de Colab
 pip install --no-deps -e .
 python -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
 ```
 
-Mantén `dataset_out` en el disco local de Colab (`/content/dataset_out`) durante el entrenamiento
-y guarda los artefactos en Drive al terminar (o mediante `--output-dir`).
-
 ## Uso
 
 ```powershell
-# Entrenamiento k-fold directamente sobre dataset_out
+# Entrenamiento k-fold directamente sobre dataset_out (224x224, MobileNetV3Small ImageNet)
 python -m modelo_lstm train --config configs/train.json --dataset-root ../dataset_out --k-folds 3
 
-# Entrenar solo un pliegue (útil para benchmark de rendimiento en Colab GPU)
-python -m modelo_lstm train --config configs/train.json --dataset-root /content/dataset_out --k-folds 3 --solo-pliegue 0 --epochs 3 --batch-size 4
+# Hito temprano de 1 pliegue en Colab GPU
+python -m modelo_lstm train --config configs/train.json --dataset-root /content/dataset_out --k-folds 3 --solo-pliegue 0 --epochs 10 --batch-size 4
 
 # Validación rápida sin entrenar
 python -m modelo_lstm train --config configs/train.json --dataset-root ../dataset_out --dry-run
 
-# Evaluación sobre predicciones fuera de pliegue (OOF)
+# Evaluación OOF (metrics.json extendido + confusion_matrix.png + 6 gráficos en graficos/)
 python -m modelo_lstm evaluate --model artifacts/<run>/best_model.keras --run-dir artifacts/<run> --dataset-root ../dataset_out
 
-# Inferencia y validación de glosario
+# Exportación dual a TFLite FP16 para respaldo local móvil
+python -m modelo_lstm export-tflite --model artifacts/<run>/best_model.keras --output artifacts/<run>/best_model_fp16.tflite
+
+# Inferencia (.keras o .tflite) y validación de glosario
 python -m modelo_lstm predict --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json --sample <carpeta-muestra>
 python -m modelo_lstm validate-glossary --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json
 ```
 
-Ver `specs/012-optimizacion-lstm-kfold/quickstart.md` para los escenarios de validación completos.
-
-## Estructura
-
-```text
-src/modelo_lstm/
-├── config.py         # validación de configuración (k_folds, aumentación, caché)
-├── dataset.py        # descubrimiento dataset_out/index.csv y particionado k-fold sin fuga
-├── cache.py          # caché base en memoria (uint8 + keypoints) con política LRU
-├── aumentacion.py    # pool aleatorio de 5 técnicas sincronizadas + plan dirigido por época
-├── preprocessing.py  # imagen + heatmaps de landmarks
-├── sequences.py      # padding/truncado determinista desde disco o memoria
-├── glossary.py       # glosario JSON
-├── bleu.py           # BLEU-1..4
-├── model.py          # ConvLSTM2D + CNN + softmax (con learning_rate configurable)
-├── train.py          # bucle k-fold, validación única por época, OOF y reporte_kfold.json
-├── evaluate.py       # métricas OOF (y compatibilidad legacy) + matriz de confusión
-├── predict.py        # inferencia
-└── cli.py            # comandos train, evaluate, predict, validate-glossary
-```
-
-## Rendimiento
-
-- El paquete fija `TF_ENABLE_ONEDNN_OPTS=0` antes de importar TensorFlow para evitar la degradación
-  de `ConvLSTM2D` en CPU Windows (no afecta a GPU en Google Colab).
-- Cada corrida registra `duracion_seg` por época en `pliegue_<i>/history.csv`,
-  `duracion_epocas_seg` por pliegue y `pico_ram_mb` en `reporte_kfold.json` para facilitar
-  comparaciones reproducibles en Colab GPU.
+Ver [docs/arquitectura_modelo.md](docs/arquitectura_modelo.md) y `specs/013-bistream-mobilenet-lstm/quickstart.md` para detalles de arquitectura y escenarios de validación.

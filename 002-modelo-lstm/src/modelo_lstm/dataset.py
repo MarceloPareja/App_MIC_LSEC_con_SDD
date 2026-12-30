@@ -119,6 +119,7 @@ class Keypoint3D(BaseModel):
     y: float = 0.0
     z: float = 0.0
     visibility: float = 1.0
+    presence: float | None = None
     out_of_frame: bool = False
 
 

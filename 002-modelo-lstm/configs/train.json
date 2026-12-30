@@ -3,7 +3,7 @@
   "variant": "all",
   "subsets": ["lexical_level", "fruits_subset"],
   "max_frames": 15,
-  "image_size": [128, 128],
+  "image_size": [224, 224],
   "k_folds": 3,
   "min_videos_por_clase": 2,
   "batch_size": 4,
@@ -12,6 +12,30 @@
   "seed": 42,
   "class_weight": true,
   "glossary_snapshots": false,
+  "modelo": {
+    "backbone": "mobilenet_v3_small",
+    "backbone_weights": "imagenet",
+    "backbone_trainable_layers": 0,
+    "visual_lstm_units": 128,
+    "keypoints_projection_units": 128,
+    "fusion_lstm_units": [128, 128],
+    "fusion_dropout": 0.3,
+    "classifier_units": 128,
+    "classifier_dropout": 0.4
+  },
+  "keypoints": {
+    "forward_fill": true,
+    "umbral_confianza": 0.2
+  },
+  "exportacion": {
+    "exportar_tflite_al_finalizar": false,
+    "tflite_cuantizacion": "fp16",
+    "tolerancia_probabilidad": 0.02
+  },
+  "evaluacion": {
+    "generar_graficos": true,
+    "umbral_indeterminado": 0.0
+  },
   "aumentacion": {
     "activa": true,
     "objetivo_por_clase": 4,
@@ -38,5 +62,5 @@
     "limite_memoria_mb": 1024
   },
   "output_dir": "artifacts",
-  "run_name": "lstm_cnn"
+  "run_name": "bistream_mobilenet_lstm"
 }

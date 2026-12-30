@@ -109,6 +109,17 @@ def test_traslacion_sincronizada_constante_en_toda_la_secuencia() -> None:
     assert abs(cy_img - ys[0]) < 0.05
 
 
+def test_aumentacion_sincronizada_en_resolucion_224() -> None:
+    imagenes, grupos = _secuencia_base(n_frames=6, size=224)
+    aug_cfg = ConfiguracionAumentacion(max_transformaciones=2)
+    img_aug, grp_aug, tec = aplicar_pool_aleatorio(imagenes, grupos, aug_cfg, sub_semilla=2026)
+    assert img_aug.shape == (6, 224, 224)
+    assert img_aug.dtype == np.float32
+    assert 0.0 <= float(img_aug.min()) and float(img_aug.max()) <= 1.0
+    assert len(grp_aug) == 6
+    assert "espejado_horizontal" not in tec
+
+
 def test_ruido_gaussiano_y_contraste_respetan_rangos() -> None:
     imagenes, grupos = _secuencia_base(n_frames=6, size=64)
     aug_ruido = ConfiguracionAumentacion(

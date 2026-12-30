@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("tensorflow")
 
 from conftest import create_dataset_out_fixture  # noqa: E402
-from modelo_lstm.config import ConfiguracionAumentacion, TrainConfig  # noqa: E402
+from modelo_lstm.config import ConfiguracionAumentacion, ConfiguracionModelo, TrainConfig  # noqa: E402
 from modelo_lstm.train import train  # noqa: E402
 
 
@@ -48,6 +48,7 @@ def test_entrenamiento_valida_una_vez_por_epoca_y_no_relee_disco(
         solo_pliegue=0,
         batch_size=4,
         epochs=2,
+        modelo=ConfiguracionModelo(backbone_weights=None),
         aumentacion=ConfiguracionAumentacion(objetivo_por_clase=4, max_transformaciones=2),
         output_dir=tmp_path / "artifacts",
         run_name="opt",
@@ -98,6 +99,7 @@ def test_reproducibilidad_misma_semilla_en_kfold(tmp_path: Path) -> None:
         batch_size=4,
         epochs=1,
         seed=42,
+        modelo=ConfiguracionModelo(backbone_weights=None),
         aumentacion=ConfiguracionAumentacion(objetivo_por_clase=4, max_transformaciones=2),
         output_dir=tmp_path / "artifacts_a",
         run_name="repro_a",

@@ -10,6 +10,10 @@ from pydantic import ValidationError
 from modelo_lstm.config import (
     ConfiguracionAumentacion,
     ConfiguracionCache,
+    ConfiguracionEvaluacion,
+    ConfiguracionExportacion,
+    ConfiguracionKeypoints,
+    ConfiguracionModelo,
     DatasetConfig,
     TrainConfig,
 )
@@ -21,7 +25,7 @@ def test_dataset_config_defaults() -> None:
     assert config.variant == "all"
     assert config.selected_variants() is None
     assert config.max_frames == 15
-    assert config.image_size == (128, 128)
+    assert config.image_size == (224, 224)
     assert config.k_folds == 3
     assert config.min_videos_por_clase == 2
     assert set(config.split_ratios) == {"train", "val", "test"}
@@ -135,3 +139,44 @@ def test_configuracion_cache_validation() -> None:
     assert cache.limite_memoria_mb == 1024
     with pytest.raises(ValidationError):
         ConfiguracionCache(limite_memoria_mb=8)
+
+
+def test_configuracion_bistream_defaults_y_validaciones() -> None:
+    cfg = TrainConfig()
+    assert cfg.image_size == (224, 224)
+    assert cfg.batch_size == 4
+    assert cfg.modelo.backbone == "mobilenet_v3_small"
+    assert cfg.modelo.backbone_weights == "imagenet"
+    assert cfg.modelo.backbone_trainable_layers == 0
+    assert cfg.modelo.visual_lstm_units == 128
+    assert cfg.modelo.keypoints_projection_units == 128
+    assert cfg.modelo.fusion_lstm_units == (128, 128)
+    assert cfg.modelo.fusion_dropout == pytest.approx(0.3)
+    assert cfg.modelo.classifier_units == 128
+    assert cfg.modelo.classifier_dropout == pytest.approx(0.4)
+    assert cfg.keypoints.forward_fill is True
+    assert cfg.keypoints.umbral_confianza == pytest.approx(0.20)
+    assert cfg.exportacion.tflite_cuantizacion == "fp16"
+    assert cfg.exportacion.tolerancia_probabilidad == pytest.approx(0.02)
+    assert cfg.evaluacion.generar_graficos is True
+    assert cfg.evaluacion.umbral_indeterminado == pytest.approx(0.0)
+
+    assert ConfiguracionModelo(backbone_weights=None, backbone_trainable_layers=5).backbone_weights is None
+    with pytest.raises(ValidationError):
+        ConfiguracionModelo(backbone_trainable_layers=-1)
+    with pytest.raises(ValidationError):
+        ConfiguracionKeypoints(umbral_confianza=1.5)
+    with pytest.raises(ValidationError):
+        ConfiguracionExportacion(tflite_cuantizacion="int4")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        ConfiguracionEvaluacion(umbral_indeterminado=-0.1)
+
+
+def test_train_config_repo_default_json_valido() -> None:
+    repo_cfg = Path(__file__).resolve().parents[1] / "configs" / "train.json"
+    cfg = TrainConfig.from_file(repo_cfg)
+    assert cfg.image_size == (224, 224)
+    assert cfg.batch_size == 4
+    assert cfg.modelo.backbone_weights == "imagenet"
+    assert cfg.keypoints.forward_fill is True
+    assert cfg.keypoints.umbral_confianza == pytest.approx(0.20)

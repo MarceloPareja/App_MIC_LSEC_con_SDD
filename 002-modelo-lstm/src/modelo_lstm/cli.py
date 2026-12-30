@@ -1,4 +1,4 @@
-"""CLI de ``modelo-lstm``: train, evaluate, predict y validate-glossary."""
+"""CLI de ``modelo-lstm``: train, evaluate, predict, export-tflite y validate-glossary."""
 
 from __future__ import annotations
 
@@ -47,6 +47,34 @@ def _load_train_config(args: argparse.Namespace) -> TrainConfig:
             overrides[field] = value
     if getattr(args, "subsets", None):
         overrides["subsets"] = [item.strip() for item in args.subsets.split(",") if item.strip()]
+    if getattr(args, "image_size", None) is not None:
+        lado = int(args.image_size)
+        overrides["image_size"] = (lado, lado)
+
+    modelo_overrides: dict[str, object] = {}
+    if getattr(args, "backbone_weights", None) is not None:
+        raw = str(args.backbone_weights).strip().lower()
+        modelo_overrides["backbone_weights"] = None if raw in ("none", "null", "") else raw
+    if getattr(args, "backbone_trainable_layers", None) is not None:
+        modelo_overrides["backbone_trainable_layers"] = int(args.backbone_trainable_layers)
+    if modelo_overrides:
+        overrides["modelo"] = config.modelo.model_copy(update=modelo_overrides)
+
+    kp_overrides: dict[str, object] = {}
+    if getattr(args, "forward_fill", None) is not None:
+        kp_overrides["forward_fill"] = bool(args.forward_fill)
+    if getattr(args, "umbral_confianza", None) is not None:
+        kp_overrides["umbral_confianza"] = float(args.umbral_confianza)
+    if kp_overrides:
+        overrides["keypoints"] = config.keypoints.model_copy(update=kp_overrides)
+
+    exp_overrides: dict[str, object] = {}
+    if getattr(args, "exportar_tflite", None) is not None:
+        exp_overrides["exportar_tflite_al_finalizar"] = bool(args.exportar_tflite)
+    if getattr(args, "tflite_cuantizacion", None) is not None:
+        exp_overrides["tflite_cuantizacion"] = str(args.tflite_cuantizacion)
+    if exp_overrides:
+        overrides["exportacion"] = config.exportacion.model_copy(update=exp_overrides)
 
     aug_overrides: dict[str, object] = {}
     if getattr(args, "objetivo_por_clase", None) is not None:
@@ -75,11 +103,11 @@ def _load_train_config(args: argparse.Namespace) -> TrainConfig:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="modelo-lstm",
-        description="Modelo híbrido ConvLSTM2D + CNN + softmax para interpretación LSEC.",
+        description="Modelo bi-stream MobileNetV3Small + Keypoints + LSTM para interpretación LSEC.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    train = subparsers.add_parser("train", help="Entrena el modelo y genera el glosario.")
+    train = subparsers.add_parser("train", help="Entrena el modelo bi-stream y genera el glosario.")
     train.add_argument("--config", default="configs/train.json")
     train.add_argument("--dataset-root", dest="dataset_root")
     train.add_argument(
@@ -91,9 +119,36 @@ def _build_parser() -> argparse.ArgumentParser:
     train.add_argument("--epochs", type=int)
     train.add_argument("--batch-size", dest="batch_size", type=int)
     train.add_argument("--max-frames", dest="max_frames", type=int)
+    train.add_argument("--image-size", dest="image_size", type=int)
     train.add_argument("--learning-rate", dest="learning_rate", type=float)
     train.add_argument("--k-folds", dest="k_folds", type=int)
     train.add_argument("--solo-pliegue", dest="solo_pliegue", type=int)
+    train.add_argument(
+        "--backbone-weights",
+        dest="backbone_weights",
+        help="Pesos de MobileNetV3Small ('imagenet' o 'none').",
+    )
+    train.add_argument("--backbone-trainable-layers", dest="backbone_trainable_layers", type=int)
+    train.add_argument(
+        "--forward-fill",
+        dest="forward_fill",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Activa o desactiva forward_fill en la preparación de keypoints.",
+    )
+    train.add_argument("--umbral-confianza", dest="umbral_confianza", type=float)
+    train.add_argument(
+        "--exportar-tflite",
+        dest="exportar_tflite",
+        action="store_true",
+        default=None,
+        help="Exporta y valida automáticamente el mejor modelo a .tflite al finalizar.",
+    )
+    train.add_argument(
+        "--tflite-cuantizacion",
+        dest="tflite_cuantizacion",
+        choices=["fp16", "fp32", "dynamic"],
+    )
     train.add_argument("--objetivo-por-clase", dest="objetivo_por_clase", type=int)
     train.add_argument("--max-transformaciones", dest="max_transformaciones", type=int)
     train.add_argument("--limite-cache-mb", dest="limite_cache_mb", type=int)
@@ -104,7 +159,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     train.add_argument("--dry-run", dest="dry_run", action="store_true")
 
-    evaluate = subparsers.add_parser("evaluate", help="Evalúa clasificación y BLEU.")
+    evaluate = subparsers.add_parser(
+        "evaluate", help="Evalúa clasificación extendida, BLEU y gráficos."
+    )
     evaluate.add_argument("--model", required=True)
     evaluate.add_argument("--run-dir", dest="run_dir", required=True)
     evaluate.add_argument("--dataset-root", dest="dataset_root")
@@ -117,7 +174,9 @@ def _build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--contexts")
     evaluate.add_argument("--output")
 
-    predict = subparsers.add_parser("predict", help="Predice una muestra individual.")
+    predict = subparsers.add_parser(
+        "predict", help="Predice una muestra individual (.keras o .tflite)."
+    )
     predict.add_argument("--model", required=True)
     predict.add_argument("--glossary", required=True)
     predict.add_argument("--sample", required=True)
@@ -128,6 +187,21 @@ def _build_parser() -> argparse.ArgumentParser:
         default="all",
         help="Variante a cargar ('all' para detectar automáticamente o nombre explícito).",
     )
+
+    export_cmd = subparsers.add_parser(
+        "export-tflite",
+        help="Exporta y valida un modelo .keras bi-stream a .tflite para respaldo local móvil.",
+    )
+    export_cmd.add_argument("--model", required=True)
+    export_cmd.add_argument("--output", required=True)
+    export_cmd.add_argument(
+        "--cuantizacion",
+        choices=["fp16", "fp32", "dynamic"],
+        default=None,
+    )
+    export_cmd.add_argument("--tolerancia", type=float, default=None)
+    export_cmd.add_argument("--dataset-root", dest="dataset_root")
+    export_cmd.add_argument("--config", default="configs/train.json")
 
     validate = subparsers.add_parser(
         "validate-glossary", help="Valida el glosario contra las clases del modelo."
@@ -166,6 +240,7 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
                 "f1_macro": metrics["classification"]["f1_macro"],
                 "bleu_1": metrics["bleu"]["corpus"]["bleu_1"],
                 "bleu_4": metrics["bleu"]["corpus"]["bleu_4"],
+                "graficos": metrics.get("graficos", []),
             },
             ensure_ascii=False,
             indent=2,
@@ -187,6 +262,27 @@ def _cmd_predict(args: argparse.Namespace) -> int:
         dataset_root=Path(args.dataset_root) if args.dataset_root else None,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+def _cmd_export_tflite(args: argparse.Namespace) -> int:
+    from .export import exportar_tflite
+
+    config = _load_train_config(args)
+    cuant = args.cuantizacion or config.exportacion.tflite_cuantizacion
+    tol = (
+        float(args.tolerancia)
+        if args.tolerancia is not None
+        else config.exportacion.tolerancia_probabilidad
+    )
+    resumen = exportar_tflite(
+        model_path=Path(args.model),
+        output_path=Path(args.output),
+        cuantizacion=cuant,
+        tolerancia_probabilidad=tol,
+        config=config,
+    )
+    print(json.dumps(resumen, ensure_ascii=False, indent=2))
     return EXIT_OK
 
 
@@ -222,6 +318,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "train": _cmd_train,
         "evaluate": _cmd_evaluate,
         "predict": _cmd_predict,
+        "export-tflite": _cmd_export_tflite,
         "validate-glossary": _cmd_validate_glossary,
     }
     try:

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrato de Entradas y Salidas del Modelo Bi-Stream MobileNetV3 + Keypoints + LSTM",
+  "version": "1.0",
+  "model_name": "bistream_mobilenetv3_lstm_lsec",
+  "inputs": {
+    "frames": {
+      "dtype": "float32",
+      "shape": ["batch", "max_frames", 224, 224, 3],
+      "default_max_frames": 15,
+      "value_range": [0.0, 1.0],
+      "source": "keyframes en escala de grises replicados a 3 canales; normalizados internamente a [-1, 1] para MobileNetV3Small"
+    },
+    "keypoints": {
+      "dtype": "float32",
+      "shape": ["batch", "max_frames", 285],
+      "points_count": 57,
+      "values_per_point": 5,
+      "value_layout": ["x_norm", "y_norm", "z_norm", "visibilidad", "mascara"],
+      "groups": {
+        "pose": 15,
+        "left_hand": 21,
+        "right_hand": 21
+      },
+      "missing_policy": {
+        "forward_fill_default": true,
+        "confidence_threshold": 0.2,
+        "omitted_vector": [0.0, 0.0, 0.0, 0.0, 0.0]
+      },
+      "normalization": {
+        "center_reference": ["left_shoulder", "right_shoulder", "nose"],
+        "scale_reference": ["left_shoulder", "right_shoulder"],
+        "fallback_center": [0.5, 0.5, 0.0],
+        "fallback_scale": 1.0,
+        "coord_clip": [-5.0, 5.0]
+      }
+    }
+  },
+  "outputs": {
+    "softmax": {
+      "dtype": "float32",
+      "shape": ["batch", "n_classes"],
+      "activation": "softmax",
+      "use_bias": true,
+      "glossary_compatible": true
+    }
+  },
+  "preserved_classifier_head": [
+    "dense_features (Dense 128, relu)",
+    "dropout (Dropout 0.4)",
+    "softmax (Dense n_classes, softmax, use_bias=True, dtype=float32)"
+  ]
+}
