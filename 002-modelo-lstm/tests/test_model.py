@@ -32,3 +32,15 @@ def test_model_applies_learning_rate() -> None:
     model = build_model(n_classes=3, max_frames=10, image_size=(64, 64), learning_rate=2.5e-4)
     lr_value = float(model.optimizer.learning_rate.numpy())
     assert np.isclose(lr_value, 2.5e-4, rtol=1e-5)
+
+
+def test_convlstm_uses_tanh_and_softmax_float32() -> None:
+    model = build_model(n_classes=3, max_frames=10, image_size=(64, 64))
+    convlstm_layers = [
+        layer for layer in model.layers if layer.__class__.__name__ == "ConvLSTM2D"
+    ]
+    assert len(convlstm_layers) == 4
+    for layer in convlstm_layers:
+        assert layer.activation.__name__ == "tanh"
+        assert layer.recurrent_activation.__name__ == "sigmoid"
+    assert model.get_layer("softmax").dtype == "float32"
