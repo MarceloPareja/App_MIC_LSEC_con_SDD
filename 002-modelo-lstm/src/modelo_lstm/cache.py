@@ -10,7 +10,8 @@ import cv2
 import numpy as np
 
 from .config import ConfiguracionCache
-from .dataset import Keypoint3D, SampleRecord
+from .dataset import SampleRecord
+from .preprocessing import grupos_a_tensor_crudo
 from .sequences import select_indices
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ class MuestraCacheada:
     sample_id: str
     class_label: str
     imagenes_gris: np.ndarray  # (T_real, H, W) uint8
-    grupos_keypoints: list[dict[str, list[Keypoint3D]]]
+    keypoints_crudos: np.ndarray  # (T_real, 57, 5) float32
     bytes_estimados: int
 
 
@@ -84,14 +85,13 @@ class CacheMuestrasBase:
 
         self.lecturas_disco += 1
         arreglo = np.stack(imagenes, axis=0).astype(np.uint8)
-        # Estimación de RAM: bytes del arreglo uint8 + ~64 bytes por keypoint almacenado
-        n_kp = sum(len(pts) for frame_g in grupos for pts in frame_g.values())
-        bytes_estimados = int(arreglo.nbytes + n_kp * 64)
+        keypoints_crudos = grupos_a_tensor_crudo(grupos)
+        bytes_estimados = int(arreglo.nbytes + keypoints_crudos.nbytes)
         return MuestraCacheada(
             sample_id=sample.sample_id,
             class_label=sample.class_label,
             imagenes_gris=arreglo,
-            grupos_keypoints=grupos,
+            keypoints_crudos=keypoints_crudos,
             bytes_estimados=bytes_estimados,
         )
 

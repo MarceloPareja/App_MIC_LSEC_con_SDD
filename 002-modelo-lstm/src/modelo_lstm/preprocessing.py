@@ -43,6 +43,134 @@ DIM_VECTOR_KEYPOINTS = NUM_KEYPOINTS_BI_STREAM * VALORES_POR_KEYPOINT
 CLIP_COORDENADA_NORM = 5.0
 EPSILON_ESCALA_HOMBROS = 1e-4
 
+IDX_LEFT_SHOULDER = PUNTOS_POSE_ORDENADOS.index("left_shoulder")
+IDX_RIGHT_SHOULDER = PUNTOS_POSE_ORDENADOS.index("right_shoulder")
+IDX_NOSE = PUNTOS_POSE_ORDENADOS.index("nose")
+IDX_REFERENCIAS_POSE = (IDX_LEFT_SHOULDER, IDX_RIGHT_SHOULDER, IDX_NOSE)
+
+INDICE_KEYPOINT_POR_GRUPO: dict[str, dict[str, int]] = {}
+_offset_kp = 0
+for _grupo_kp in GROUP_CHANNELS:
+    _mapa_grupo: dict[str, int] = {}
+    for _nombre_kp in ORDEN_KEYPOINTS_POR_GRUPO[_grupo_kp]:
+        _mapa_grupo[_nombre_kp] = _offset_kp
+        _offset_kp += 1
+    INDICE_KEYPOINT_POR_GRUPO[_grupo_kp] = _mapa_grupo
+
+
+def grupos_a_tensor_crudo(
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+) -> np.ndarray:
+    """Convierte una secuencia de grupos ``Keypoint3D`` a un tensor ``(T, 57, 5)`` float32.
+
+    Canales almacenados antes de normalizar:
+    ``[x, y, z, confianza_efectiva, fuera_de_cuadro]``, donde ``fuera_de_cuadro`` es
+    ``1.0`` si el punto falta o está marcado con ``out_of_frame=True``, y ``0.0`` en caso
+    contrario.
+    """
+
+    n_frames = len(grupos_frames)
+    tensor = np.zeros((n_frames, NUM_KEYPOINTS_BI_STREAM, VALORES_POR_KEYPOINT), dtype=np.float32)
+    tensor[:, :, 4] = 1.0  # Por defecto ausente / fuera de cuadro
+
+    for t, frame_groups in enumerate(grupos_frames):
+        for grupo in GROUP_CHANNELS:
+            indices_grupo = INDICE_KEYPOINT_POR_GRUPO[grupo]
+            for punto in frame_groups.get(grupo, []):
+                clave = _nombre_canonico(grupo, punto)
+                idx = indices_grupo.get(clave)
+                if idx is None:
+                    continue
+                tensor[t, idx, 0] = float(punto.x)
+                tensor[t, idx, 1] = float(punto.y)
+                tensor[t, idx, 2] = float(punto.z)
+                tensor[t, idx, 3] = confianza_efectiva(punto)
+                tensor[t, idx, 4] = 1.0 if punto.out_of_frame else 0.0
+    return tensor
+
+
+def aplicar_forward_fill_tensor(
+    keypoints_crudos: np.ndarray,
+    *,
+    umbral_confianza: float = 0.20,
+) -> np.ndarray:
+    """Aplica relleno temporal hacia adelante vectorizado sobre un tensor ``(T, 57, 5)``."""
+
+    salida = np.asarray(keypoints_crudos, dtype=np.float32).copy()
+    if salida.ndim != 3 or salida.shape[0] <= 1:
+        return salida
+
+    umbral = float(umbral_confianza)
+    valido = (salida[:, :, 4] < 0.5) & (salida[:, :, 3] >= umbral)
+    ultimo = np.zeros((salida.shape[1], VALORES_POR_KEYPOINT), dtype=np.float32)
+    tiene_previo = np.zeros((salida.shape[1],), dtype=bool)
+
+    for t in range(salida.shape[0]):
+        v = valido[t]
+        if np.any(v):
+            ultimo[v] = salida[t, v]
+            tiene_previo |= v
+        rellenar = (~v) & tiene_previo
+        if np.any(rellenar):
+            salida[t, rellenar] = ultimo[rellenar]
+            salida[t, rellenar, 4] = 0.0
+    return salida
+
+
+def compactar_keypoints_secuencia(
+    keypoints_crudos: np.ndarray,
+    *,
+    umbral_confianza: float = 0.20,
+) -> np.ndarray:
+    """Compacta y normaliza una secuencia ``(T, 57, 5)`` en vectores ``(T, 285)`` float32."""
+
+    kp = np.asarray(keypoints_crudos, dtype=np.float32)
+    if kp.ndim != 3 or kp.shape[1] != NUM_KEYPOINTS_BI_STREAM or kp.shape[2] != VALORES_POR_KEYPOINT:
+        raise ValueError(
+            f"Se esperaba tensor ({kp.shape[0] if kp.ndim >= 1 else 'T'}, "
+            f"{NUM_KEYPOINTS_BI_STREAM}, {VALORES_POR_KEYPOINT}), recibido {kp.shape}"
+        )
+
+    n_frames = kp.shape[0]
+    if n_frames == 0:
+        return np.zeros((0, DIM_VECTOR_KEYPOINTS), dtype=np.float32)
+
+    umbral = float(umbral_confianza)
+    valido = (kp[:, :, 4] < 0.5) & (kp[:, :, 3] >= umbral)
+
+    # Centro anatómico por frame: promedio de hombros + nariz válidos (respaldo: 0.5, 0.5, 0.0)
+    refs_val = valido[:, IDX_REFERENCIAS_POSE]  # (T, 3)
+    n_refs = refs_val.sum(axis=1)  # (T,)
+    refs_xyz = kp[:, IDX_REFERENCIAS_POSE, :3]  # (T, 3, 3)
+    sum_xyz = np.where(refs_val[:, :, None], refs_xyz, 0.0).sum(axis=1)  # (T, 3)
+    respaldo_centro = np.array([0.5, 0.5, 0.0], dtype=np.float32)
+    centro = np.where(
+        (n_refs > 0)[:, None],
+        sum_xyz / np.maximum(n_refs[:, None], 1),
+        respaldo_centro,
+    ).astype(np.float32)
+
+    # Escala anatómica por frame: distancia entre hombros válidos (respaldo: 1.0)
+    ambos_hombros = valido[:, IDX_LEFT_SHOULDER] & valido[:, IDX_RIGHT_SHOULDER]
+    dx = kp[:, IDX_LEFT_SHOULDER, 0] - kp[:, IDX_RIGHT_SHOULDER, 0]
+    dy = kp[:, IDX_LEFT_SHOULDER, 1] - kp[:, IDX_RIGHT_SHOULDER, 1]
+    dist = np.hypot(dx, dy)
+    escala_ok = ambos_hombros & np.isfinite(dist) & (dist > EPSILON_ESCALA_HOMBROS)
+    escala = np.where(escala_ok, dist, 1.0).astype(np.float32)
+
+    xyz_norm = np.clip(
+        (kp[:, :, :3] - centro[:, None, :]) / escala[:, None, None],
+        -CLIP_COORDENADA_NORM,
+        CLIP_COORDENADA_NORM,
+    ).astype(np.float32)
+
+    salida = np.zeros((n_frames, NUM_KEYPOINTS_BI_STREAM, VALORES_POR_KEYPOINT), dtype=np.float32)
+    salida[:, :, :3] = xyz_norm
+    salida[:, :, 3] = kp[:, :, 3]
+    salida[:, :, 4] = 1.0
+    salida = np.where(valido[:, :, None], salida, 0.0).astype(np.float32)
+    return salida.reshape(n_frames, DIM_VECTOR_KEYPOINTS)
+
 
 def _nombre_canonico(grupo: str, punto: Keypoint3D) -> str:
     nombre = str(punto.name or "").strip()

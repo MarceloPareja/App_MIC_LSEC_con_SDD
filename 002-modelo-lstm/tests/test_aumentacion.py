@@ -179,3 +179,37 @@ def test_epocas_consecutivas_generan_transformaciones_distintas() -> None:
     assert not np.allclose(img_0, img_1) or tec_0 != tec_1 or (
         grp_0[0]["left_hand"][0].x != grp_1[0]["left_hand"][0].x
     )
+
+
+def test_pool_aleatorio_tensor_numpy_equivale_a_pydantic() -> None:
+    from modelo_lstm.preprocessing import (
+        compactar_keypoints_frame,
+        compactar_keypoints_secuencia,
+        grupos_a_tensor_crudo,
+    )
+
+    imagenes, grupos = _secuencia_base(n_frames=6, size=64)
+    tensor_base = grupos_a_tensor_crudo(grupos)
+    assert tensor_base.shape == (6, 57, 5)
+
+    for tecnica in ("rotacion_ligera", "traslacion", "escala", "cambio_contraste"):
+        aug_cfg = ConfiguracionAumentacion(tecnicas=[tecnica], max_transformaciones=1)
+        img_p, grp_p, tec_p = aplicar_pool_aleatorio(imagenes, grupos, aug_cfg, sub_semilla=777)
+        img_t, kp_t, tec_t = aplicar_pool_aleatorio(imagenes, tensor_base, aug_cfg, sub_semilla=777)
+
+        assert tec_p == tec_t
+        assert np.allclose(img_p, img_t, atol=1e-5)
+        assert isinstance(kp_t, np.ndarray)
+        assert kp_t.shape == (6, 57, 5)
+
+        ref = np.stack([compactar_keypoints_frame(g) for g in grp_p], axis=0)
+        vec = compactar_keypoints_secuencia(kp_t)
+        assert np.allclose(vec, ref, atol=1e-5)
+
+    # Ruido gaussiano vectorizado preserva rangos y forma
+    aug_ruido = ConfiguracionAumentacion(tecnicas=["ruido_gaussiano"], max_transformaciones=1)
+    img_r, kp_r, tec_r = aplicar_pool_aleatorio(imagenes, tensor_base, aug_ruido, sub_semilla=99)
+    assert tec_r == ("ruido_gaussiano",)
+    assert isinstance(kp_r, np.ndarray) and kp_r.shape == (6, 57, 5)
+    assert img_r.min() >= 0.0 and img_r.max() <= 1.0
+    assert abs(float(kp_r[0, 15, 0]) - 0.5) < 0.05

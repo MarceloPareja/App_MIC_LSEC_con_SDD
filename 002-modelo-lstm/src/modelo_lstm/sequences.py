@@ -8,8 +8,9 @@ import numpy as np
 
 from .dataset import Keypoint3D, SampleRecord
 from .preprocessing import (
-    aplicar_forward_fill_secuencia,
-    compactar_keypoints_frame,
+    aplicar_forward_fill_tensor,
+    compactar_keypoints_secuencia,
+    grupos_a_tensor_crudo,
     load_image,
     preparar_frame_rgb,
 )
@@ -47,7 +48,7 @@ def select_indices(count: int, max_frames: int) -> list[int]:
 
 def construir_secuencia_desde_arreglos(
     imagenes_gris: np.ndarray,
-    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    grupos_frames: np.ndarray | list[dict[str, list[Keypoint3D]]],
     max_frames: int = 15,
     image_size: tuple[int, int] = (224, 224),
     *,
@@ -56,29 +57,32 @@ def construir_secuencia_desde_arreglos(
 ) -> SecuenciaBiStream:
     """Construye ``SecuenciaBiStream`` con padding/truncado determinista desde datos en RAM."""
 
-    indices = select_indices(len(grupos_frames), max_frames)
-    grupos_sel = [grupos_frames[index] for index in indices]
+    n_disponibles = int(grupos_frames.shape[0]) if isinstance(grupos_frames, np.ndarray) else len(grupos_frames)
+    indices = select_indices(n_disponibles, max_frames)
+    if isinstance(grupos_frames, np.ndarray):
+        kp_sel = grupos_frames[indices]
+    else:
+        kp_sel = grupos_a_tensor_crudo([grupos_frames[index] for index in indices])
+
     if forward_fill:
-        grupos_sel = aplicar_forward_fill_secuencia(
-            grupos_sel, umbral_confianza=umbral_confianza
-        )
+        kp_sel = aplicar_forward_fill_tensor(kp_sel, umbral_confianza=umbral_confianza)
 
     frames_rgb = [
         preparar_frame_rgb(imagenes_gris[index], image_size=image_size)
         for index in indices
     ]
-    vectores_kp = [
-        compactar_keypoints_frame(grupo, umbral_confianza=umbral_confianza)
-        for grupo in grupos_sel
-    ]
+    tensor_kp_real = compactar_keypoints_secuencia(kp_sel, umbral_confianza=umbral_confianza)
     num_real = len(frames_rgb)
 
     if num_real < max_frames:
-        frames_rgb.extend([frames_rgb[-1].copy() for _ in range(max_frames - num_real)])
-        vectores_kp.extend([vectores_kp[-1].copy() for _ in range(max_frames - num_real)])
+        faltantes = max_frames - num_real
+        frames_rgb.extend([frames_rgb[-1].copy() for _ in range(faltantes)])
+        pad_kp = np.repeat(tensor_kp_real[-1:], faltantes, axis=0)
+        tensor_kp = np.concatenate([tensor_kp_real, pad_kp], axis=0).astype(np.float32)
+    else:
+        tensor_kp = tensor_kp_real[:max_frames].astype(np.float32)
 
     tensor_frames = np.stack(frames_rgb[:max_frames], axis=0).astype(np.float32)
-    tensor_kp = np.stack(vectores_kp[:max_frames], axis=0).astype(np.float32)
     mask = np.zeros((max_frames,), dtype=np.float32)
     mask[:num_real] = 1.0
     return SecuenciaBiStream(
@@ -100,25 +104,23 @@ def build_sequence(
     """Construye ``SecuenciaBiStream`` leyendo los keyframes desde disco."""
 
     indices = select_indices(len(sample.frames), max_frames)
-    grupos_sel = [sample.frames[index].groups for index in indices]
+    kp_sel = grupos_a_tensor_crudo([sample.frames[index].groups for index in indices])
     if forward_fill:
-        grupos_sel = aplicar_forward_fill_secuencia(
-            grupos_sel, umbral_confianza=umbral_confianza
-        )
+        kp_sel = aplicar_forward_fill_tensor(kp_sel, umbral_confianza=umbral_confianza)
 
     frames_rgb = [load_image(sample.frames[index].image_path, image_size) for index in indices]
-    vectores_kp = [
-        compactar_keypoints_frame(grupo, umbral_confianza=umbral_confianza)
-        for grupo in grupos_sel
-    ]
+    tensor_kp_real = compactar_keypoints_secuencia(kp_sel, umbral_confianza=umbral_confianza)
     num_real = len(frames_rgb)
 
     if num_real < max_frames:
-        frames_rgb.extend([frames_rgb[-1].copy() for _ in range(max_frames - num_real)])
-        vectores_kp.extend([vectores_kp[-1].copy() for _ in range(max_frames - num_real)])
+        faltantes = max_frames - num_real
+        frames_rgb.extend([frames_rgb[-1].copy() for _ in range(faltantes)])
+        pad_kp = np.repeat(tensor_kp_real[-1:], faltantes, axis=0)
+        tensor_kp = np.concatenate([tensor_kp_real, pad_kp], axis=0).astype(np.float32)
+    else:
+        tensor_kp = tensor_kp_real[:max_frames].astype(np.float32)
 
     tensor_frames = np.stack(frames_rgb[:max_frames], axis=0).astype(np.float32)
-    tensor_kp = np.stack(vectores_kp[:max_frames], axis=0).astype(np.float32)
     mask = np.zeros((max_frames,), dtype=np.float32)
     mask[:num_real] = 1.0
     return SecuenciaBiStream(

@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from .config import ConfiguracionAumentacion
 from .dataset import Keypoint3D, SampleRecord
+from .preprocessing import IDX_LEFT_SHOULDER, IDX_RIGHT_SHOULDER
 
 
 @dataclass(frozen=True)
@@ -242,16 +243,145 @@ def _aplicar_cambio_contraste(
     return np.clip(0.5 + alpha * (imagenes - 0.5), 0.0, 1.0).astype(np.float32)
 
 
-def aplicar_pool_aleatorio(
+def _centro_hombros_tensor(keypoints_crudos: np.ndarray) -> tuple[float, float]:
+    if keypoints_crudos.shape[0] == 0:
+        return (0.5, 0.5)
+    izq = keypoints_crudos[0, IDX_LEFT_SHOULDER]
+    der = keypoints_crudos[0, IDX_RIGHT_SHOULDER]
+    if izq[4] < 0.5 and der[4] < 0.5 and izq[3] > 0.0 and der[3] > 0.0:
+        return ((float(izq[0]) + float(der[0])) / 2.0, (float(izq[1]) + float(der[1])) / 2.0)
+    return (0.5, 0.5)
+
+
+def _aplicar_afin_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    matriz: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    n_frames, height, width = imagenes.shape
+    salida_img = np.empty_like(imagenes)
+    for idx in range(n_frames):
+        salida_img[idx] = cv2.warpAffine(
+            imagenes[idx],
+            matriz,
+            (width, height),
+            flags=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_REPLICATE,
+        )
+
+    denom_x = max(1.0, float(width - 1))
+    denom_y = max(1.0, float(height - 1))
+    a, b, tx = float(matriz[0, 0]), float(matriz[0, 1]), float(matriz[0, 2])
+    c, d, ty = float(matriz[1, 0]), float(matriz[1, 1]), float(matriz[1, 2])
+
+    salida_kp = keypoints_crudos.copy()
+    en_cuadro = salida_kp[:, :, 4] < 0.5
+    px = salida_kp[:, :, 0] * denom_x
+    py = salida_kp[:, :, 1] * denom_y
+    nx = (a * px + b * py + tx) / denom_x
+    ny = (c * px + d * py + ty) / denom_y
+    fuera = (nx < 0.0) | (nx > 1.0) | (ny < 0.0) | (ny > 1.0)
+
+    salida_kp[:, :, 0] = np.where(en_cuadro, nx, salida_kp[:, :, 0])
+    salida_kp[:, :, 1] = np.where(en_cuadro, ny, salida_kp[:, :, 1])
+    salida_kp[:, :, 4] = np.where(en_cuadro & fuera, 1.0, salida_kp[:, :, 4])
+
+    return np.clip(salida_img, 0.0, 1.0), salida_kp
+
+
+def _aplicar_ruido_gaussiano_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    rng_np: np.random.Generator,
+    sigma_img_max: float,
+    sigma_kp_max: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    sigma_img = float(rng_np.uniform(0.25 * sigma_img_max, sigma_img_max))
+    ruido_img = rng_np.normal(0.0, sigma_img, size=imagenes.shape).astype(np.float32)
+    salida_img = np.clip(imagenes + ruido_img, 0.0, 1.0)
+
+    sigma_kp = float(rng_np.uniform(0.25 * sigma_kp_max, sigma_kp_max))
+    ruido_xy = rng_np.normal(
+        0.0, sigma_kp, size=(keypoints_crudos.shape[0], keypoints_crudos.shape[1], 2)
+    ).astype(np.float32)
+    salida_kp = keypoints_crudos.copy()
+    en_cuadro = salida_kp[:, :, 4] < 0.5
+    salida_kp[:, :, 0] = np.where(
+        en_cuadro, np.clip(salida_kp[:, :, 0] + ruido_xy[:, :, 0], 0.0, 1.0), salida_kp[:, :, 0]
+    )
+    salida_kp[:, :, 1] = np.where(
+        en_cuadro, np.clip(salida_kp[:, :, 1] + ruido_xy[:, :, 1], 0.0, 1.0), salida_kp[:, :, 1]
+    )
+    return salida_img, salida_kp
+
+
+def aplicar_pool_aleatorio_tensor(
     imagenes_uint8: np.ndarray,
-    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    keypoints_crudos: np.ndarray,
     config: ConfiguracionAumentacion,
     sub_semilla: int,
-) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]], tuple[str, ...]]:
+) -> tuple[np.ndarray, np.ndarray, tuple[str, ...]]:
+    """Versión vectorizada de ``aplicar_pool_aleatorio`` sobre tensores ``(T, 57, 5)``."""
+
+    rng_py = random.Random(int(sub_semilla))
+    rng_np = np.random.default_rng(int(sub_semilla))
+
+    imagenes = (imagenes_uint8.astype(np.float32) / 255.0).copy()
+    kp_actuales = np.asarray(keypoints_crudos, dtype=np.float32).copy()
+
+    disponibles = list(config.tecnicas)
+    limite = min(int(config.max_transformaciones), len(disponibles))
+    cantidad = rng_py.randint(1, limite)
+    seleccionadas = tuple(rng_py.sample(disponibles, k=cantidad))
+
+    _, height, width = imagenes.shape
+    cx, cy = _centro_hombros_tensor(kp_actuales)
+    centro_px = (cx * max(1.0, float(width - 1)), cy * max(1.0, float(height - 1)))
+
+    for tecnica in seleccionadas:
+        if tecnica == "rotacion_ligera":
+            angulo = float(rng_np.uniform(-config.angulo_max_grados, config.angulo_max_grados))
+            matriz = cv2.getRotationMatrix2D(centro_px, angulo, 1.0).astype(np.float32)
+            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
+        elif tecnica == "traslacion":
+            dx = float(rng_np.uniform(-config.max_px_x, config.max_px_x))
+            dy = float(rng_np.uniform(-config.max_px_y, config.max_px_y))
+            matriz = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
+            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
+        elif tecnica == "escala":
+            factor = float(rng_np.uniform(config.escala_min, config.escala_max))
+            matriz = cv2.getRotationMatrix2D(centro_px, 0.0, factor).astype(np.float32)
+            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
+        elif tecnica == "ruido_gaussiano":
+            imagenes, kp_actuales = _aplicar_ruido_gaussiano_tensor(
+                imagenes,
+                kp_actuales,
+                rng_np,
+                config.ruido_imagen_sigma_max,
+                config.ruido_keypoints_sigma_max,
+            )
+        elif tecnica == "cambio_contraste":
+            imagenes = _aplicar_cambio_contraste(
+                imagenes, rng_np, config.contraste_min, config.contraste_max
+            )
+
+    return np.clip(imagenes, 0.0, 1.0).astype(np.float32), kp_actuales, seleccionadas
+
+
+def aplicar_pool_aleatorio(
+    imagenes_uint8: np.ndarray,
+    grupos_frames: np.ndarray | list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    sub_semilla: int,
+) -> tuple[np.ndarray, np.ndarray | list[dict[str, list[Keypoint3D]]], tuple[str, ...]]:
     """Aplica de 1 a ``max_transformaciones`` técnicas distintas del pool aleatorio.
 
-    Devuelve ``(imagenes_float32_en_0_1, grupos_transformados, tecnicas_aplicadas)``.
+    Acepta tanto tensores NumPy ``(T, 57, 5)`` (ruta rápida vectorizada) como listas de
+    grupos ``Keypoint3D`` para compatibilidad con código y pruebas previas.
     """
+
+    if isinstance(grupos_frames, np.ndarray):
+        return aplicar_pool_aleatorio_tensor(imagenes_uint8, grupos_frames, config, sub_semilla)
 
     rng_py = random.Random(int(sub_semilla))
     rng_np = np.random.default_rng(int(sub_semilla))

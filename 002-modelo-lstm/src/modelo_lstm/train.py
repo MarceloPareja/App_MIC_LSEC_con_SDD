@@ -178,9 +178,9 @@ def make_dataset(
                 if entrada is None:
                     continue
                 if item.es_sintetica:
-                    imagenes, grupos, tecnicas = aplicar_pool_aleatorio(
+                    imagenes, keypoints_crudos, tecnicas = aplicar_pool_aleatorio(
                         entrada.imagenes_gris,
-                        entrada.grupos_keypoints,
+                        entrada.keypoints_crudos,
                         config.aumentacion,
                         item.sub_semilla,
                     )
@@ -192,10 +192,10 @@ def make_dataset(
                             )
                 else:
                     imagenes = entrada.imagenes_gris
-                    grupos = entrada.grupos_keypoints
+                    keypoints_crudos = entrada.keypoints_crudos
                 secuencia = construir_secuencia_desde_arreglos(
                     imagenes,
-                    grupos,
+                    keypoints_crudos,
                     max_frames=config.max_frames,
                     image_size=config.image_size,
                     forward_fill=config.keypoints.forward_fill,
@@ -212,7 +212,7 @@ def make_dataset(
                     continue
                 secuencia = construir_secuencia_desde_arreglos(
                     entrada.imagenes_gris,
-                    entrada.grupos_keypoints,
+                    entrada.keypoints_crudos,
                     max_frames=config.max_frames,
                     image_size=config.image_size,
                     forward_fill=config.keypoints.forward_fill,
@@ -227,7 +227,7 @@ def make_dataset(
     dataset = dataset.batch(config.batch_size)
     if entrenamiento:
         dataset = dataset.repeat()
-    return dataset.prefetch(1)
+    return dataset.prefetch(tf.data.AUTOTUNE)
 
 
 def _write_history(path: Path, history: object) -> None:
@@ -289,7 +289,7 @@ def _iterar_lotes_validacion(
             continue
         secuencia = construir_secuencia_desde_arreglos(
             entrada.imagenes_gris,
-            entrada.grupos_keypoints,
+            entrada.keypoints_crudos,
             max_frames=config.max_frames,
             image_size=config.image_size,
             forward_fill=config.keypoints.forward_fill,

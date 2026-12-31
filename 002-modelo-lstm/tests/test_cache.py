@@ -109,3 +109,5 @@ def test_cache_base_soporta_resolucion_224_un_canal_uint8(tmp_path: Path) -> Non
     assert entrada is not None
     assert entrada.imagenes_gris.dtype == np.uint8
     assert entrada.imagenes_gris.shape == (10, 224, 224)
+    assert entrada.keypoints_crudos.dtype == np.float32
+    assert entrada.keypoints_crudos.shape == (10, 57, 5)

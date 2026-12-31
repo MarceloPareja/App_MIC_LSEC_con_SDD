@@ -12,7 +12,10 @@ from modelo_lstm.preprocessing import (
     DIM_VECTOR_KEYPOINTS,
     NUM_KEYPOINTS_BI_STREAM,
     aplicar_forward_fill_secuencia,
+    aplicar_forward_fill_tensor,
     compactar_keypoints_frame,
+    compactar_keypoints_secuencia,
+    grupos_a_tensor_crudo,
     load_image,
     preparar_frame_rgb,
 )
@@ -145,3 +148,40 @@ def test_compactar_desde_muestra_sintetica(synthetic_dataset: Path) -> None:
     vec = compactar_keypoints_frame(sample.frames[0].groups, umbral_confianza=0.20)
     assert vec.shape == (285,)
     assert np.all(np.isfinite(vec))
+
+
+def test_equivalencia_tensor_numpy_con_pydantic_forward_fill_y_compactacion() -> None:
+    f0 = {
+        "pose": _pose_referencia(),
+        "left_hand": [Keypoint3D(id=0, name="wrist", x=0.1, y=0.1, visibility=0.10)],
+        "right_hand": [Keypoint3D(id=0, name="wrist", x=0.8, y=0.4, visibility=0.9, presence=0.6)],
+    }
+    f1 = {
+        "pose": _pose_referencia(),
+        "left_hand": [Keypoint3D(id=0, name="left_hand_0", x=0.5, y=0.5, z=-0.1, visibility=0.85)],
+        "right_hand": [Keypoint3D(id=0, name="right_hand_0", x=0.85, y=0.45, visibility=0.9, out_of_frame=True)],
+    }
+    f2 = {
+        "pose": [],
+        "left_hand": [],
+        "right_hand": [],
+    }
+    secuencia = [f0, f1, f2]
+
+    # Ruta Pydantic de referencia
+    rellenados = aplicar_forward_fill_secuencia(secuencia, umbral_confianza=0.20)
+    ref = np.stack(
+        [compactar_keypoints_frame(frame, umbral_confianza=0.20) for frame in rellenados],
+        axis=0,
+    )
+
+    # Ruta NumPy vectorizada (T, 57, 5)
+    tensor = grupos_a_tensor_crudo(secuencia)
+    assert tensor.shape == (3, 57, 5)
+    assert tensor.dtype == np.float32
+    tensor_ff = aplicar_forward_fill_tensor(tensor, umbral_confianza=0.20)
+    vec = compactar_keypoints_secuencia(tensor_ff, umbral_confianza=0.20)
+
+    assert vec.shape == ref.shape
+    assert vec.dtype == np.float32
+    assert np.allclose(vec, ref, atol=1e-5)
