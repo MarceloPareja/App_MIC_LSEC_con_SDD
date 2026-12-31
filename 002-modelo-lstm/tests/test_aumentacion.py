@@ -213,3 +213,114 @@ def test_pool_aleatorio_tensor_numpy_equivale_a_pydantic() -> None:
     assert isinstance(kp_r, np.ndarray) and kp_r.shape == (6, 57, 5)
     assert img_r.min() >= 0.0 and img_r.max() <= 1.0
     assert abs(float(kp_r[0, 15, 0]) - 0.5) < 0.05
+
+
+def test_registro_tecnicas_expone_alcances_y_rechaza_desconocidas() -> None:
+    from modelo_lstm.aumentacion import (
+        REGISTRO_TECNICAS,
+        DefinicionTecnica,
+        aplicar_tecnica,
+        listar_tecnicas_registradas,
+        obtener_definicion_tecnica,
+    )
+
+    registradas = listar_tecnicas_registradas()
+    assert set(registradas) == {
+        "rotacion_ligera",
+        "traslacion",
+        "escala",
+        "ruido_gaussiano",
+        "cambio_contraste",
+    }
+    assert set(REGISTRO_TECNICAS.keys()) == set(registradas)
+
+    for nombre in ("rotacion_ligera", "traslacion", "escala", "ruido_gaussiano"):
+        defn = obtener_definicion_tecnica(nombre)
+        assert isinstance(defn, DefinicionTecnica)
+        assert defn.alcance == "imagen_y_keypoints"
+
+    defn_contraste = obtener_definicion_tecnica("cambio_contraste")
+    assert defn_contraste.alcance == "solo_imagen"
+
+    with pytest.raises(ValueError, match="no registrada"):
+        obtener_definicion_tecnica("tecnica_inexistente")
+
+    imagenes, grupos = _secuencia_base(n_frames=2, size=64)
+    aug_cfg = ConfiguracionAumentacion()
+    with pytest.raises(ValueError, match="espejado_horizontal"):
+        aplicar_tecnica("espejado_horizontal", imagenes, grupos, aug_cfg, sub_semilla=7)
+
+
+def test_aplicar_tecnica_funciona_en_grupos_y_tensor() -> None:
+    from modelo_lstm.aumentacion import aplicar_tecnica
+    from modelo_lstm.preprocessing import grupos_a_tensor_crudo
+
+    imagenes, grupos = _secuencia_base(n_frames=4, size=64)
+    tensor_base = grupos_a_tensor_crudo(grupos)
+    aug_cfg = ConfiguracionAumentacion()
+
+    img_g, grp_g, defn_g = aplicar_tecnica("traslacion", imagenes, grupos, aug_cfg, sub_semilla=123)
+    img_t, kp_t, defn_t = aplicar_tecnica("traslacion", imagenes, tensor_base, aug_cfg, sub_semilla=123)
+
+    assert defn_g.nombre == "traslacion"
+    assert defn_g.alcance == "imagen_y_keypoints"
+    assert defn_t == defn_g
+    assert np.allclose(img_g, img_t, atol=1e-5)
+    assert isinstance(kp_t, np.ndarray) and kp_t.shape == (4, 57, 5)
+    assert grp_g[0]["left_hand"][0].x == pytest.approx(float(kp_t[0, 15, 0]), abs=1e-5)
+
+
+def test_registrar_tecnica_dinamica_habilita_configuracion_y_pool(monkeypatch) -> None:
+    from modelo_lstm import aumentacion
+
+    copia_registro = dict(aumentacion.REGISTRO_TECNICAS)
+    monkeypatch.setattr(aumentacion, "REGISTRO_TECNICAS", copia_registro)
+
+    def _solo_kp_grupos(imagenes, grupos_frames, config, rng_np, centro_px):
+        nuevos = []
+        for frame_g in grupos_frames:
+            nuevos.append(
+                {
+                    g: [
+                        p.model_copy(update={"x": float(np.clip(p.x + 0.02, 0.0, 1.0))})
+                        for p in pts
+                    ]
+                    for g, pts in frame_g.items()
+                }
+            )
+        return imagenes, nuevos
+
+    def _solo_kp_tensor(imagenes, keypoints_crudos, config, rng_np, centro_px):
+        salida = keypoints_crudos.copy()
+        salida[:, :, 0] = np.clip(salida[:, :, 0] + 0.02, 0.0, 1.0)
+        return imagenes, salida
+
+    aumentacion.registrar_tecnica(
+        aumentacion.DefinicionTecnica(
+            nombre="jitter_prueba",
+            alcance="solo_keypoints",
+            aplicar_grupos=_solo_kp_grupos,
+            aplicar_tensor=_solo_kp_tensor,
+        )
+    )
+
+    cfg = ConfiguracionAumentacion(tecnicas=["jitter_prueba"], max_transformaciones=1)
+    assert cfg.tecnicas == ["jitter_prueba"]
+
+    imagenes, grupos = _secuencia_base(n_frames=2, size=64)
+    img_out, grp_out, defn = aumentacion.aplicar_tecnica(
+        "jitter_prueba", imagenes, grupos, cfg, sub_semilla=5
+    )
+    assert defn.alcance == "solo_keypoints"
+    assert np.allclose(img_out, imagenes.astype(np.float32) / 255.0)
+    assert grp_out[0]["left_hand"][0].x == pytest.approx(0.52)
+
+    with pytest.raises(ValueError, match="excluida"):
+        aumentacion.registrar_tecnica(
+            aumentacion.DefinicionTecnica(
+                nombre="espejado_horizontal",
+                alcance="imagen_y_keypoints",
+                aplicar_grupos=_solo_kp_grupos,
+                aplicar_tensor=_solo_kp_tensor,
+            )
+        )

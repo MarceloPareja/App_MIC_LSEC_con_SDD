@@ -13,6 +13,7 @@ from modelo_lstm.glossary import build_glossary
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = REPO_ROOT / "specs" / "005-modelo-lstm" / "contracts"
 CONTRACTS_012 = REPO_ROOT / "specs" / "012-optimizacion-lstm-kfold" / "contracts"
+CONTRACTS_014 = REPO_ROOT / "specs" / "014-augmentation-tester" / "contracts"
 
 
 def _load_schema(name: str, folder: Path = CONTRACTS) -> dict:
@@ -223,3 +224,32 @@ def test_reporte_kfold_matches_schema() -> None:
         "created_at": "2026-12-29T00:00:00Z",
     }
     jsonschema.validate(payload, _load_schema("reporte-kfold.schema.json", CONTRACTS_012))
+
+
+def test_resumen_augmentation_tester_matches_schema(tmp_path: Path) -> None:
+    from conftest import create_dataset_out_fixture
+    from modelo_lstm.augmentation_tester import (
+        ConfiguracionPruebaAumentacion,
+        ejecutar_prueba_aumentacion,
+    )
+    from modelo_lstm.config import DatasetConfig
+    from modelo_lstm.dataset import discover_samples
+
+    root = create_dataset_out_fixture(tmp_path / "dataset_out", include_failed=False)
+    muestra = discover_samples(DatasetConfig(dataset_root=root, variant="all")).samples[0]
+    out_dir = tmp_path / "out_contract"
+
+    ejecutar_prueba_aumentacion(
+        ConfiguracionPruebaAumentacion(
+            dataset_root=root,
+            sample_id=muestra.sample_id,
+            output_dir=out_dir,
+            image_size=(64, 64),
+            seed=42,
+        )
+    )
+    payload = json.loads((out_dir / "resumen_aumentacion.json").read_text(encoding="utf-8"))
+    jsonschema.validate(
+        payload,
+        _load_schema("resumen_augmentation_tester.schema.json", CONTRACTS_014),
+    )

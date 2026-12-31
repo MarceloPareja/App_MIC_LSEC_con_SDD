@@ -5,15 +5,49 @@ from __future__ import annotations
 import hashlib
 import random
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 import cv2
 import numpy as np
 from pydantic import BaseModel, Field
 
-from .config import ConfiguracionAumentacion
+from .config import TECNICAS_PROHIBIDAS, ConfiguracionAumentacion
 from .dataset import Keypoint3D, SampleRecord
 from .preprocessing import IDX_LEFT_SHOULDER, IDX_RIGHT_SHOULDER
+
+AlcanceTecnica = Literal["imagen_y_keypoints", "solo_imagen", "solo_keypoints"]
+FuncionTecnicaGrupos = Callable[
+    [
+        np.ndarray,
+        list[dict[str, list[Keypoint3D]]],
+        ConfiguracionAumentacion,
+        np.random.Generator,
+        tuple[float, float],
+    ],
+    tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]],
+]
+FuncionTecnicaTensor = Callable[
+    [
+        np.ndarray,
+        np.ndarray,
+        ConfiguracionAumentacion,
+        np.random.Generator,
+        tuple[float, float],
+    ],
+    tuple[np.ndarray, np.ndarray],
+]
+
+
+@dataclass(frozen=True)
+class DefinicionTecnica:
+    """Descriptor de una técnica registrada de aumentación on-the-fly."""
+
+    nombre: str
+    alcance: AlcanceTecnica
+    aplicar_grupos: FuncionTecnicaGrupos
+    aplicar_tensor: FuncionTecnicaTensor
 
 
 @dataclass(frozen=True)
@@ -315,6 +349,246 @@ def _aplicar_ruido_gaussiano_tensor(
     return salida_img, salida_kp
 
 
+def _tecnica_rotacion_grupos(
+    imagenes: np.ndarray,
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]]:
+    angulo = float(rng_np.uniform(-config.angulo_max_grados, config.angulo_max_grados))
+    matriz = cv2.getRotationMatrix2D(centro_px, angulo, 1.0).astype(np.float32)
+    return _aplicar_afin(imagenes, grupos_frames, matriz)
+
+
+def _tecnica_rotacion_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    angulo = float(rng_np.uniform(-config.angulo_max_grados, config.angulo_max_grados))
+    matriz = cv2.getRotationMatrix2D(centro_px, angulo, 1.0).astype(np.float32)
+    return _aplicar_afin_tensor(imagenes, keypoints_crudos, matriz)
+
+
+def _tecnica_traslacion_grupos(
+    imagenes: np.ndarray,
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]]:
+    del centro_px
+    dx = float(rng_np.uniform(-config.max_px_x, config.max_px_x))
+    dy = float(rng_np.uniform(-config.max_px_y, config.max_px_y))
+    matriz = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
+    return _aplicar_afin(imagenes, grupos_frames, matriz)
+
+
+def _tecnica_traslacion_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    del centro_px
+    dx = float(rng_np.uniform(-config.max_px_x, config.max_px_x))
+    dy = float(rng_np.uniform(-config.max_px_y, config.max_px_y))
+    matriz = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
+    return _aplicar_afin_tensor(imagenes, keypoints_crudos, matriz)
+
+
+def _tecnica_escala_grupos(
+    imagenes: np.ndarray,
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]]:
+    factor = float(rng_np.uniform(config.escala_min, config.escala_max))
+    matriz = cv2.getRotationMatrix2D(centro_px, 0.0, factor).astype(np.float32)
+    return _aplicar_afin(imagenes, grupos_frames, matriz)
+
+
+def _tecnica_escala_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    factor = float(rng_np.uniform(config.escala_min, config.escala_max))
+    matriz = cv2.getRotationMatrix2D(centro_px, 0.0, factor).astype(np.float32)
+    return _aplicar_afin_tensor(imagenes, keypoints_crudos, matriz)
+
+
+def _tecnica_ruido_grupos(
+    imagenes: np.ndarray,
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]]:
+    del centro_px
+    return _aplicar_ruido_gaussiano(
+        imagenes,
+        grupos_frames,
+        rng_np,
+        config.ruido_imagen_sigma_max,
+        config.ruido_keypoints_sigma_max,
+    )
+
+
+def _tecnica_ruido_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    del centro_px
+    return _aplicar_ruido_gaussiano_tensor(
+        imagenes,
+        keypoints_crudos,
+        rng_np,
+        config.ruido_imagen_sigma_max,
+        config.ruido_keypoints_sigma_max,
+    )
+
+
+def _tecnica_contraste_grupos(
+    imagenes: np.ndarray,
+    grupos_frames: list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, list[dict[str, list[Keypoint3D]]]]:
+    del centro_px
+    return (
+        _aplicar_cambio_contraste(imagenes, rng_np, config.contraste_min, config.contraste_max),
+        grupos_frames,
+    )
+
+
+def _tecnica_contraste_tensor(
+    imagenes: np.ndarray,
+    keypoints_crudos: np.ndarray,
+    config: ConfiguracionAumentacion,
+    rng_np: np.random.Generator,
+    centro_px: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    del centro_px
+    return (
+        _aplicar_cambio_contraste(imagenes, rng_np, config.contraste_min, config.contraste_max),
+        keypoints_crudos,
+    )
+
+
+REGISTRO_TECNICAS: dict[str, DefinicionTecnica] = {
+    "rotacion_ligera": DefinicionTecnica(
+        nombre="rotacion_ligera",
+        alcance="imagen_y_keypoints",
+        aplicar_grupos=_tecnica_rotacion_grupos,
+        aplicar_tensor=_tecnica_rotacion_tensor,
+    ),
+    "traslacion": DefinicionTecnica(
+        nombre="traslacion",
+        alcance="imagen_y_keypoints",
+        aplicar_grupos=_tecnica_traslacion_grupos,
+        aplicar_tensor=_tecnica_traslacion_tensor,
+    ),
+    "escala": DefinicionTecnica(
+        nombre="escala",
+        alcance="imagen_y_keypoints",
+        aplicar_grupos=_tecnica_escala_grupos,
+        aplicar_tensor=_tecnica_escala_tensor,
+    ),
+    "ruido_gaussiano": DefinicionTecnica(
+        nombre="ruido_gaussiano",
+        alcance="imagen_y_keypoints",
+        aplicar_grupos=_tecnica_ruido_grupos,
+        aplicar_tensor=_tecnica_ruido_tensor,
+    ),
+    "cambio_contraste": DefinicionTecnica(
+        nombre="cambio_contraste",
+        alcance="solo_imagen",
+        aplicar_grupos=_tecnica_contraste_grupos,
+        aplicar_tensor=_tecnica_contraste_tensor,
+    ),
+}
+
+
+def listar_tecnicas_registradas() -> tuple[str, ...]:
+    """Devuelve los nombres de todas las técnicas registradas en orden de registro."""
+
+    return tuple(REGISTRO_TECNICAS.keys())
+
+
+def obtener_definicion_tecnica(nombre: str) -> DefinicionTecnica:
+    """Obtiene la definición registrada de una técnica o lanza ``ValueError``."""
+
+    clave = str(nombre).strip()
+    if clave in TECNICAS_PROHIBIDAS:
+        raise ValueError(f"La técnica '{clave}' está excluida del pool de aumentación")
+    definicion = REGISTRO_TECNICAS.get(clave)
+    if definicion is None:
+        disponibles = ", ".join(listar_tecnicas_registradas())
+        raise ValueError(
+            f"Técnica de aumentación no registrada: '{clave}'. Registradas: {disponibles}"
+        )
+    return definicion
+
+
+def registrar_tecnica(definicion: DefinicionTecnica) -> DefinicionTecnica:
+    """Registra una nueva técnica de aumentación en el registro único."""
+
+    clave = str(definicion.nombre).strip()
+    if not clave:
+        raise ValueError("El nombre de la técnica no puede estar vacío")
+    if clave in TECNICAS_PROHIBIDAS:
+        raise ValueError(f"La técnica '{clave}' está excluida del pool de aumentación")
+    REGISTRO_TECNICAS[clave] = definicion
+    return definicion
+
+
+def aplicar_tecnica(
+    nombre: str,
+    imagenes_uint8: np.ndarray,
+    grupos_frames: np.ndarray | list[dict[str, list[Keypoint3D]]],
+    config: ConfiguracionAumentacion,
+    sub_semilla: int,
+) -> tuple[np.ndarray, np.ndarray | list[dict[str, list[Keypoint3D]]], DefinicionTecnica]:
+    """Aplica una única técnica registrada sobre imágenes y keypoints (grupos o tensor)."""
+
+    definicion = obtener_definicion_tecnica(nombre)
+    rng_np = np.random.default_rng(int(sub_semilla))
+    imagenes = (imagenes_uint8.astype(np.float32) / 255.0).copy()
+    _, height, width = imagenes.shape
+
+    if isinstance(grupos_frames, np.ndarray):
+        kp_actuales = np.asarray(grupos_frames, dtype=np.float32).copy()
+        cx, cy = _centro_hombros_tensor(kp_actuales)
+        centro_px = (cx * max(1.0, float(width - 1)), cy * max(1.0, float(height - 1)))
+        imagenes, kp_actuales = definicion.aplicar_tensor(
+            imagenes, kp_actuales, config, rng_np, centro_px
+        )
+        return np.clip(imagenes, 0.0, 1.0).astype(np.float32), kp_actuales, definicion
+
+    grupos_actuales: list[dict[str, list[Keypoint3D]]] = [
+        {g: [p.model_copy() for p in pts] for g, pts in frame_g.items()}
+        for frame_g in grupos_frames
+    ]
+    cx, cy = _centro_hombros(grupos_actuales[0]) if grupos_actuales else (0.5, 0.5)
+    centro_px = (cx * max(1.0, float(width - 1)), cy * max(1.0, float(height - 1)))
+    imagenes, grupos_actuales = definicion.aplicar_grupos(
+        imagenes, grupos_actuales, config, rng_np, centro_px
+    )
+    return np.clip(imagenes, 0.0, 1.0).astype(np.float32), grupos_actuales, definicion
+
+
 def aplicar_pool_aleatorio_tensor(
     imagenes_uint8: np.ndarray,
     keypoints_crudos: np.ndarray,
@@ -339,31 +613,10 @@ def aplicar_pool_aleatorio_tensor(
     centro_px = (cx * max(1.0, float(width - 1)), cy * max(1.0, float(height - 1)))
 
     for tecnica in seleccionadas:
-        if tecnica == "rotacion_ligera":
-            angulo = float(rng_np.uniform(-config.angulo_max_grados, config.angulo_max_grados))
-            matriz = cv2.getRotationMatrix2D(centro_px, angulo, 1.0).astype(np.float32)
-            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
-        elif tecnica == "traslacion":
-            dx = float(rng_np.uniform(-config.max_px_x, config.max_px_x))
-            dy = float(rng_np.uniform(-config.max_px_y, config.max_px_y))
-            matriz = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
-            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
-        elif tecnica == "escala":
-            factor = float(rng_np.uniform(config.escala_min, config.escala_max))
-            matriz = cv2.getRotationMatrix2D(centro_px, 0.0, factor).astype(np.float32)
-            imagenes, kp_actuales = _aplicar_afin_tensor(imagenes, kp_actuales, matriz)
-        elif tecnica == "ruido_gaussiano":
-            imagenes, kp_actuales = _aplicar_ruido_gaussiano_tensor(
-                imagenes,
-                kp_actuales,
-                rng_np,
-                config.ruido_imagen_sigma_max,
-                config.ruido_keypoints_sigma_max,
-            )
-        elif tecnica == "cambio_contraste":
-            imagenes = _aplicar_cambio_contraste(
-                imagenes, rng_np, config.contraste_min, config.contraste_max
-            )
+        definicion = obtener_definicion_tecnica(tecnica)
+        imagenes, kp_actuales = definicion.aplicar_tensor(
+            imagenes, kp_actuales, config, rng_np, centro_px
+        )
 
     return np.clip(imagenes, 0.0, 1.0).astype(np.float32), kp_actuales, seleccionadas
 
@@ -402,30 +655,9 @@ def aplicar_pool_aleatorio(
     centro_px = (cx * max(1.0, float(width - 1)), cy * max(1.0, float(height - 1)))
 
     for tecnica in seleccionadas:
-        if tecnica == "rotacion_ligera":
-            angulo = float(rng_np.uniform(-config.angulo_max_grados, config.angulo_max_grados))
-            matriz = cv2.getRotationMatrix2D(centro_px, angulo, 1.0).astype(np.float32)
-            imagenes, grupos_actuales = _aplicar_afin(imagenes, grupos_actuales, matriz)
-        elif tecnica == "traslacion":
-            dx = float(rng_np.uniform(-config.max_px_x, config.max_px_x))
-            dy = float(rng_np.uniform(-config.max_px_y, config.max_px_y))
-            matriz = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
-            imagenes, grupos_actuales = _aplicar_afin(imagenes, grupos_actuales, matriz)
-        elif tecnica == "escala":
-            factor = float(rng_np.uniform(config.escala_min, config.escala_max))
-            matriz = cv2.getRotationMatrix2D(centro_px, 0.0, factor).astype(np.float32)
-            imagenes, grupos_actuales = _aplicar_afin(imagenes, grupos_actuales, matriz)
-        elif tecnica == "ruido_gaussiano":
-            imagenes, grupos_actuales = _aplicar_ruido_gaussiano(
-                imagenes,
-                grupos_actuales,
-                rng_np,
-                config.ruido_imagen_sigma_max,
-                config.ruido_keypoints_sigma_max,
-            )
-        elif tecnica == "cambio_contraste":
-            imagenes = _aplicar_cambio_contraste(
-                imagenes, rng_np, config.contraste_min, config.contraste_max
-            )
+        definicion = obtener_definicion_tecnica(tecnica)
+        imagenes, grupos_actuales = definicion.aplicar_grupos(
+            imagenes, grupos_actuales, config, rng_np, centro_px
+        )
 
     return np.clip(imagenes, 0.0, 1.0).astype(np.float32), grupos_actuales, seleccionadas

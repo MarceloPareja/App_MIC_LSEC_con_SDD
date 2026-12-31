@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "resumen_augmentation_tester.schema.json",
+  "title": "ResumenPruebaAumentacion",
+  "description": "Resumen estructurado de una ejecución del módulo augmentation_tester en 002-modelo-lstm.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_esquema",
+    "sample_id",
+    "modo_entrada",
+    "origen_frames",
+    "origen_keypoints",
+    "seed",
+    "image_size",
+    "frame_seleccionado",
+    "confianza_por_frame",
+    "ruta_frame_original",
+    "ruta_plot_original",
+    "variantes",
+    "advertencias",
+    "duracion_seg"
+  ],
+  "properties": {
+    "version_esquema": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modo_entrada": {
+      "type": "string",
+      "enum": ["directo", "catalogo"]
+    },
+    "origen_frames": {
+      "type": "string",
+      "minLength": 1
+    },
+    "origen_keypoints": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "image_size": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 32
+      }
+    },
+    "frame_seleccionado": {
+      "$ref": "#/$defs/EvaluacionConfianzaFrame"
+    },
+    "confianza_por_frame": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/EvaluacionConfianzaFrame"
+      }
+    },
+    "ruta_frame_original": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ruta_plot_original": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variantes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ResultadoVariante"
+      }
+    },
+    "advertencias": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "duracion_seg": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "EvaluacionConfianzaFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_index",
+        "puntaje_confianza",
+        "puntos_validos_en_cuadro",
+        "puntos_fuera_de_cuadro",
+        "total_puntos_esperados"
+      ],
+      "properties": {
+        "frame_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "puntaje_confianza": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "puntos_validos_en_cuadro": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 83
+        },
+        "puntos_fuera_de_cuadro": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_puntos_esperados": {
+          "type": "integer",
+          "const": 83
+        }
+      }
+    },
+    "ResultadoVariante": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tecnica",
+        "alcance",
+        "modifico_imagen",
+        "modifico_keypoints",
+        "sub_semilla",
+        "ruta_frame",
+        "ruta_plot_keypoints",
+        "keypoints_en_cuadro",
+        "keypoints_fuera_de_cuadro"
+      ],
+      "properties": {
+        "tecnica": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alcance": {
+          "type": "string",
+          "enum": ["imagen_y_keypoints", "solo_imagen", "solo_keypoints"]
+        },
+        "modifico_imagen": {
+          "type": "boolean"
+        },
+        "modifico_keypoints": {
+          "type": "boolean"
+        },
+        "sub_semilla": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ruta_frame": {
+          "type": ["string", "null"]
+        },
+        "ruta_plot_keypoints": {
+          "type": ["string", "null"]
+        },
+        "keypoints_en_cuadro": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "keypoints_fuera_de_cuadro": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

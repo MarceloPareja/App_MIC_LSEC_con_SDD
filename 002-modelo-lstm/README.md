@@ -61,6 +61,20 @@ python -m modelo_lstm export-tflite --model artifacts/<run>/best_model.keras --o
 # Inferencia (.keras o .tflite) y validación de glosario
 python -m modelo_lstm predict --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json --sample <carpeta-muestra>
 python -m modelo_lstm validate-glossary --model artifacts/<run>/best_model.keras --glossary artifacts/<run>/glosario.json
+
+# Probador visual de aumentación on-the-fly (modo directo o modo catálogo)
+python -m modelo_lstm augmentation-tester --frames-dir ../dataset_out/<subset>/<clase>/<variante>/frames --keypoints ../dataset_out/<subset>/<clase>/<variante>/keypoints.json --seed 42
+python -m modelo_lstm.augmentation_tester --dataset-root ../dataset_out --sample-id <sample_id> --config configs/train.json --seed 42
 ```
 
-Ver [docs/arquitectura_modelo.md](docs/arquitectura_modelo.md) y `specs/013-bistream-mobilenet-lstm/quickstart.md` para detalles de arquitectura y escenarios de validación.
+## Probador visual de aumentación (`augmentation_tester`)
+
+- Selecciona automáticamente el frame con mayor confianza promedio sobre los **83 puntos LSEC** (`pose`, `face`, `left_hand`, `right_hand`, desempate por menor índice) y lo preprocesa al mismo formato del entrenamiento (`224×224` escala de grises).
+- Consume exactamente las mismas transformaciones registradas en `modelo_lstm.aumentacion.REGISTRO_TECNICAS`:
+  - `imagen_y_keypoints` (`rotacion_ligera`, `traslacion`, `escala`, `ruido_gaussiano`): guarda `<tecnica>_frame.png` y `<tecnica>_comparacion.png` (lado a lado: frame aumentado + keypoints sobre fondo blanco).
+  - `solo_imagen` (`cambio_contraste`): guarda únicamente `<tecnica>_frame.png` (**sin** gráfico de keypoints).
+  - `solo_keypoints` (futuras técnicas): guarda `<tecnica>_keypoints.png` sobre fondo blanco sin frame.
+- Para incorporar una transformación nueva, basta registrarla una única vez mediante `registrar_tecnica(DefinicionTecnica(...))` en `src/modelo_lstm/aumentacion.py`; tanto el entrenamiento *on-the-fly* como `augmentation_tester` la consumirán automáticamente.
+- Las salidas se escriben por defecto en `out/augmentation_tester/<sample_id>/` (ignorado por Git) junto con `resumen_aumentacion.json`.
+
+Ver [docs/arquitectura_modelo.md](docs/arquitectura_modelo.md), `specs/013-bistream-mobilenet-lstm/quickstart.md` y `specs/014-augmentation-tester/quickstart.md` para detalles de arquitectura y escenarios de validación.

@@ -209,6 +209,14 @@ def _build_parser() -> argparse.ArgumentParser:
     validate.add_argument("--model", required=True)
     validate.add_argument("--glossary", required=True)
 
+    aug_test = subparsers.add_parser(
+        "augmentation-tester",
+        help="Genera variantes aumentadas y plots de keypoints sobre el mejor frame de un video.",
+    )
+    from .augmentation_tester import agregar_argumentos_cli
+
+    agregar_argumentos_cli(aug_test)
+
     return parser
 
 
@@ -309,6 +317,37 @@ def _cmd_validate_glossary(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_augmentation_tester(args: argparse.Namespace) -> int:
+    from .augmentation_tester import construir_config_desde_args, ejecutar_prueba_aumentacion
+
+    config = construir_config_desde_args(args)
+    resumen = ejecutar_prueba_aumentacion(config)
+    output_dir = (
+        Path(config.output_dir)
+        if config.output_dir is not None
+        else Path("out") / "augmentation_tester" / resumen.sample_id
+    )
+    print(
+        json.dumps(
+            {
+                "sample_id": resumen.sample_id,
+                "frame_seleccionado": resumen.frame_seleccionado.frame_index,
+                "puntaje_confianza": resumen.frame_seleccionado.puntaje_confianza,
+                "output_dir": str(output_dir),
+                "resumen_path": str(output_dir / "resumen_aumentacion.json"),
+                "variantes": len(resumen.variantes),
+                "plots_keypoints": sum(
+                    1 for v in resumen.variantes if v.ruta_plot_keypoints is not None
+                ),
+                "duracion_seg": resumen.duracion_seg,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = _build_parser()
@@ -320,6 +359,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "predict": _cmd_predict,
         "export-tflite": _cmd_export_tflite,
         "validate-glossary": _cmd_validate_glossary,
+        "augmentation-tester": _cmd_augmentation_tester,
     }
     try:
         return handlers[args.command](args)

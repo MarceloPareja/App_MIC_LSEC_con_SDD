@@ -51,13 +51,20 @@ class ConfiguracionAumentacion(_Base):
         normalizadas = [str(item).strip() for item in value if str(item).strip()]
         if len(normalizadas) != len(set(normalizadas)):
             raise ValueError("Las técnicas de aumentación no pueden repetirse")
+        permitidas_dinamicas: set[str] = set(TECNICAS_PERMITIDAS)
+        try:
+            from . import aumentacion as _mod_aumentacion
+
+            permitidas_dinamicas.update(_mod_aumentacion.REGISTRO_TECNICAS.keys())
+        except Exception:
+            pass
         for tecnica in normalizadas:
             if tecnica in TECNICAS_PROHIBIDAS:
                 raise ValueError(
                     f"La técnica '{tecnica}' está excluida del pool de aumentación"
                 )
-            if tecnica not in TECNICAS_PERMITIDAS:
-                permitidas = ", ".join(TECNICAS_PERMITIDAS)
+            if tecnica not in permitidas_dinamicas:
+                permitidas = ", ".join(sorted(permitidas_dinamicas))
                 raise ValueError(
                     f"Técnica de aumentación no admitida: '{tecnica}'. Permitidas: {permitidas}"
                 )

@@ -8,3 +8,42 @@ import os
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 
 __version__ = "0.1.0"
+
+from .aumentacion import (  # noqa: E402
+    REGISTRO_TECNICAS,
+    AlcanceTecnica,
+    DefinicionTecnica,
+    aplicar_tecnica,
+    listar_tecnicas_registradas,
+    obtener_definicion_tecnica,
+    registrar_tecnica,
+)
+from .augmentation_tester import (  # noqa: E402
+    ConfiguracionPruebaAumentacion,
+    EvaluacionConfianzaFrame,
+    ResultadoVariante,
+    ResumenPruebaAumentacion,
+    calcular_confianza_frame,
+    cargar_muestra_entrada,
+    ejecutar_prueba_aumentacion,
+    seleccionar_mejor_frame,
+)
+
+__all__ = [
+    "__version__",
+    "AlcanceTecnica",
+    "DefinicionTecnica",
+    "REGISTRO_TECNICAS",
+    "aplicar_tecnica",
+    "listar_tecnicas_registradas",
+    "obtener_definicion_tecnica",
+    "registrar_tecnica",
+    "ConfiguracionPruebaAumentacion",
+    "EvaluacionConfianzaFrame",
+    "ResultadoVariante",
+    "ResumenPruebaAumentacion",
+    "calcular_confianza_frame",
+    "cargar_muestra_entrada",
+    "ejecutar_prueba_aumentacion",
+    "seleccionar_mejor_frame",
+]

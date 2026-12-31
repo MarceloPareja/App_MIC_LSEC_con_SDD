@@ -127,3 +127,53 @@ def test_train_cli_bistream_y_export_flags(tmp_path: Path, capsys) -> None:
         ]
     )
     assert code_missing == EXIT_INVALID
+
+
+def test_cli_augmentation_tester_catalogo_y_errores(tmp_path: Path, capsys) -> None:
+    from conftest import create_dataset_out_fixture
+    from modelo_lstm.config import DatasetConfig
+    from modelo_lstm.dataset import discover_samples
+
+    root = create_dataset_out_fixture(tmp_path / "dataset_out", include_failed=False)
+    config_path = _write_config(tmp_path, root)
+    muestra = discover_samples(DatasetConfig(dataset_root=root, variant="all")).samples[0]
+    out_dir = tmp_path / "out_aug_cli"
+
+    code = main(
+        [
+            "augmentation-tester",
+            "--dataset-root",
+            str(root),
+            "--sample-id",
+            muestra.sample_id,
+            "--config",
+            str(config_path),
+            "--output-dir",
+            str(out_dir),
+            "--seed",
+            "11",
+            "--image-size",
+            "64",
+            "--tecnicas",
+            "rotacion_ligera,cambio_contraste",
+        ]
+    )
+    assert code == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["sample_id"] == muestra.sample_id
+    assert (out_dir / "rotacion_ligera_comparacion.png").is_file()
+    assert (out_dir / "cambio_contraste_frame.png").is_file()
+    assert not (out_dir / "cambio_contraste_comparacion.png").exists()
+    assert (out_dir / "resumen_aumentacion.json").is_file()
+
+    code_err = main(
+        [
+            "augmentation-tester",
+            "--dataset-root",
+            str(root),
+            "--sample-id",
+            "inexistente_000",
+        ]
+    )
+    assert code_err == EXIT_INVALID
+    assert "Error" in capsys.readouterr().err
