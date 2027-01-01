@@ -176,7 +176,7 @@ def test_train_config_repo_default_json_valido() -> None:
     repo_cfg = Path(__file__).resolve().parents[1] / "configs" / "train.json"
     cfg = TrainConfig.from_file(repo_cfg)
     assert cfg.image_size == (224, 224)
-    assert cfg.batch_size == 4
+    assert cfg.batch_size == 8
     assert cfg.modelo.backbone_weights == "imagenet"
     assert cfg.keypoints.forward_fill is True
     assert cfg.keypoints.umbral_confianza == pytest.approx(0.20)

@@ -113,3 +113,69 @@ def test_reproducibilidad_misma_semilla_en_kfold(tmp_path: Path) -> None:
     pliegues_b = json.loads((Path(res_b["run_dir"]) / "pliegues.json").read_text(encoding="utf-8"))
     assert pliegues_a["pliegues"] == pliegues_b["pliegues"]
     assert abs(res_a["oof_macro_f1"] - res_b["oof_macro_f1"]) < 0.01
+
+
+def test_class_weight_se_desactiva_cuando_aumentacion_esta_activa(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    from modelo_lstm.dataset import SampleRecord
+    from modelo_lstm.train import _resolver_class_weights
+
+    muestras = [
+        SampleRecord(
+            sample_id="s1",
+            source_sample_id="s1",
+            subset="lexical_level",
+            variant="uniform",
+            class_label="a",
+            class_slug="a",
+            frames_dir=tmp_path,
+            keypoints_path=tmp_path / "k.json",
+        ),
+        SampleRecord(
+            sample_id="s2",
+            source_sample_id="s2",
+            subset="lexical_level",
+            variant="uniform",
+            class_label="b",
+            class_slug="b",
+            frames_dir=tmp_path,
+            keypoints_path=tmp_path / "k.json",
+        ),
+        SampleRecord(
+            sample_id="s3",
+            source_sample_id="s3",
+            subset="lexical_level",
+            variant="uniform",
+            class_label="b",
+            class_slug="b",
+            frames_dir=tmp_path,
+            keypoints_path=tmp_path / "k.json",
+        ),
+    ]
+    class_to_index = {"a": 0, "b": 1}
+
+    cfg_con_aug = TrainConfig(
+        dataset_root=tmp_path,
+        class_weight=True,
+        aumentacion=ConfiguracionAumentacion(activa=True, objetivo_por_clase=4),
+    )
+    with caplog.at_level("WARNING"):
+        assert _resolver_class_weights(muestras, class_to_index, cfg_con_aug) is None
+    assert "Se desactiva class_weight" in caplog.text
+
+    cfg_sin_aug = TrainConfig(
+        dataset_root=tmp_path,
+        class_weight=True,
+        aumentacion=ConfiguracionAumentacion(activa=False),
+    )
+    pesos = _resolver_class_weights(muestras, class_to_index, cfg_sin_aug)
+    assert pesos is not None
+    assert pesos[0] > pesos[1]
+
+    cfg_sin_cw = TrainConfig(
+        dataset_root=tmp_path,
+        class_weight=False,
+        aumentacion=ConfiguracionAumentacion(activa=False),
+    )
+    assert _resolver_class_weights(muestras, class_to_index, cfg_sin_cw) is None

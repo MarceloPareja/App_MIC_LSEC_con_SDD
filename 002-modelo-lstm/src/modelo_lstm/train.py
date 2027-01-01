@@ -132,6 +132,25 @@ def _class_weights(
     }
 
 
+def _resolver_class_weights(
+    samples: Iterable[SampleRecord],
+    class_to_index: dict[str, int],
+    config: TrainConfig,
+) -> dict[int, float] | None:
+    """Calcula pesos por clase solo si están activos y no hay aumentación balanceada."""
+    if not config.class_weight:
+        return None
+    if config.aumentacion.activa:
+        logger.warning(
+            "Se desactiva class_weight porque aumentacion.activa=True ya balancea "
+            "las clases por época (objetivo_por_clase=%d); mantener ambos genera "
+            "doble ponderación en clases minoritarias.",
+            config.aumentacion.objetivo_por_clase,
+        )
+        return None
+    return _class_weights(samples, class_to_index)
+
+
 def make_dataset(
     samples: list[SampleRecord],
     config: TrainConfig,
@@ -258,7 +277,7 @@ def _write_run_config(path: Path, config: TrainConfig, run_id: str) -> None:
         "batch_size": config.batch_size,
         "epochs": config.epochs,
         "learning_rate": config.learning_rate,
-        "class_weight": config.class_weight,
+        "class_weight": bool(config.class_weight and not config.aumentacion.activa),
         "glossary_snapshots": config.glossary_snapshots,
         "k_folds": config.k_folds,
         "min_videos_por_clase": config.min_videos_por_clase,
@@ -678,7 +697,7 @@ def train(config: TrainConfig, dry_run: bool = False) -> dict:
             learning_rate=config.learning_rate,
             modelo_config=config.modelo,
         )
-        weights = _class_weights(train_samples, class_to_index) if config.class_weight else None
+        weights = _resolver_class_weights(train_samples, class_to_index, config)
 
         val_callback = _crear_callback_validacion_unica(
             val_samples,
