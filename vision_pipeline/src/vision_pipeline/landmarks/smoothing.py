@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .schema import Landmark, Landmarks
+
+if TYPE_CHECKING:
+    from ..geometry import Transform
 
 
 class LandmarkSmoother:
@@ -17,6 +22,19 @@ class LandmarkSmoother:
             raise ValueError("smoothing debe estar en [0, 1)")
         self.alpha = alpha
         self._previous: dict[str, tuple[float, float, float, float]] = {}
+
+    def reproyectar(self, origen: Transform, destino: Transform) -> None:
+        """Expresa el estado anterior en las coordenadas del recorte actual."""
+        if origen == destino:
+            return
+        escala_origen = origen.resized_size[0] / origen.crop[2] / origen.output_size[0]
+        escala_destino = destino.resized_size[0] / destino.crop[2] / destino.output_size[0]
+        for nombre, (x, y, z, visibilidad) in self._previous.items():
+            x_origen, y_origen = origen.normalized_to_source(x, y)
+            x_nuevo, y_nuevo = destino.source_to_normalized(x_origen, y_origen)
+            self._previous[nombre] = (
+                x_nuevo, y_nuevo, z * escala_destino / escala_origen, visibilidad
+            )
 
     def apply(self, groups: Landmarks) -> Landmarks:
         if self.alpha <= 0:

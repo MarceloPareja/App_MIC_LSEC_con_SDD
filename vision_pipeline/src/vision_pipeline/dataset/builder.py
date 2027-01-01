@@ -213,6 +213,7 @@ class DatasetBuilder:
             group_coverage_by_group = dict(analysis.group_coverage_by_group)
             # Liberar buffers de imágenes acondicionadas tras exportar la muestra.
             analysis.conditioned_frames.clear()
+            latencia_ms = (time.perf_counter() - inicio_muestra) * 1000.0
             return {
                 "entries": sample_entries,
                 "skipped": False,

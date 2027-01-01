@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from vision_pipeline.config import FilterConfig, SourceConfig
+from vision_pipeline.config import CropConfig, FilterConfig, SourceConfig
 from vision_pipeline.dataset.config import load_dataset_config
 from vision_pipeline.render import load_skeleton_config
 
@@ -15,8 +15,38 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 def test_load_dataset_config_compartida() -> None:
     config = load_dataset_config(PROJECT_ROOT / "config" / "dataset.json")
     assert config.crop.output_size == (640, 640)
+    assert config.crop.vertical_pad_max_px == 30
+    assert config.landmarks.analysis_size == (480, 480)
     assert config.landmarks.model == "holistic"
     assert config.filters[0].name == "gaussian"
+
+
+def test_crop_config_vertical_pad_max_px_validacion() -> None:
+    por_defecto = CropConfig()
+    assert por_defecto.vertical_pad_max_px == 30
+    cero = CropConfig(vertical_pad_max_px=0)
+    assert cero.vertical_pad_max_px == 0
+    with pytest.raises(ValidationError):
+        CropConfig(vertical_pad_max_px=-1)
+
+
+def test_dataset_config_analysis_size_predeterminado_480() -> None:
+    from vision_pipeline.dataset.config import DatasetConfig
+
+    omitido = DatasetConfig()
+    assert omitido.landmarks.analysis_size == (480, 480)
+    assert omitido.landmarks.model == "holistic"
+
+    parcial = DatasetConfig.model_validate(
+        {"landmarks": {"model": "holistic", "smoothing": 0.25}}
+    )
+    assert parcial.landmarks.analysis_size == (480, 480)
+    assert parcial.landmarks.smoothing == 0.25
+
+    explicito = DatasetConfig.model_validate(
+        {"landmarks": {"model": "holistic", "analysis_size": [320, 320]}}
+    )
+    assert explicito.landmarks.analysis_size == (320, 320)
 
 
 def test_filter_extra_params() -> None:

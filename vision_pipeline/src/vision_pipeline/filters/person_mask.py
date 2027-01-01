@@ -26,6 +26,10 @@ class MaskProvider(ABC):
         self.config = config
         self._previous: np.ndarray | None = None
 
+    def reiniciar_suavizado(self) -> None:
+        """Descarta una máscara anterior expresada en otro encuadre."""
+        self._previous = None
+
     def get(
         self,
         frame_bgr: np.ndarray,

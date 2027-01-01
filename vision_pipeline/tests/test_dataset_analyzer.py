@@ -349,3 +349,128 @@ def test_analyzer_consume_clips_del_conjunto_de_aceptacion(
         assert result.transforms
         assert len(result.transforms) == 3
 
+
+def test_analyzer_16x9_semilla_cuadro_0_filtra_post_encuadre_y_analiza_480(
+    tmp_path: Path,
+) -> None:
+    video = tmp_path / "clip_16x9.mp4"
+    writer = cv2.VideoWriter(
+        str(video), cv2.VideoWriter_fourcc(*"mp4v"), 15.0, (320, 180)
+    )
+    for _ in range(3):
+        # Cuadro en color no gris (canal B != canal R) para verificar cuándo actúan los filtros
+        frame_bgr = np.zeros((180, 320, 3), dtype=np.uint8)
+        frame_bgr[:, :] = (200, 120, 40)
+        writer.write(frame_bgr)
+    writer.release()
+
+    class _RecordingLandmarker:
+        def __init__(self) -> None:
+            self.shapes: list[tuple[int, ...]] = []
+            self.es_gris: list[bool] = []
+
+        def detect(self, frame: np.ndarray, timestamp_ms: float) -> Landmarks:
+            self.shapes.append(frame.shape)
+            diff_br = float(np.max(np.abs(frame[:, :, 0].astype(int) - frame[:, :, 2].astype(int))))
+            self.es_gris.append(diff_br == 0.0)
+            return {
+                "pose": [
+                    Landmark(name="nose", x=0.50, y=0.36, z=0.0, visibility=0.95),
+                    Landmark(name="left_shoulder", x=0.43, y=0.48, z=0.0, visibility=0.95),
+                    Landmark(name="right_shoulder", x=0.57, y=0.48, z=0.0, visibility=0.95),
+                    Landmark(name="right_wrist", x=0.63, y=0.52, z=0.0, visibility=0.90),
+                ],
+                "face": [],
+                "left_hand": [],
+                "right_hand": [
+                    Landmark(name="right_hand_0", x=0.64, y=0.52, z=0.0, visibility=0.90)
+                ],
+            }
+
+        def close(self) -> None:
+            pass
+
+    fake = _RecordingLandmarker()
+    config = DatasetConfig.model_validate(
+        {
+            "crop": {"output_size": [640, 640]},
+            "sampling": {"analysis_target_fps": 15},
+            "landmarks": {"model": "holistic", "analysis_size": [480, 480], "smoothing": 0.0},
+            "filters": [{"name": "grayscale", "enabled": True, "clip_limit": 2.0}],
+        }
+    )
+    analyzer = VideoAnalyzer(config, landmarker_factory=lambda _cfg: fake)
+    result = analyzer.analyze(_sample(video))
+
+    assert result.frames_processed == 3
+    # 1 detección semilla sobre RGB sin filtrar en cuadro 0 + 3 detecciones principales a 480x480 post-filtro
+    assert len(fake.shapes) == 4
+    assert all(shape == (480, 480, 3) for shape in fake.shapes)
+    assert fake.es_gris[0] is False  # Semilla sobre RGB original encuadrado a cuadro completo
+    assert all(fake.es_gris[1:])  # Detecciones principales después de aplicar filtros visuales
+
+    # Encuadre anatómico activo desde el cuadro 0 sin fallback inicial
+    assert result.framing_method == "adaptive_signer"
+    assert result.fallback_frames == 0
+    assert result.transforms[0]["mode"] == "adaptive_signer"
+    assert result.transforms[0]["crop_rect"][2] < 320
+    assert all(
+        t["pad"][0] == 0 or t["pad"][1] == 0 for t in result.transforms
+    )
+    # Puntos clave normalizados en [0, 1] respecto al lienzo encuadrado final
+    for pt in result.frames[0].groups["pose"]:
+        assert 0.0 <= pt.x <= 1.0 and 0.0 <= pt.y <= 1.0
+        assert pt.out_of_frame is False
+
+
+def test_analyzer_renueva_semilla_si_una_mano_sale_del_recorte(tmp_path: Path) -> None:
+    from vision_pipeline.config import CropConfig
+    from vision_pipeline.geometry import full_frame_transform
+
+    video = tmp_path / "movimiento.mp4"
+    escritor = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"mp4v"), 15, (320, 180))
+    try:
+        for indice in range(2):
+            cuadro = np.zeros((180, 320, 3), dtype=np.uint8)
+            if indice:
+                cuadro[60:120, 290:318] = 255
+            escritor.write(cuadro)
+    finally:
+        escritor.release()
+
+    class Detector:
+        def __init__(self):
+            self.llamadas = 0
+
+        def detect(self, cuadro, _tiempo):
+            self.llamadas += 1
+            transformacion = full_frame_transform((320, 180), CropConfig())
+
+            def punto(nombre, x, y):
+                nx, ny = transformacion.source_to_normalized(x, y)
+                return Landmark(nombre, nx, ny, visibility=0.95)
+
+            return {
+                "pose": [
+                    punto("left_shoulder", 0.43, 0.48),
+                    punto("right_shoulder", 0.57, 0.48),
+                    punto("nose", 0.50, 0.36),
+                    punto("right_wrist", 0.95 if self.llamadas >= 3 else 0.60, 0.5),
+                ]
+            }
+
+        def close(self):
+            pass
+
+    detector = Detector()
+    config = DatasetConfig.model_validate({
+        "crop": {"output_size": [64, 64]},
+        "sampling": {"analysis_target_fps": 15},
+        "landmarks": {"model": "holistic", "analysis_size": [48, 48], "smoothing": 0},
+        "filters": [],
+    })
+    resultado = VideoAnalyzer(config, landmarker_factory=lambda _: detector).analyze(_sample(video))
+    assert detector.llamadas == 4
+    x, _, ancho, _ = resultado.transforms[1]["crop_rect"]
+    assert x + ancho >= 304
+

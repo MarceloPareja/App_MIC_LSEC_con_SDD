@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import cv2
 import numpy as np
 
@@ -19,6 +21,7 @@ from ..geometry import (
     transform_from_crop,
     ventana_contiene_landmarks,
 )
+from ..landmarks.schema import Landmark
 from .config import DatasetConfig
 
 PROPORCIONES_OBJETIVO = {"16:9", "9:16"}
@@ -93,9 +96,14 @@ class AcondicionadorGeometria:
         else:
             self.proporcion = clasificar_proporcion(*self.visible_size)
         self.adaptativo = self.proporcion in PROPORCIONES_OBJETIVO
+        self._adaptive_crop_config = (
+            crop_config
+            if crop_config.letterbox
+            else crop_config.model_copy(update={"letterbox": True})
+        )
         if self.adaptativo:
             self.transform: Transform = full_frame_transform(
-                self.visible_size, crop_config
+                self.visible_size, self._adaptive_crop_config
             )
             self.mode = "full_frame_fallback"
             self._crop_center = (
@@ -109,17 +117,61 @@ class AcondicionadorGeometria:
         self.source_landmarks_frame: int | None = None
         self._landmarks: dict = {}
         self._landmarks_frame: int | None = None
+        self._landmarks_transform: Transform | None = None
+        self._ema_inicializado: bool = False
+        self._vista_anterior: np.ndarray | None = None
         self._fixed_record: tuple[
             tuple[int, int, int, int], str, int | None
         ] | None = None
 
+    @property
+    def ema_inicializado(self) -> bool:
+        """Indica si el encuadre adaptativo ya fue inicializado con referencias válidas."""
+
+        return self._ema_inicializado
+
+    def semilla_transform(self) -> Transform:
+        """Transformación de cuadro completo usada para la detección semilla."""
+
+        return full_frame_transform(self.visible_size, self._adaptive_crop_config)
+
+    def encuadrar_semilla(self, frame: np.ndarray) -> np.ndarray:
+        """Genera una vista RGB orientada a cuadro completo sin mutar estado ni filtrar."""
+
+        oriented = normalize_orientation(frame, self.rotation, mirror=self.mirror)
+        return self.semilla_transform().apply(oriented)
+
+    def detectar_movimiento_externo(self, frame: np.ndarray) -> bool:
+        """Detecta cambios relevantes fuera del recorte para renovar las referencias."""
+        orientado = normalize_orientation(frame, self.rotation, mirror=self.mirror)
+        reducido = cv2.resize(orientado, (160, 90), interpolation=cv2.INTER_AREA)
+        gris = cv2.cvtColor(reducido, cv2.COLOR_BGR2GRAY)
+        anterior = self._vista_anterior
+        self._vista_anterior = gris
+        if anterior is None or not self._ema_inicializado:
+            return False
+        x, y, ancho, alto = self.transform.crop
+        origen_ancho, origen_alto = self.visible_size
+        izquierda = max(0, int(x * 160 / origen_ancho) - 2)
+        derecha = min(160, int(np.ceil((x + ancho) * 160 / origen_ancho)) + 2)
+        arriba = max(0, int(y * 90 / origen_alto) - 2)
+        abajo = min(90, int(np.ceil((y + alto) * 90 / origen_alto)) + 2)
+        cambios = cv2.absdiff(gris, anterior) > 25
+        cambios[arriba:abajo, izquierda:derecha] = False
+        return int(np.count_nonzero(cambios)) >= 22
+
     def set_landmarks(
-        self, landmarks: dict, *, frame_index: int | None = None
+        self,
+        landmarks: dict,
+        *,
+        frame_index: int | None = None,
+        referencia_transform: Transform | None = None,
     ) -> None:
-        """Landmarks de referencia (frame analizado anterior) para máscara y encuadre."""
+        """Landmarks de referencia (semilla o cuadro previo) para máscara y encuadre."""
 
         self._landmarks = landmarks
         self._landmarks_frame = frame_index
+        self._landmarks_transform = referencia_transform
 
     def set_recorded_transform(
         self,
@@ -132,7 +184,9 @@ class AcondicionadorGeometria:
         self._fixed_record = (crop_rect, mode, source_landmarks_frame)
 
     def _reset_full_frame(self) -> None:
-        self.transform = full_frame_transform(self.visible_size, self.crop_config)
+        self.transform = full_frame_transform(
+            self.visible_size, self._adaptive_crop_config
+        )
         self.mode = "full_frame_fallback"
         self.source_landmarks_frame = None
         self._crop_center = (
@@ -141,55 +195,120 @@ class AcondicionadorGeometria:
         )
         self._crop_side = float(min(self.visible_size))
 
+    def _proyectar_ventana_suavizada(
+        self, cx: float, cy: float, lado: float
+    ) -> tuple[int, int, int, int]:
+        vis_w, vis_h = self.visible_size
+        lado_int = max(1, min(int(round(lado)), max(vis_w, vis_h)))
+        if vis_w >= vis_h:
+            if lado_int <= vis_h:
+                w_rect = h_rect = lado_int
+            elif lado_int <= vis_w:
+                w_rect, h_rect = lado_int, vis_h
+            else:
+                w_rect, h_rect = vis_w, vis_h
+        else:
+            if lado_int <= vis_w:
+                w_rect = h_rect = lado_int
+            elif lado_int <= vis_h:
+                w_rect, h_rect = vis_w, lado_int
+            else:
+                w_rect, h_rect = vis_w, vis_h
+        x_int = max(0, min(int(round(cx - w_rect / 2.0)), vis_w - w_rect))
+        y_int = max(0, min(int(round(cy - h_rect / 2.0)), vis_h - h_rect))
+        return (x_int, y_int, w_rect, h_rect)
+
+    @staticmethod
+    def _reproyectar_landmarks(
+        landmarks: dict, origen: Transform, destino: Transform
+    ) -> dict:
+        if not landmarks or origen == destino:
+            return landmarks
+        convertidos: dict = {}
+        for grupo, items in landmarks.items():
+            nuevos = []
+            for item in items:
+                if isinstance(item, Landmark):
+                    sx, sy = origen.normalized_to_source(item.x, item.y)
+                    dx, dy = destino.source_to_normalized(sx, sy)
+                    nuevos.append(replace(item, x=dx, y=dy))
+                elif isinstance(item, dict) and "x" in item and "y" in item:
+                    sx, sy = origen.normalized_to_source(
+                        float(item["x"]), float(item["y"])
+                    )
+                    dx, dy = destino.source_to_normalized(sx, sy)
+                    copia = dict(item)
+                    copia["x"], copia["y"] = dx, dy
+                    nuevos.append(copia)
+                else:
+                    nuevos.append(item)
+            convertidos[grupo] = nuevos
+        return convertidos
+
     def _update_adaptive_transform(self) -> None:
-        if not self._landmarks:
-            self._reset_full_frame()
-            return
-        rect = calcular_ventana_adaptable(
-            self.visible_size,
-            self._landmarks,
-            self.transform,
-            tamano_salida=self.crop_config.output_size,
-            margen=self.crop_config.adaptive_margin,
+        ref_transform = self._landmarks_transform or self.transform
+        rect = (
+            calcular_ventana_adaptable(
+                self.visible_size,
+                self._landmarks,
+                ref_transform,
+                tamano_salida=self.crop_config.output_size,
+                margen=self.crop_config.adaptive_margin,
+                max_relleno_vertical_px=self.crop_config.vertical_pad_max_px,
+            )
+            if self._landmarks
+            else None
         )
         if rect is None:
-            self._reset_full_frame()
+            if self._ema_inicializado:
+                # FR-008: Sostener el último encuadre suavizado válido en fallos intermedios.
+                self.mode = "adaptive_signer"
+            else:
+                self._reset_full_frame()
+            self._landmarks = self._reproyectar_landmarks(
+                self._landmarks, ref_transform, self.transform
+            )
+            self._landmarks_transform = None
             return
+
         x, y, width, height = rect
         centro_x = x + width / 2.0
         centro_y = y + height / 2.0
         lado = float(max(width, height))
-        alpha = self.crop_config.adaptive_smoothing
-        nuevo_cx = self._crop_center[0] + alpha * (centro_x - self._crop_center[0])
-        nuevo_cy = self._crop_center[1] + alpha * (centro_y - self._crop_center[1])
-        nuevo_lado = self._crop_side + alpha * (lado - self._crop_side)
-        max_lado = float(min(self.visible_size))
-        nuevo_lado = max(1.0, min(max_lado, nuevo_lado))
-        lado_int = max(1, int(round(nuevo_lado)))
-        if lado_int > max_lado:
-            lado_int = int(max_lado)
-        x_int = int(round(nuevo_cx - lado_int / 2.0))
-        y_int = int(round(nuevo_cy - lado_int / 2.0))
-        x_int = max(0, min(x_int, self.visible_size[0] - lado_int))
-        y_int = max(0, min(y_int, self.visible_size[1] - lado_int))
-        suavizado = (x_int, y_int, lado_int, lado_int)
-        if not ventana_contiene_landmarks(
-            self.visible_size,
-            self._landmarks,
-            self.transform,
-            suavizado,
-        ):
-            # Si el suavizado compromete la seguridad, se usa la ventana calculada.
+        if not self._ema_inicializado:
+            # FR-007 / FR-008: Inicialización directa en el primer cuadro válido (0 o k > 0).
             suavizado = (x, y, width, height)
-            lado_int = width
+            self._ema_inicializado = True
+        else:
+            alpha = self.crop_config.adaptive_smoothing
+            nuevo_cx = self._crop_center[0] + alpha * (centro_x - self._crop_center[0])
+            nuevo_cy = self._crop_center[1] + alpha * (centro_y - self._crop_center[1])
+            nuevo_lado = self._crop_side + alpha * (lado - self._crop_side)
+            suavizado = self._proyectar_ventana_suavizada(
+                nuevo_cx, nuevo_cy, nuevo_lado
+            )
+            if not ventana_contiene_landmarks(
+                self.visible_size,
+                self._landmarks,
+                ref_transform,
+                suavizado,
+            ):
+                # Si un movimiento rápido supera la ventana suavizada, usar la ventana objetivo.
+                suavizado = (x, y, width, height)
+
         self._crop_center = (
             suavizado[0] + suavizado[2] / 2.0,
             suavizado[1] + suavizado[3] / 2.0,
         )
-        self._crop_side = float(suavizado[2])
-        self.transform = transform_from_crop(
-            self.visible_size, suavizado, self.crop_config
+        self._crop_side = float(max(suavizado[2], suavizado[3]))
+        nuevo_transform = transform_from_crop(
+            self.visible_size, suavizado, self._adaptive_crop_config
         )
+        self._landmarks = self._reproyectar_landmarks(
+            self._landmarks, ref_transform, nuevo_transform
+        )
+        self._landmarks_transform = None
+        self.transform = nuevo_transform
         self.mode = "adaptive_signer"
         self.source_landmarks_frame = self._landmarks_frame
 
@@ -199,9 +318,19 @@ class AcondicionadorGeometria:
         frame = normalize_orientation(frame, self.rotation, mirror=self.mirror)
         if self._fixed_record is not None:
             crop_rect, mode, source_frame = self._fixed_record
-            self.transform = transform_from_crop(
-                self.visible_size, crop_rect, self.crop_config
+            ref_transform = self._landmarks_transform or self.transform
+            cfg_recorte = (
+                self._adaptive_crop_config
+                if mode in {"adaptive_signer", "full_frame_fallback"}
+                else self.crop_config
             )
+            self.transform = transform_from_crop(
+                self.visible_size, crop_rect, cfg_recorte
+            )
+            self._landmarks = self._reproyectar_landmarks(
+                self._landmarks, ref_transform, self.transform
+            )
+            self._landmarks_transform = None
             self.mode = mode
             self.source_landmarks_frame = source_frame
         elif self.adaptativo:
@@ -245,6 +374,7 @@ class VideoConditioner(AcondicionadorGeometria):
         self.mask_provider: MaskProvider = create_mask_provider(config.mask)
         self._mask: np.ndarray | None = None
         self._mask_index = -1
+        self._transformacion_mascara: Transform | None = None
 
     def setup(self) -> None:
         context = FilterContext(
@@ -258,9 +388,13 @@ class VideoConditioner(AcondicionadorGeometria):
     def _apply_filters(
         self, conditioned: np.ndarray, index: int, timestamp_ms: float
     ) -> np.ndarray:
+        cambio_recorte = self._transformacion_mascara != self.transform
+        if cambio_recorte:
+            self.mask_provider.reiniciar_suavizado()
         if (
             self._mask is None
             or self._mask_index < 0
+            or cambio_recorte
             or index - self._mask_index >= self.config.mask.every_n
         ):
             self._mask = self.mask_provider.get(
@@ -270,6 +404,7 @@ class VideoConditioner(AcondicionadorGeometria):
                 self.config.crop.output_size,
             )
             self._mask_index = index
+            self._transformacion_mascara = self.transform
 
         context = FilterContext(
             frame_index=index,

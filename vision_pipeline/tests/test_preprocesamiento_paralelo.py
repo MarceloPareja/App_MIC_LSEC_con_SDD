@@ -114,7 +114,7 @@ class _AnalizadorSinteticoPicklable:
                 left_hand = [
                     Keypoint3D(
                         id=0,
-                        name="wrist",
+                        name="left_hand_0",
                         x=round(0.25 + offset + idx * 0.004, 4),
                         y=0.65,
                         z=-0.03,

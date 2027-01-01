@@ -30,7 +30,7 @@
     "workers": null,
     "recursos": {
       "max_uso_cpu": 0.75,
-      "max_workers_auto": 8,
+      "max_workers_auto": 12,
       "ram_por_worker_mb": 768,
       "ram_libre_reserva_mb": 2048
     },

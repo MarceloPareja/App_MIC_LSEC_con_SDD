@@ -63,9 +63,9 @@ def test_cli_mediapipe_tester_video_devuelve_json_y_codigo_0(
     assert codigo == 0
     assert len(capturada) == 1
     salida = capsys.readouterr().out
-    # Separa el bloque JSON de la línea resumen final.
-    bloque_json = salida[: salida.rfind("}") + 1]
-    payload = json.loads(bloque_json)
+    # El resumen legible puede contener llaves en las rutas.
+    payload, fin_json = json.JSONDecoder().raw_decode(salida)
+    assert salida[fin_json:].strip().startswith("Mediapipe tester [video]")
     assert payload["modo"] == "video"
     assert payload["fotogramas_procesados"] == 12
     assert "Mediapipe tester [video]" in salida

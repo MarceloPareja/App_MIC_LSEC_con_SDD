@@ -42,6 +42,7 @@ class CropConfig(BaseModel):
     letterbox: bool = True
     adaptive_margin: float = 0.15
     adaptive_smoothing: float = 0.25
+    vertical_pad_max_px: int = 30
 
     @model_validator(mode="after")
     def _validate_crop(self) -> CropConfig:
@@ -58,6 +59,8 @@ class CropConfig(BaseModel):
             raise ValueError("crop.adaptive_margin debe estar en [0, 1]")
         if not 0.0 < self.adaptive_smoothing <= 1.0:
             raise ValueError("crop.adaptive_smoothing debe estar en (0, 1]")
+        if self.vertical_pad_max_px < 0:
+            raise ValueError("crop.vertical_pad_max_px debe ser >= 0")
         return self
 
 

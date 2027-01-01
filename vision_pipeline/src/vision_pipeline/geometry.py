@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+import math
 
 import cv2
 import numpy as np
@@ -176,6 +177,23 @@ class Transform:
             (crop_y + pixel_y / max(scale_y, 1e-9)) / source_height,
         )
 
+    def source_to_normalized(self, nx: float, ny: float) -> tuple[float, float]:
+        """Convierte coordenadas normalizadas del cuadro original al de salida."""
+
+        out_width, out_height = self.output_size
+        resized_width, resized_height = self.resized_size
+        pad_x, pad_y = self.pad
+        crop_x, crop_y, crop_width, crop_height = self.crop
+        source_width, source_height = self.source_size
+        scale_x = resized_width / max(crop_width, 1)
+        scale_y = resized_height / max(crop_height, 1)
+        pixel_x = (nx * source_width - crop_x) * scale_x
+        pixel_y = (ny * source_height - crop_y) * scale_y
+        return (
+            (pixel_x + pad_x) / max(out_width, 1),
+            (pixel_y + pad_y) / max(out_height, 1),
+        )
+
 
 def transform_from_crop(
     source_size: tuple[int, int],
@@ -239,6 +257,247 @@ def full_frame_transform(
     return transform_from_crop(source_size, crop, crop_config)
 
 
+_NOMBRES_HOMBRO_IZQUIERDO = frozenset({"left_shoulder", "hombro_izquierdo"})
+_NOMBRES_HOMBRO_DERECHO = frozenset({"right_shoulder", "hombro_derecho"})
+_NOMBRES_CABEZA = frozenset(
+    {
+        "nose",
+        "left_eye_inner",
+        "left_eye",
+        "left_eye_outer",
+        "right_eye_inner",
+        "right_eye",
+        "right_eye_outer",
+        "left_ear",
+        "right_ear",
+        "mouth_left",
+        "mouth_right",
+        "nariz",
+        "ojo_izquierdo",
+        "ojo_derecho",
+        "oreja_izquierda",
+        "oreja_derecha",
+    }
+)
+_NOMBRES_CADERA = frozenset(
+    {"left_hip", "right_hip", "cadera_izquierda", "cadera_derecha"}
+)
+_NOMBRES_CODO_IZQUIERDO = frozenset({"left_elbow", "codo_izquierdo"})
+_NOMBRES_CODO_DERECHO = frozenset({"right_elbow", "codo_derecho"})
+_NOMBRES_MUNECA_IZQUIERDA = frozenset({"left_wrist", "muneca_izquierda"})
+_NOMBRES_MUNECA_DERECHA = frozenset({"right_wrist", "muneca_derecha"})
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenciaAnatomicaTrenSuperior:
+    """Referencias anatómicas del tren superior en píxeles del cuadro visible."""
+
+    hombro_izquierdo: tuple[float, float]
+    hombro_derecho: tuple[float, float]
+    ancho_hombros: float
+    centro_hombros: tuple[float, float]
+    y_cabeza_superior: float
+    y_cadera_inferior: float
+    alcance_horizontal: float
+    puntos_criticos: tuple[tuple[float, float], ...]
+
+
+def _nombre_punto(punto: object) -> str:
+    if isinstance(punto, dict):
+        valor = punto.get("name", "")
+    else:
+        valor = getattr(punto, "name", "")
+    return str(valor or "")
+
+
+def _punto_normalizado_valido(
+    punto: object,
+    confianza_minima: float,
+) -> tuple[float, float] | None:
+    if bool(_valor_punto(punto, "out_of_frame", 0.0) or 0.0):
+        return None
+    x = _valor_punto(punto, "x")
+    y = _valor_punto(punto, "y")
+    if x is None or y is None:
+        return None
+    if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
+        return None
+    visibilidad = _valor_punto(punto, "visibility", 1.0)
+    presencia = _valor_punto(punto, "presence")
+    if visibilidad is not None and visibilidad < confianza_minima:
+        return None
+    if presencia is not None and presencia < confianza_minima:
+        return None
+    return (x, y)
+
+
+def extraer_referencias_tren_superior(
+    source_size: tuple[int, int],
+    landmarks: dict,
+    transform: Transform,
+    *,
+    margen: float = 0.15,
+    confianza_minima: float = 0.5,
+) -> ReferenciaAnatomicaTrenSuperior | None:
+    """Extrae referencias del tren superior exigiendo ambos hombros visibles (FR-002)."""
+
+    source_width, source_height = source_size
+    if source_width <= 0 or source_height <= 0:
+        return None
+    pose = landmarks.get("pose") or []
+    if not pose:
+        return None
+
+    def a_origen(punto_norm: tuple[float, float]) -> tuple[float, float]:
+        nx, ny = transform.normalized_to_source(punto_norm[0], punto_norm[1])
+        return nx * source_width, ny * source_height
+
+    def dentro_origen(px: float, py: float) -> bool:
+        return -1e-3 <= px <= source_width + 1e-3 and -1e-3 <= py <= source_height + 1e-3
+
+    hombro_izq: tuple[float, float] | None = None
+    hombro_der: tuple[float, float] | None = None
+    cabeza_pts: list[tuple[float, float]] = []
+    cadera_pts: list[tuple[float, float]] = []
+    codo_izq: tuple[float, float] | None = None
+    codo_der: tuple[float, float] | None = None
+    muneca_izq: tuple[float, float] | None = None
+    muneca_der: tuple[float, float] | None = None
+
+    for item in pose:
+        coords = _punto_normalizado_valido(item, confianza_minima)
+        if coords is None:
+            continue
+        px, py = a_origen(coords)
+        if not dentro_origen(px, py):
+            continue
+        px = min(max(0.0, px), float(source_width))
+        py = min(max(0.0, py), float(source_height))
+        nombre = _nombre_punto(item)
+        if nombre in _NOMBRES_HOMBRO_IZQUIERDO:
+            hombro_izq = (px, py)
+        elif nombre in _NOMBRES_HOMBRO_DERECHO:
+            hombro_der = (px, py)
+        elif nombre in _NOMBRES_CABEZA:
+            cabeza_pts.append((px, py))
+        elif nombre in _NOMBRES_CADERA:
+            cadera_pts.append((px, py))
+        elif nombre in _NOMBRES_CODO_IZQUIERDO:
+            codo_izq = (px, py)
+        elif nombre in _NOMBRES_CODO_DERECHO:
+            codo_der = (px, py)
+        elif nombre in _NOMBRES_MUNECA_IZQUIERDA:
+            muneca_izq = (px, py)
+        elif nombre in _NOMBRES_MUNECA_DERECHA:
+            muneca_der = (px, py)
+
+    if hombro_izq is None or hombro_der is None:
+        return None
+    ancho_hombros = math.hypot(
+        hombro_der[0] - hombro_izq[0], hombro_der[1] - hombro_izq[1]
+    )
+    if ancho_hombros <= 1.0:
+        return None
+
+    cx = (hombro_izq[0] + hombro_der[0]) / 2.0
+    cy = (hombro_izq[1] + hombro_der[1]) / 2.0
+
+    confianza_mano = min(confianza_minima, 0.3)
+    manos_pts: list[tuple[float, float]] = []
+    for grupo_mano in ("left_hand", "right_hand"):
+        for item in landmarks.get(grupo_mano) or []:
+            coords = _punto_normalizado_valido(item, confianza_mano)
+            if coords is None:
+                continue
+            px, py = a_origen(coords)
+            if dentro_origen(px, py):
+                manos_pts.append(
+                    (
+                        min(max(0.0, px), float(source_width)),
+                        min(max(0.0, py), float(source_height)),
+                    )
+                )
+
+    for item in landmarks.get("face") or []:
+        coords = _punto_normalizado_valido(item, confianza_minima)
+        if coords is None:
+            continue
+        px, py = a_origen(coords)
+        if dentro_origen(px, py):
+            cabeza_pts.append(
+                (
+                    min(max(0.0, px), float(source_width)),
+                    min(max(0.0, py), float(source_height)),
+                )
+            )
+
+    puntos_criticos: list[tuple[float, float]] = [hombro_izq, hombro_der]
+    puntos_criticos.extend(cabeza_pts)
+    if muneca_izq is not None:
+        puntos_criticos.append(muneca_izq)
+    if muneca_der is not None:
+        puntos_criticos.append(muneca_der)
+    puntos_criticos.extend(manos_pts)
+
+    margen_eff = max(0.0, margen)
+    holgura_mano = max(margen_eff, 0.12) * ancho_hombros
+
+    if cabeza_pts:
+        min_y_cabeza = min(py for _, py in cabeza_pts)
+        y_cabeza_superior = min(
+            min_y_cabeza - (0.75 + margen_eff) * ancho_hombros,
+            cy - 1.15 * ancho_hombros,
+        )
+    else:
+        y_cabeza_superior = cy - (1.25 + margen_eff) * ancho_hombros
+
+    if cadera_pts:
+        max_y_cadera = max(py for _, py in cadera_pts)
+        y_cadera_inferior = max_y_cadera + (0.45 + 0.5 * margen_eff) * ancho_hombros
+    else:
+        y_cadera_inferior = cy + 1.50 * ancho_hombros
+
+    extremidades_y = [
+        py
+        for _, py in ([p for p in (muneca_izq, muneca_der) if p is not None] + manos_pts)
+    ]
+    if extremidades_y:
+        y_cabeza_superior = min(y_cabeza_superior, min(extremidades_y) - holgura_mano)
+        y_cadera_inferior = max(y_cadera_inferior, max(extremidades_y) + holgura_mano)
+
+    longitud_brazo = 1.40 * ancho_hombros
+    for hombro, codo, muneca in (
+        (hombro_izq, codo_izq, muneca_izq),
+        (hombro_der, codo_der, muneca_der),
+    ):
+        if codo is not None and muneca is not None:
+            seg = math.hypot(codo[0] - hombro[0], codo[1] - hombro[1]) + math.hypot(
+                muneca[0] - codo[0], muneca[1] - codo[1]
+            )
+            longitud_brazo = max(longitud_brazo, min(seg, 2.20 * ancho_hombros))
+        elif muneca is not None:
+            seg = math.hypot(muneca[0] - hombro[0], muneca[1] - hombro[1])
+            longitud_brazo = max(longitud_brazo, min(seg, 2.20 * ancho_hombros))
+        elif codo is not None:
+            seg = 1.85 * math.hypot(codo[0] - hombro[0], codo[1] - hombro[1])
+            longitud_brazo = max(longitud_brazo, min(seg, 2.00 * ancho_hombros))
+
+    alcance_base = 0.25 * ancho_hombros + longitud_brazo
+    alcance_observado = max(abs(px - cx) for px, _ in puntos_criticos) + holgura_mano
+    alcance_horizontal = max(alcance_base, alcance_observado)
+
+    return ReferenciaAnatomicaTrenSuperior(
+        hombro_izquierdo=hombro_izq,
+        hombro_derecho=hombro_der,
+        ancho_hombros=ancho_hombros,
+        centro_hombros=(cx, cy),
+        y_cabeza_superior=y_cabeza_superior,
+        y_cadera_inferior=y_cadera_inferior,
+        alcance_horizontal=alcance_horizontal,
+        puntos_criticos=tuple(puntos_criticos),
+    )
+
+
 def _valor_punto(punto: object, campo: str, defecto: float | None = None) -> float | None:
     if isinstance(punto, dict):
         valor = punto.get(campo, defecto)
@@ -247,45 +506,6 @@ def _valor_punto(punto: object, campo: str, defecto: float | None = None) -> flo
     if valor is None:
         return None
     return float(valor)
-
-
-def _puntos_fiables(
-    landmarks: dict,
-    confianza_minima: float,
-) -> tuple[list[tuple[float, float]], list[tuple[float, float]]] | None:
-    """Devuelve (todos los puntos, solo manos) en coordenadas normalizadas de salida."""
-
-    pose = landmarks.get("pose") or []
-    mano_izquierda = landmarks.get("left_hand") or []
-    mano_derecha = landmarks.get("right_hand") or []
-    if not pose or not mano_izquierda or not mano_derecha:
-        return None
-    todos: list[tuple[float, float]] = []
-    manos: list[tuple[float, float]] = []
-    for grupo, items in (
-        ("pose", pose),
-        ("left_hand", mano_izquierda),
-        ("right_hand", mano_derecha),
-    ):
-        for punto in items:
-            if bool(_valor_punto(punto, "out_of_frame", 0.0) or 0.0):
-                return None
-            x = _valor_punto(punto, "x")
-            y = _valor_punto(punto, "y")
-            if x is None or y is None:
-                return None
-            if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
-                return None
-            visibilidad = _valor_punto(punto, "visibility", 1.0)
-            presencia = _valor_punto(punto, "presence")
-            if visibilidad is not None and visibilidad < confianza_minima:
-                return None
-            if presencia is not None and presencia < confianza_minima:
-                return None
-            todos.append((x, y))
-            if grupo in {"left_hand", "right_hand"}:
-                manos.append((x, y))
-    return todos, manos
 
 
 def ventana_contiene_landmarks(
@@ -297,21 +517,23 @@ def ventana_contiene_landmarks(
     margen: float = 0.0,
     confianza_minima: float = 0.5,
 ) -> bool:
-    """Indica si todos los landmarks fiables caen dentro del rectángulo de origen."""
+    """Indica si los puntos críticos visibles del tren superior caen dentro del rectángulo."""
 
-    datos = _puntos_fiables(landmarks, confianza_minima)
-    if datos is None:
+    ref = extraer_referencias_tren_superior(
+        source_size,
+        landmarks,
+        transform,
+        margen=0.0,
+        confianza_minima=confianza_minima,
+    )
+    if ref is None:
         return False
-    todos, _ = datos
-    source_width, source_height = source_size
     x, y, width, height = rect
     margen_px = margen * max(width, height)
-    for punto in todos:
-        nx, ny = transform.normalized_to_source(punto[0], punto[1])
-        px, py = nx * source_width, ny * source_height
+    for px, py in ref.puntos_criticos:
         if not (
-            x + margen_px <= px <= x + width - margen_px
-            and y + margen_px <= py <= y + height - margen_px
+            x + margen_px - 1e-6 <= px <= x + width - margen_px + 1e-6
+            and y + margen_px - 1e-6 <= py <= y + height - margen_px + 1e-6
         ):
             return False
     return True
@@ -325,65 +547,53 @@ def calcular_ventana_adaptable(
     tamano_salida: tuple[int, int] = (640, 640),
     margen: float = 0.15,
     confianza_minima: float = 0.5,
+    max_relleno_vertical_px: int = 30,
 ) -> tuple[int, int, int, int] | None:
-    """Ventana cuadrada que contiene pose, brazos y manos, o ``None`` si no es segura."""
+    """Calcula ventana anatómica del tren superior con relleno simétrico en un solo eje."""
 
-    if source_size[0] <= 0 or source_size[1] <= 0:
+    source_width, source_height = source_size
+    if source_width <= 0 or source_height <= 0:
         return None
     if tamano_salida[0] <= 0 or tamano_salida[1] <= 0:
         return None
-    if margen < 0:
+    if margen < 0 or max_relleno_vertical_px < 0:
         return None
-    datos = _puntos_fiables(landmarks, confianza_minima)
-    if datos is None:
-        return None
-    todos, manos = datos
-    source_width, source_height = source_size
 
-    def a_origen(punto: tuple[float, float]) -> tuple[float, float]:
-        nx, ny = transform.normalized_to_source(punto[0], punto[1])
-        return nx * source_width, ny * source_height
-
-    puntos_origen = [a_origen(punto) for punto in todos]
-    manos_origen = [a_origen(punto) for punto in manos]
-    if any(
-        x < 0.0 or y < 0.0 or x > source_width or y > source_height
-        for x, y in puntos_origen
-    ):
-        return None
-    xs = [x for x, _ in puntos_origen]
-    ys = [y for _, y in puntos_origen]
-    ancho = max(xs) - min(xs)
-    alto = max(ys) - min(ys)
-    if margen >= 0.5:
-        return None
-    lado = max(ancho, alto) / (1.0 - 2.0 * margen) + 2.0
-    lado = max(lado, 1.0)
-    if lado > min(source_width, source_height):
-        return None
-    centro_x = (max(xs) + min(xs)) / 2.0
-    centro_y = (max(ys) + min(ys)) / 2.0
-    x = centro_x - lado / 2.0
-    y = centro_y - lado / 2.0
-    x = min(max(0.0, x), source_width - lado)
-    y = min(max(0.0, y), source_height - lado)
-    rect = (
-        int(round(x)),
-        int(round(y)),
-        max(1, int(round(lado))),
-        max(1, int(round(lado))),
+    ref = extraer_referencias_tren_superior(
+        source_size,
+        landmarks,
+        transform,
+        margen=margen,
+        confianza_minima=confianza_minima,
     )
-    rx, ry, rw, rh = rect
-    if rx < 0 or ry < 0 or rx + rw > source_width or ry + rh > source_height:
+    if ref is None:
         return None
-    margen_px = margen * max(rw, rh)
-    for px, py in manos_origen:
-        if not (
-            rx + margen_px - 1e-6 <= px <= rx + rw - margen_px + 1e-6
-            and ry + margen_px - 1e-6 <= py <= ry + rh - margen_px + 1e-6
-        ):
-            return None
-    for px, py in puntos_origen:
-        if not (rx <= px <= rx + rw and ry <= py <= ry + rh):
-            return None
-    return rect
+
+    alto_req = max(1.0, ref.y_cadera_inferior - ref.y_cabeza_superior)
+    ancho_req = max(1.0, 2.0 * ref.alcance_horizontal)
+    lado = max(alto_req, ancho_req)
+    lado_int = max(1, int(round(lado)))
+    cx = ref.centro_hombros[0]
+    cy = (ref.y_cabeza_superior + ref.y_cadera_inferior) / 2.0
+
+    if source_width >= source_height:
+        if lado_int <= source_height:
+            x = max(0, min(int(round(cx - lado_int / 2.0)), source_width - lado_int))
+            y = max(0, min(int(round(cy - lado_int / 2.0)), source_height - lado_int))
+            return (x, y, lado_int, lado_int)
+        if lado_int <= source_width:
+            x = max(0, min(int(round(cx - lado_int / 2.0)), source_width - lado_int))
+            return (x, 0, lado_int, source_height)
+        return (0, 0, source_width, source_height)
+
+    # Videos verticales (alto > ancho): desplazar primero; si requiere ampliación
+    # vertical y horizontal simultánea (lado > alto > ancho), ocupar toda la altura
+    # para formar el cuadrado trabajando únicamente con relleno horizontal.
+    if lado_int <= source_width:
+        x = max(0, min(int(round(cx - lado_int / 2.0)), source_width - lado_int))
+        y = max(0, min(int(round(cy - lado_int / 2.0)), source_height - lado_int))
+        return (x, y, lado_int, lado_int)
+    if lado_int <= source_height:
+        y = max(0, min(int(round(cy - lado_int / 2.0)), source_height - lado_int))
+        return (0, y, source_width, lado_int)
+    return (0, 0, source_width, source_height)

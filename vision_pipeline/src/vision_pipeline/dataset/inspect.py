@@ -143,6 +143,16 @@ def inspect_dataset(root: str | Path, schema_dir: str | Path | None = None) -> I
                         f"{metadata_path}: crop_rect {transform.get('crop_rect')} "
                         f"queda fuera de source_size {framing.get('source_size')}"
                     )
+                pad = transform.get("pad", [0, 0])
+                if (
+                    isinstance(pad, list)
+                    and len(pad) == 2
+                    and int(pad[0]) > 0
+                    and int(pad[1]) > 0
+                ):
+                    result.errors.append(
+                        f"{metadata_path}: transforms.pad {pad} aplica relleno en ambos ejes"
+                    )
                 index = transform.get("frame_index", 0)
                 timestamp = transform.get("timestamp_ms", 0.0)
                 if index <= previous_index:

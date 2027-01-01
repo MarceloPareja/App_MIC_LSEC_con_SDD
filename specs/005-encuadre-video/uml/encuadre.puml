@@ -24,7 +24,7 @@ Analizador --> Acondicionador : cuadro + índice + tiempo
 Acondicionador --> Geometria : rotación declarada + tamaño visible
 Acondicionador --> Geometria : landmarks previos + margen/suavizado
 Geometria --> Acondicionador : Transform adaptable o fallback
-Acondicionador --> MediaPipe : cuadro acondicionado 640×640
+Analizador --> MediaPipe : semilla de cuadro completo o cuadro filtrado a 480×480
 MediaPipe --> Analizador : pose + brazos/manos + confianza
 Analizador --> Constructor : resultado + traza de transforms por cuadro
 Constructor --> Exportador : frames y traza registrada
@@ -51,21 +51,29 @@ alt orientación inválida o video sin cuadros legibles
   Constructor --> Operador : falla reportada
 else entrada válida
   alt proporción visible 16:9 o 9:16 (±2 %)
-    Acondicionador -> Acondicionador : primer cuadro = cuadro completo (fallback)
+    Analizador -> Acondicionador : preparar semilla de cuadro completo
+    Acondicionador --> Analizador : vista orientada a 640×640
+    Analizador -> MP : detectar semilla a 480×480
+    MP --> Analizador : referencias anatómicas
+    Analizador -> Acondicionador : registrar referencias de semilla
+    note right of Acondicionador
+      Inicializar directamente en el primer cuadro válido (0 o k).
+      Mantener respaldo hasta detectar ambos hombros.
+    end note
   else otra proporción
     Acondicionador -> Acondicionador : recorte central histórico (legacy_center)
   end
-  Analizador -> Acondicionador : acondicionar cuadro 0 (cuadro completo)
+  Analizador -> Acondicionador : encuadrar cuadro y aplicar filtros
   Acondicionador --> Analizador : cuadro y Transform aplicado
-  Analizador -> MP : detectar sobre el mismo cuadro acondicionado
+  Analizador -> MP : detectar sobre cuadro acondicionado a 480×480
   MP --> Analizador : landmarks iniciales
   Analizador -> Acondicionador : guardar landmarks y frame_index
   loop cuadros de análisis siguientes
     Analizador -> Acondicionador : acondicionar con landmarks previos
-    alt pose/manos fiables y ventana cabe con margen
+    alt ambos hombros fiables y ventana válida
       Acondicionador -> Acondicionador : ventana adaptable suavizada (adaptive_signer)
-    else faltan landmarks, manos en el borde o ventana no cabe
-      Acondicionador -> Acondicionador : conservar cuadro completo (full_frame_fallback)
+    else faltan referencias fiables
+      Acondicionador -> Acondicionador : mantener última ventana válida o respaldo inicial
     end
     Acondicionador --> Analizador : cuadro y Transform aplicado
     Analizador -> MP : detectar sobre el mismo cuadro acondicionado

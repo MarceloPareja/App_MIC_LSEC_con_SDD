@@ -1,12 +1,18 @@
 {
   "dataset_root": "../dataset_out",
   "variant": "all",
-  "subsets": ["lexical_level", "fruits_subset"],
+  "subsets": [
+    "lexical_level",
+    "fruits_subset"
+  ],
   "max_frames": 15,
-  "image_size": [224, 224],
+  "image_size": [
+    224,
+    224
+  ],
   "k_folds": 3,
   "min_videos_por_clase": 2,
-  "batch_size": 4,
+  "batch_size": 8,
   "epochs": 30,
   "learning_rate": 0.001,
   "seed": 42,
@@ -18,7 +24,10 @@
     "backbone_trainable_layers": 0,
     "visual_lstm_units": 128,
     "keypoints_projection_units": 128,
-    "fusion_lstm_units": [128, 128],
+    "fusion_lstm_units": [
+      128,
+      128
+    ],
     "fusion_dropout": 0.3,
     "classifier_units": 128,
     "classifier_dropout": 0.4

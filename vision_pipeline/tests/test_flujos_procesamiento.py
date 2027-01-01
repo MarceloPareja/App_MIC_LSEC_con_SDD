@@ -299,6 +299,9 @@ def test_integracion_stream_audita_diez_resultados_trazables(monkeypatch, tmp_pa
         def __init__(self):
             self.indice = 0
 
+        def isOpened(self):
+            return True
+
         def get(self, _propiedad):
             return 2.0
 
@@ -407,6 +410,7 @@ def test_video_externo_aplica_muestreo_del_paquete_y_devuelve_probabilidades(
 
         def build(self, **opciones):
             llamadas.append(opciones)
+            Path(opciones["output_root"]).mkdir(parents=True, exist_ok=True)
             ruta = Path(opciones["output_root"]) / "keypoints.json"
             ruta.write_text("{}", encoding="utf-8")
             entrada = SimpleNamespace(
@@ -509,6 +513,9 @@ def test_stream_emite_ventana_incompleta_con_motivo_y_limite(monkeypatch, tmp_pa
         def __init__(self):
             self.restantes = iter(cuadros)
             self.liberada = False
+
+        def isOpened(self):
+            return True
 
         def get(self, _propiedad):
             return 2.0

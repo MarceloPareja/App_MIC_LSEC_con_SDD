@@ -140,7 +140,7 @@ def test_video_grabado_genera_salida_con_filtros_esqueleto_y_todos_los_fotograma
     assert ventanas_mostradas == []
     # MediaPipe analiza frames sin aplicar grayscale destructivo (los canales BGR difieren).
     primer_analisis = detector.frames_recibidos[0]
-    assert primer_analisis.shape[:2] == (256, 256)
+    assert primer_analisis.shape[:2] == (480, 480)
     assert not np.array_equal(primer_analisis[:, :, 0], primer_analisis[:, :, 2])
     # Detector cerrado y métricas pobladas.
     assert detector.cerrado is True

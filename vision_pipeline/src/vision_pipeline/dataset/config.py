@@ -77,6 +77,14 @@ class DebugConfig(BaseModel):
     save_skeleton_video: bool = False
 
 
+class DatasetLandmarksConfig(LandmarksConfig):
+    """Configuración de landmarks para el dataset con análisis predeterminado en 480×480."""
+
+    model: Literal["pose", "holistic"] = "holistic"
+    analysis_size: tuple[int, int] = (480, 480)
+    model_path: str = "models/holistic_landmarker.task"
+
+
 class DatasetConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -85,11 +93,7 @@ class DatasetConfig(BaseModel):
     crop: CropConfig = Field(default_factory=CropConfig)
     mask: MaskConfig = Field(default_factory=MaskConfig)
     mirror: bool = False
-    landmarks: LandmarksConfig = Field(
-        default_factory=lambda: LandmarksConfig(
-            model="holistic", model_path="models/holistic_landmarker.task"
-        )
-    )
+    landmarks: DatasetLandmarksConfig = Field(default_factory=DatasetLandmarksConfig)
     filters: list[FilterConfig] = Field(default_factory=list)
     face: FaceConfig = Field(default_factory=FaceConfig)
     debug: DebugConfig = Field(default_factory=DebugConfig)

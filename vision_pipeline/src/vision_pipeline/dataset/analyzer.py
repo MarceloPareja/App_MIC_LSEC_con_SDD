@@ -192,6 +192,7 @@ class VideoAnalyzer:
             analysis_size = self.config.landmarks.analysis_size
             landmarker = self._factory(self.config.landmarks)
             smoother = LandmarkSmoother(self.config.landmarks.smoothing)
+            transformacion_anterior = None
             face_cascade = self._face_cascade()
 
             target_fps = self.config.sampling.analysis_target_fps
@@ -218,6 +219,35 @@ class VideoAnalyzer:
                     index += 1
                     continue
                 timestamp_ms = index / max(fps, 1e-9) * 1000.0
+                movimiento_externo = (
+                    conditioner.detectar_movimiento_externo(frame)
+                    if conditioner.adaptativo and landmarker is not None
+                    else False
+                )
+                if (
+                    conditioner.adaptativo
+                    and (not conditioner.ema_inicializado or movimiento_externo)
+                    and landmarker is not None
+                ):
+                    semilla_rgb = conditioner.encuadrar_semilla(frame)
+                    semilla_analisis = cv2.resize(
+                        semilla_rgb,
+                        analysis_size,
+                        interpolation=(
+                            cv2.INTER_AREA
+                            if analysis_size[0] < self.config.crop.output_size[0]
+                            else cv2.INTER_LINEAR
+                        ),
+                    )
+                    semilla_landmarks = self._detect_with_retry(
+                        landmarker, semilla_analisis, timestamp_ms
+                    )
+                    conditioner.set_landmarks(
+                        semilla_landmarks,
+                        frame_index=index,
+                        referencia_transform=conditioner.semilla_transform(),
+                    )
+
                 conditioned = conditioner.apply(frame, index, timestamp_ms)
                 transforms.append(conditioner.to_record(index, timestamp_ms))
                 conditioned_frames[index] = conditioned
@@ -236,11 +266,14 @@ class VideoAnalyzer:
                 )
                 landmarks: Landmarks = {}
                 if landmarker is not None:
+                    if transformacion_anterior is not None:
+                        smoother.reproyectar(transformacion_anterior, conditioner.transform)
                     landmarks = smoother.apply(
                         self._detect_with_retry(
                             landmarker, analysis_frame, timestamp_ms
                         )
                     )
+                    transformacion_anterior = conditioner.transform
                 if not self.config.face.enabled:
                     landmarks.pop("face", None)
                 conditioner.set_landmarks(landmarks, frame_index=index)

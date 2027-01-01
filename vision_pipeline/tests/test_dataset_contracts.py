@@ -596,3 +596,110 @@ def test_inspect_rechaza_rectangulo_fuera_de_fuente(tmp_path: Path) -> None:
     result = inspect_dataset(tmp_path)
     assert not result.ok
     assert any("crop_rect" in error for error in result.errors)
+
+
+def test_inspect_rechaza_relleno_en_ambos_ejes(tmp_path: Path) -> None:
+    _escribir_paquete_minimo(tmp_path)
+    metadata_path = (
+        tmp_path / "lexical_level" / "a" / "vb_000001" / "uniform" / "metadata.json"
+    )
+    payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    payload["preprocess"]["framing"]["transforms"][0]["pad"] = [20, 20]
+    metadata_path.write_text(json.dumps(payload), encoding="utf-8")
+    result = inspect_dataset(tmp_path)
+    assert not result.ok
+    assert any("relleno en ambos ejes" in error for error in result.errors)
+
+
+@pytest.mark.parametrize(
+    ("width", "height"),
+    [
+        (320, 180),  # 16:9 horizontal
+        (180, 320),  # 9:16 vertical
+    ],
+)
+def test_contrato_encuadre_adaptativo_015_16x9_y_9x16(
+    tmp_path: Path, width: int, height: int
+) -> None:
+    from vision_pipeline.dataset.analyzer import VideoAnalyzer
+    from vision_pipeline.landmarks.schema import Landmark
+
+    video = tmp_path / f"sample_{width}x{height}.mp4"
+    writer = cv2.VideoWriter(
+        str(video), cv2.VideoWriter_fourcc(*"mp4v"), 15.0, (width, height)
+    )
+    for _ in range(4):
+        writer.write(np.full((height, width, 3), 120, dtype=np.uint8))
+    writer.release()
+
+    class _UpperBodyLandmarker:
+        def detect(self, frame: np.ndarray, timestamp_ms: float) -> dict:
+            return {
+                "pose": [
+                    Landmark(name="nose", x=0.50, y=0.35, z=0.0, visibility=0.95),
+                    Landmark(name="left_shoulder", x=0.42, y=0.48, z=0.0, visibility=0.95),
+                    Landmark(name="right_shoulder", x=0.58, y=0.48, z=0.0, visibility=0.95),
+                    Landmark(name="right_wrist", x=0.64, y=0.52, z=0.0, visibility=0.90),
+                ],
+                "face": [],
+                "left_hand": [],
+                "right_hand": [
+                    Landmark(name="right_hand_0", x=0.65, y=0.52, z=0.0, visibility=0.90)
+                ],
+            }
+
+        def close(self) -> None:
+            pass
+
+    config = DatasetConfig.model_validate(
+        {
+            "crop": {"output_size": [640, 640]},
+            "sampling": {"analysis_target_fps": 15},
+            "landmarks": {"model": "holistic", "analysis_size": [480, 480]},
+            "filters": [],
+        }
+    )
+    sample = SampleRef(
+        sample_id="vb_000015",
+        subset="lexical_level",
+        class_label="A",
+        class_slug="a",
+        video_path=video,
+        label_source="manifest",
+        duration_ms=266.0,
+        split="train",
+    )
+    analyzer = VideoAnalyzer(
+        config, landmarker_factory=lambda _cfg: _UpperBodyLandmarker()
+    )
+    analysis = analyzer.analyze(sample)
+    output = VariantOutput(
+        variant="uniform", target_frames=15, frames=_frames(12), status="ok"
+    )
+    metadata = build_metadata_document(
+        sample,
+        "uniform",
+        output,
+        analysis,
+        config,
+        tmp_path,
+        SourceRef(manifest_path="dataset/manifest.csv"),
+    )
+    document = metadata.model_dump(mode="json")
+
+    # Valida contra metadata.schema.json v1.1 + framing.schema.json (005)
+    _validar_metadata_11(document)
+    # Verifica compatibilidad de campos base contra metadata.schema.json v1.0 (004)
+    doc_004 = json.loads(json.dumps(document))
+    doc_004["schema_version"] = "1.0"
+    doc_004["preprocess"].pop("framing", None)
+    jsonschema.validate(doc_004, _schema("metadata.schema.json"))
+
+    framing = document["preprocess"]["framing"]
+    assert framing["output_size"] == [640, 640]
+    assert framing["method"] == "adaptive_signer"
+    assert framing["fallback_frames"] == 0
+    assert framing["transforms"][0]["mode"] == "adaptive_signer"
+    for item in framing["transforms"]:
+        assert item["output_size"] == [640, 640]
+        assert item["pad"][0] == 0 or item["pad"][1] == 0

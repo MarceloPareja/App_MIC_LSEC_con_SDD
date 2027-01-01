@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TF_FORCE_GPU_ALLOW_GROWTH=true
+
+# Dependencias mínimas de sistema para OpenCV
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace/002-modelo-lstm
+
+# 1. Instalar TensorFlow con CUDA 13 y dependencias del proyecto
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+      "tensorflow-cuda13[and-cuda]>=2.22.1,<2.23" \
+      "numpy>=1.26,<2.2" \
+      "opencv-python-headless>=4.9,<5.0" \
+      "pydantic>=2.6,<3.0" \
+      "scikit-learn>=1.4,<2.0" \
+      "matplotlib>=3.8,<4.0" \
+      "nltk>=3.8,<4.0"
+
+# 2. Copiar código e instalar el paquete sin sobrescribir tensorflow-cuda13
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY configs ./configs
+RUN pip install --no-cache-dir --no-deps -e .

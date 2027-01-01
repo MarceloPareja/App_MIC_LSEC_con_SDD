@@ -24,7 +24,7 @@ RAIZ_REPO = RAIZ_PROYECTO.parent
 def test_configuracion_por_defecto_valida_etapas_y_perfil_cpu() -> None:
     config = cargar_config_etapas(RAIZ_PROYECTO / "config" / "etapas.json")
     assert config.schema_version == "1.0"
-    assert config.preprocesamiento.estrategia == "uniform"
+    assert config.preprocesamiento.estrategia == "motion"
     assert config.entrenamiento.perfil == "cpu"
     assert config.entrenamiento.epocas > 0
     assert config.entrenamiento.tasa_aprendizaje > 0
